@@ -1,0 +1,52 @@
+# Financial Tracker - papar dashboard di fon melalui Cloudflare Tunnel (tiru corak projek Strava/Dreeve).
+#
+# DATA PERIBADI: hostname tunnel MESTI dilindungi Cloudflare Access (login emel) SEBELUM tunnel dihidupkan.
+# Rujuk deploy/README.md. Tanpa Access, sesiapa yang tahu URL boleh nampak gaji/transaksi.
+#
+# Guna (dalam folder deploy/):
+#   docker compose up -d                       -> nginx sahaja, http://127.0.0.1:8788 (PC ni sahaja)
+#   docker compose --profile tunnel up -d      -> + cloudflared (hanya selepas Access siap & token diisi dalam .env)
+#   docker compose down                        -> henti semua
+# Dashboard dijana semula oleh scripts/process_statements.py -> nginx serve fail terbaru terus (tak perlu rebuild).
+
+# Nama projek tetap: elak bertembung dgn projek Strava (folder "deploy" yg sama nama -> compose anggap satu projek,
+# `down` di sini boleh matikan container dreeve).
+name: fintracker
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    container_name: fintracker-web
+    restart: unless-stopped
+    volumes:
+      - ../dashboard:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Satu-satunya laluan tulis: tanda resit page Tax (receipts.json). Dashboard kekal read-only.
+      - ../receipt_data:/usr/share/nginx/rw
+      # Salinan resit utk pautan klik dlm page Tax (read-only, tiada senarai direktori).
+      - ../receipts:/usr/share/nginx/receipts:ro
+      # Peti masuk muat naik dokumen (page Upload): tulis sahaja ke statements/raw (nginx PUT, tiada baca balik).
+      - ../statements/raw:/usr/share/nginx/inbox
+    ports:
+      # 127.0.0.1 sahaja - JANGAN tukar ke 0.0.0.0 (akan dedah data kat WiFi/LAN).
+      - "127.0.0.1:8788:80"
+    networks:
+      - fintracker-network
+
+  # Pintu masuk dari luar tanpa buka port router. Hanya hidup dgn --profile tunnel.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: fintracker-cloudflared
+    restart: unless-stopped
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      # Kosong = cloudflared gagal mula (selamat). Isi dalam deploy/.env (lihat .env.example).
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+    networks:
+      - fintracker-network
+
+networks:
+  fintracker-network:

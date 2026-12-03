@@ -1,0 +1,40 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Data kewangan sebenar - jangan commit walaupun repo local
+statements/raw/*
+!statements/raw/.gitkeep
+statements/parsed/*
+!statements/parsed/.gitkeep
+transactions_master.csv
+net_worth_snapshot.json
+dashboard/*.html
+
+# Hallmark design-skill scratch records (lint reports, before/after screenshots)
+.hallmark/
+
+# Password payslip berkunci (jangan commit)
+.payslip_password
+payslip_deductions.csv
+payslip_deductions_manual.csv
+
+# Dokumen cukai sebenar (BE/EC/e-BE) - ada no. IC & TIN
+statements/tax/*
+!statements/tax/.gitkeep
+tax_history.json
+
+# Docker deploy: token tunnel Cloudflare
+deploy/.env
+
+# Tanda resit (cross-device) - ada keterangan transaksi
+receipt_data/
+
+# Salinan resit (data peribadi)
+receipts/
+
+# Sandaran data (ledger dll) - data peribadi
+backups/
+
+# Draf pengkelasan cukai (ada jumlah kewangan)
+tax_classification_DRAFT.md

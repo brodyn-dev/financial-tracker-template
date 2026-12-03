@@ -1,0 +1,539 @@
+{
+  "_readme": "Source of truth kategori. 'keywords' = padanan case-insensitive dalam description transaksi (boleh plain string, atau {\"text\":.., \"min_len\":N} untuk override minimum panjang squash-match - rujuk process_statements.py). Claude akan tambah kategori/keyword baru sendiri bila jumpa transaksi tak match, dan catat dalam PROGRESS.md.",
+  "self_names": {
+    "_readme": "Nama pemilik akaun (variasi spelling/tanpa space). Transfer DUITNOW/IBG/IBK ke nama ni dikira 'Pindahan Akaun Sendiri' - duit tak keluar dari diri sendiri, jadi TAK dikira sebagai belanja dalam dashboard.",
+    "names": [
+      "YOUR FULL NAME AS PRINTED ON BANK STATEMENTS",
+      "YOUR NAME SHORT FORM"
+    ]
+  },
+  "force_internal_transfer_keywords": {
+    "_readme": "Keyword yang auto force kategori 'Pindahan Akaun Sendiri' - untuk kes duit bergerak antara 'akaun' sendiri yang statement WALLET/akaun lain dah catat details lagi tepat (contoh top-up TNG eWallet dari bank - usage sebenar RFID/payment wallet ada dalam statement TNG, so entry top-up kat sisi bank ni exclude supaya tak double-count).",
+    "keywords": [
+      "tng-ewallet",
+      "tng ewallet"
+    ]
+  },
+  "merchant_labels": [
+    {
+      "match": "example-merchant",
+      "label": "Example label (delete or replace)"
+    }
+  ],
+  "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
+  "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 belum disahkan. Medan tax_relief tak digunakan dalam logik categorize().",
+  "categories": {
+    "Makanan & Minuman": {
+      "keywords": [
+        "mcdonald",
+        "kfc",
+        "restoran",
+        "restaurant",
+        "cafe",
+        "kopitiam",
+        "grabfood",
+        "foodpanda",
+        "shopeefood",
+        "mamak",
+        "nasi",
+        "food",
+        "zus coffee",
+        "burger king",
+        "luckin",
+        "mixue",
+        "bistro",
+        "store - petronas",
+        "kedai mesra"
+      ]
+    },
+    "Minyak/Petrol": {
+      "keywords": [
+        "fuel",
+        "petrol",
+        "shell",
+        "petronas",
+        "caltex",
+        "setel",
+        "bhpetrol",
+        "petron"
+      ],
+      "_readme": "Pecahan drpd 'Pengangkutan' asal - khusus minyak/bahan api je, supaya boleh monitor turun naik berasingan drpd tol. 'petronas' kat sini cuma match 'Fuel - PETRONAS...' - beli snek/minuman kat kedai Mesra ('Store - PETRONAS...') intercept dulu oleh keyword 'store - petronas' kat Makanan & Minuman (iterate dulu dlm categorize())."
+    },
+    "Tol": {
+      "keywords": [
+        "rfid payment",
+        "toll",
+        "plus"
+      ],
+      "_readme": "Pecahan drpd 'Pengangkutan' asal - khusus tol je. 'rfid payment' cover majoriti (tag Touch n Go - khusus tol di Malaysia). 'skve'/'sg ramal' cover kes PayDirect (bukan RFID) kat plaza tol tertentu - rujuk nota kat parse_tng_wallet() pasal kenapa 'paydirect' TAK di-force sini."
+    },
+    "Pengangkutan Lain": {
+      "keywords": [
+        "grab",
+        "touch n go",
+        "tng-ewallet",
+        "tng",
+        "parking",
+        "smart parking",
+        "rapid",
+        "mrt",
+        "lrt",
+        "lalamove",
+        "easybook"
+      ]
+    },
+    "Bil Elektrik": {
+      "keywords": [
+        "tnb",
+        "tenaga nasional"
+      ]
+    },
+    "Bil Air": {
+      "keywords": [
+        "air selangor",
+        "syabas",
+        "indah water"
+      ]
+    },
+    "Bil & Utiliti Lain": {
+      "keywords": [
+        "unifi",
+        "maxis",
+        "celcom",
+        "digi",
+        "astro",
+        "u mobile",
+        "cuckoo",
+        "telekom malaysia"
+      ]
+    },
+    "Barangan Runcit": {
+      "keywords": [
+        "mydin",
+        "tesco",
+        "lotus",
+        "giant",
+        "jaya grocer",
+        "econsave",
+        "aeon",
+        "kedai runcit",
+        "7-eleven",
+        "7 eleven",
+        "speedmart",
+        "kk mart",
+        "familymart"
+      ]
+    },
+    "Beli-belah": {
+      "tax_relief": [
+        {
+          "relief": "Gaya hidup",
+          "relief_en": "Lifestyle",
+          "ya2025_cap_rm": 2500,
+          "note": "Hanya gajet/buku; semak ikut item",
+          "note_en": "Gadgets/books only; check per item"
+        }
+      ],
+      "keywords": [
+        "shopee",
+        "lazada",
+        "watson",
+        "guardian",
+        "ikea",
+        "mr diy",
+        "mrdiy",
+        "tiktok shop",
+        "decathlon",
+        "parkson"
+      ]
+    },
+    "Sukan & Larian": {
+      "_readme": "Pecahan drpd 'Hiburan' - pelepasan sukan LHDN RM1,000. Resit larian (parse_race_receipt) set kategori ni terus.",
+      "tax_relief": [
+        {
+          "relief": "Gaya hidup: sukan",
+          "relief_en": "Lifestyle: sports",
+          "ya2025_cap_rm": 1000,
+          "note": "Pendaftaran larian/sukan, gim, latihan; penganjur diluluskan Pesuruhjaya Sukan. Resit larian dimasukkan terus kategori ni",
+          "note_en": "Race/sports registration, gym, training; organiser approved by the Commissioner of Sports. Race receipts go straight to this category"
+        }
+      ],
+      "keywords": [
+        "half marathon",
+        "marathon",
+        "fun run",
+        "gym"
+      ]
+    },
+    "Hiburan": {
+      "tax_relief": [],
+      "keywords": [
+        "netflix",
+        "spotify",
+        "cinema",
+        {
+          "text": "gsc",
+          "min_len": 3
+        },
+        {
+          "text": "tgv",
+          "min_len": 3
+        },
+        "steam",
+        "playstation"
+      ]
+    },
+    "Langganan & Perisian": {
+      "tax_relief": [
+        {
+          "relief": "Gaya hidup",
+          "relief_en": "Lifestyle",
+          "ya2025_cap_rm": 2500,
+          "note": "Bil internet atas nama sendiri, kursus, buku; streaming/perisian biasa TAK layak",
+          "note_en": "Own-name internet bill, courses, books; streaming/regular software do NOT qualify"
+        }
+      ],
+      "keywords": [
+        "anthropic",
+        "claude sub",
+        "chatgpt",
+        "openai",
+        "github",
+        "google one",
+        "icloud",
+        "adobe",
+        "cloudflare",
+        "youtube"
+      ]
+    },
+    "Insurans Motor": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - takaful/insurans motor bukan pelepasan cukai",
+          "relief_en": "NONE - motor insurance/takaful is not a tax relief",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [
+        "takaful motor",
+        "zurich"
+      ],
+      "_readme": "Dipecah drpd 'Insurans'. Mesti SEBELUM 'Insurans Hayat/Takaful' kerana keyword 'takaful' luas."
+    },
+    "Insurans Lain": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - perlindungan kad kredit/insurans am bukan pelepasan",
+          "relief_en": "NONE - card protection/general insurance is not a relief",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [
+        "aia general"
+      ],
+      "_readme": "Dipecah drpd 'Insurans'. Perlindungan kad kredit & insurans am."
+    },
+    "Insurans Hayat/Takaful": {
+      "tax_relief": [
+        {
+          "relief": "Insurans hayat / takaful keluarga (+ KWSP)",
+          "relief_en": "Life insurance / family takaful (+ EPF)",
+          "ya2025_cap_rm": 7000,
+          "note": "KWSP RM4,000 + hayat RM3,000 digabung",
+          "note_en": "EPF RM4,000 + life RM3,000 combined"
+        }
+      ],
+      "keywords": [
+        "takaful",
+        "insurance",
+        "insurans",
+        "prudential",
+        "allianz",
+        "etiqa",
+        "aia berhad"
+      ],
+      "_readme": "Dipecah drpd 'Insurans'. Dahulu bernama 'Insurans'."
+    },
+    "Insurans Perubatan/Pendidikan": {
+      "tax_relief": [
+        {
+          "relief": "Insurans pendidikan / perubatan",
+          "relief_en": "Education / medical insurance",
+          "ya2025_cap_rm": 4000,
+          "note": "Polisi perubatan/pendidikan sahaja",
+          "note_en": "Medical/education policies only"
+        }
+      ],
+      "keywords": [],
+      "_readme": "Dipecah drpd 'Insurans'. Belum ada data; tambah keyword bila ada polisi perubatan/pendidikan."
+    },
+    "Kesihatan": {
+      "tax_relief": [
+        {
+          "relief": "Perubatan: penyakit serius, kesuburan, vaksin, pergigian",
+          "relief_en": "Medical: serious disease, fertility, vaccination, dental",
+          "ya2025_cap_rm": 10000,
+          "note": "Vaksin & pergigian masing-masing had RM1,000",
+          "note_en": "Vaccination & dental each capped at RM1,000"
+        },
+        {
+          "relief": "Pemeriksaan perubatan penuh / ujian kesihatan / alat pantau kesihatan",
+          "relief_en": "Complete medical exam / health tests / monitoring equipment",
+          "ya2025_cap_rm": 1000,
+          "note": "Dalam had RM10,000 di atas",
+          "note_en": "Within the RM10,000 cap above"
+        }
+      ],
+      "keywords": [
+        "klinik",
+        "hospital",
+        "farmasi",
+        "pharmacy",
+        "clinic"
+      ]
+    },
+    "Penjagaan Diri": {
+      "keywords": [
+        "salon",
+        "saloon",
+        "barber",
+        "spa",
+        "hairsaloon"
+      ]
+    },
+    "SSPN": {
+      "_readme": "Pecahan drpd 'Simpanan & Pelaburan' - SSPN ada pelepasan LHDN sendiri (ASNB tiada).",
+      "tax_relief": [
+        {
+          "relief": "SSPN (deposit bersih)",
+          "relief_en": "SSPN (net deposit)",
+          "ya2025_cap_rm": 8000,
+          "note": "Deposit tolak pengeluaran, bukan jumlah deposit sahaja",
+          "note_en": "Deposits minus withdrawals, not gross deposits"
+        }
+      ],
+      "keywords": [
+        "sspniplus",
+        "sspn"
+      ]
+    },
+    "Simpanan & Pelaburan": {
+      "tax_relief": [
+        {
+          "relief": "PRS / anuiti tertunda",
+          "relief_en": "PRS / deferred annuity",
+          "ya2025_cap_rm": 3000,
+          "note": "ASNB BUKAN pelepasan",
+          "note_en": "ASNB is NOT a relief"
+        }
+      ],
+      "keywords": [
+        "amanah saham",
+        "asnb",
+        "unit trust",
+        "tabung haji"
+      ]
+    },
+    "Sewa/Perumahan": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - sewa rumah bukan pelepasan cukai",
+          "relief_en": "NONE - house rent is not a tax relief",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [
+        {
+          "text": "sewa",
+          "min_len": 4
+        },
+        "rental",
+        "rent "
+      ]
+    },
+    "Zakat": {
+      "_readme": "Pecahan drpd 'Zakat & Derma' - zakat = rebat cukai, derma = potongan berasingan (layanan cukai beza).",
+      "tax_relief": [
+        {
+          "relief": "Rebat zakat - ditolak terus daripada cukai (bukan pelepasan)",
+          "relief_en": "Zakat rebate - deducted directly from tax (not a relief)",
+          "ya2025_cap_rm": 0,
+          "note": "Rebat berasingan; semak syarat di LHDN. Termasuk zakat dalam penyata ASNB",
+          "note_en": "Separate rebate; verify conditions with LHDN. Includes zakat shown on ASNB statements"
+        }
+      ],
+      "keywords": [
+        "pusat pungutan zakat",
+        "zakat"
+      ]
+    },
+    "Derma": {
+      "_readme": "Pecahan drpd 'Zakat & Derma'.",
+      "tax_relief": [
+        {
+          "relief": "Derma/sumbangan - potongan berasingan (bukan pelepasan individu)",
+          "relief_en": "Donations/gifts - separate deduction (not an individual relief)",
+          "ya2025_cap_rm": 0,
+          "note": "Hanya derma kepada penerima diluluskan LHDN; belum disahkan",
+          "note_en": "Only to LHDN-approved recipients; not yet verified"
+        }
+      ],
+      "keywords": [
+        "derma",
+        "sedekah",
+        "tabung"
+      ]
+    },
+    "Nafkah Isteri": {
+      "tax_relief": [
+        {
+          "relief": "BELUM DISAHKAN - pelepasan pasangan ialah RM4,000 tetap (bukan jumlah nafkah)",
+          "relief_en": "UNVERIFIED - spouse relief is a fixed RM4,000 (not the amount paid)",
+          "ya2025_cap_rm": 0,
+          "note": "Syarat pelepasan pasangan (pasangan tiada pendapatan/pendapatan bersama) perlu disahkan di LHDN sebelum tuntut",
+          "note_en": "Confirm the spouse-relief conditions with LHDN before claiming"
+        }
+      ],
+      "keywords": [],
+      "_readme": "Pindahan nafkah pasangan - letak nama penerima dlm keywords (squashed, huruf kecil)."
+    },
+    "ATM/Tunai": {
+      "keywords": [
+        "atm withdrawal",
+        "cash withdrawal",
+        "pengeluaran tunai"
+      ]
+    },
+    "Claim": {
+      "income_tax": {
+        "status": "mixed",
+        "note": "Mileage/petrol/tol dikecualikan sehingga RM6,000/tahun (lebihan boleh ditolak setakat belanja sebenar, simpan rekod 7 tahun). Elaun makan ikut kadar bertulis majikan dikecualikan. Parking dikecualikan.",
+        "note_en": "Mileage/petrol/toll exempt up to RM6,000/year (excess deductible at actual cost, keep records 7 years). Meal allowance at the employer's written rate is exempt. Parking is exempt.",
+        "source": "LHDN PR 5/2019 para 7.2.1-7.2.3"
+      },
+      "keywords": [],
+      "_readme": "Pendapatan tuntutan kerja (mileage + elaun makan/harian) yang dibayar majikan. Bayar balik tol/parking/hotel BUKAN di sini - kredit dlm kategori belanja masing-masing. Diisi dari borang tuntutan/resit, bukan keyword."
+    },
+    "Bonus": {
+      "income_tax": {
+        "status": "taxable",
+        "note": "Bonus ialah pendapatan pekerjaan.",
+        "note_en": "Bonus is employment income.",
+        "source": "LHDN PR 5/2019 para 5.1"
+      },
+      "keywords": [],
+      "_readme": "Bonus korporat/prestasi dan ganjaran. Diisi terus dari slip gaji (bukan keyword match). Gaji 13 dikira sbg Gaji."
+    },
+    "Gaji": {
+      "income_tax": {
+        "status": "mixed",
+        "note": "Pendapatan pekerjaan (s.13(1)(a) ITA). Sesetengah elaun mungkin dikecualikan (lihat Borang EC bahagian F). Gaji dalam ledger ialah BERSIH; angka bercukai rasmi = Borang EC.",
+        "note_en": "Employment income (s.13(1)(a) ITA). Some allowances may be exempt (see Form EC section F). Ledger salary is NET; the official taxable figure is Form EC.",
+        "source": "LHDN PR 5/2019 para 5.1; Borang EC"
+      },
+      "tax_relief": [
+        {
+          "relief": "KWSP (dalam had insurans hayat+KWSP)",
+          "relief_en": "EPF (within life insurance+EPF cap)",
+          "ya2025_cap_rm": 4000,
+          "note": "Potongan payslip, tidak direkod (kita simpan gaji bersih)",
+          "note_en": "Payslip deduction, not recorded (we store net pay)"
+        },
+        {
+          "relief": "PERKESO",
+          "relief_en": "SOCSO",
+          "ya2025_cap_rm": 350,
+          "note": "Potongan payslip, tidak direkod",
+          "note_en": "Payslip deduction, not recorded"
+        }
+      ],
+      "keywords": [
+        "salary",
+        "gaji",
+        "payroll"
+      ],
+      "_readme": "Gaji bulanan (+ Gaji 13). Dipecah kepada Gaji / Claim / Bonus supaya boleh dimonitor berasingan."
+    },
+    "Pendapatan Lain": {
+      "income_tax": {
+        "status": "mixed",
+        "note": "Faedah bank berlesen/bank Islam dikecualikan. Hasil dana pasaran wang: semak status. Pengeluaran modal bukan pendapatan.",
+        "note_en": "Interest from licensed/Islamic banks is exempt. Money-market fund returns: check status. Withdrawals of your own capital are not income.",
+        "source": "Laman Pendapatan Dikecualikan LHDN"
+      },
+      "keywords": [
+        "credit interest",
+        "interest credit",
+        "interest paid",
+        "creditfdint"
+      ]
+    },
+    "Hadiah": {
+      "income_tax": {
+        "status": "review",
+        "note": "Hadiah peribadi sukarela umumnya bukan pendapatan. Hadiah/anugerah daripada majikan mungkin pendapatan pekerjaan: semak Borang EC.",
+        "note_en": "Voluntary personal gifts are generally not income. Awards from your employer may be employment income: check your Form EC.",
+        "source": "Sumber sekunder; belum disahkan LHDN"
+      },
+      "keywords": [],
+      "_readme": "Hadiah/honorarium diterima - diisi terus (bukan keyword match)."
+    },
+    "Dividen & Bonus Pelaburan": {
+      "income_tax": {
+        "status": "exempt",
+        "note": "Dividen unit amanah yang diluluskan Menteri Kewangan (cth ASB) dikecualikan.",
+        "note_en": "Dividends from Minister-approved unit trusts (e.g. ASB) are exempt.",
+        "source": "Laman Pendapatan Dikecualikan LHDN"
+      },
+      "keywords": [],
+      "_readme": "Diisi terus oleh parse_asnb_fund() bila label 'Distribution'/'Bonus' - bukan keyword match."
+    },
+    "Yuran Perniagaan/Kerajaan": {
+      "keywords": [
+        "suruhanjayasyarikat",
+        "lhdn",
+        "kwsp",
+        "socso",
+        {
+          "text": "pertubuhan keselamat",
+          "min_len": 10
+        }
+      ]
+    },
+    "Pembaikan & Renovation Rumah": {
+      "keywords": []
+    },
+    "Pinjaman & Ansuran": {
+      "keywords": [
+        "ptptn",
+        "loan payment",
+        "carloanpayment",
+        "loankereta",
+        "carpayment",
+        "paylater",
+        "pay later",
+        "hire purchase",
+        "ansuran",
+        "tiktokpaylater"
+      ]
+    },
+    "Kos Faedah/Profit Pinjaman": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - tiada pinjaman rumah pertama dengan SPA 2025-2027",
+          "relief_en": "NONE - no first-home loan with SPA in 2025-2027",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [],
+      "_readme": "Diisi terus oleh parse_term_loan() bila label 'PROFIT CHARGED' - kos faedah/profit atas pinjaman Islamic financing, bukan keyword match."
+    },
+    "Pindahan Akaun Sendiri": {
+      "keywords": [],
+      "_readme": "Diisi oleh logic self_names, bukan keyword."
+    },
+    "Lain-lain": {
+      "keywords": []
+    }
+  }
+}
