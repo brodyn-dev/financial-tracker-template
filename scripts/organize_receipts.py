@@ -33,6 +33,30 @@ def _slug(s):
     return re.sub(r"[^a-z0-9]+", "-", pick).strip("-")[:32].strip("-") or "resit"
 
 
+def place(f, row, extra_rows=()):
+    """Salin fail resit ke receipts/<tahun>/ (nama: tarikh_slug_amaun) dan daftar dlm index utk baris (+ baris tambahan)."""
+    year = row["date"][:4]
+    amt = float(row["money_out"] or 0) or float(row["money_in"] or 0)
+    name = f"{row['date'].replace('-', '')}_{_slug(row['description_clean'])}_{amt:.2f}{f.suffix.lower()}"
+    dest = OUT / year / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    n = 2
+    while dest.exists() and dest.read_bytes() != f.read_bytes():
+        dest = OUT / year / f"{dest.stem.rsplit('__', 1)[0]}__{n}{f.suffix.lower()}"
+        n += 1
+    if not dest.exists():
+        shutil.copy2(f, dest)
+    rel = dest.relative_to(OUT).as_posix()
+    for r in (row, *extra_rows):
+        INDEX.setdefault(r["txn_id"], [])
+        if rel not in INDEX[r["txn_id"]]:
+            INDEX[r["txn_id"]].append(rel)
+    return rel
+
+
+INDEX = {}
+
+
 def main():
     self_names, categories = P.load_categories()
     master = P.load_master()
@@ -40,8 +64,9 @@ def main():
     for r in master.values():
         by_source.setdefault(r["source_file"], []).append(r)
     files = sorted(p for p in P.PARSED_DIR.iterdir()
-                   if re.search(r"receipt|invoice|invois|resit|shopee-order", p.name, re.I) and not p.name.startswith("INFO_"))
-    index, matched, unmatched, notes = {}, [], [], []
+                   if re.search(r"receipt|invoice|invois|resit|shopee-order|shopee_\d{8}_order", p.name, re.I) and not p.name.startswith("INFO_"))
+    INDEX.clear()
+    index, matched, unmatched, notes = INDEX, [], [], []
     mlp = OUT / "manual_links.json"
     manual = json.loads(mlp.read_text(encoding="utf-8")) if mlp.exists() else {}
     for f in files:
@@ -69,26 +94,17 @@ def main():
                 shutil.copy2(f, dest)
             unmatched.append(f.name)
             continue
-        year = row["date"][:4]
-        amt = float(row["money_out"] or 0) or float(row["money_in"] or 0)
-        name = f"{row['date'].replace('-', '')}_{_slug(row['description_clean'])}_{amt:.2f}{f.suffix.lower()}"
-        dest = OUT / year / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        n = 2
-        while dest.exists() and dest.read_bytes() != f.read_bytes():
-            dest = OUT / year / f"{dest.stem.rsplit('__', 1)[0]}__{n}{f.suffix.lower()}"
-            n += 1
-        if not dest.exists():
-            shutil.copy2(f, dest)
-        rel = dest.relative_to(OUT).as_posix()
-        index.setdefault(row["txn_id"], [])
-        if rel not in index[row["txn_id"]]:
-            index[row["txn_id"]].append(rel)
-        for extra in mrows:
-            index.setdefault(extra["txn_id"], [])
-            if rel not in index[extra["txn_id"]]:
-                index[extra["txn_id"]].append(rel)
+        rel = place(f, row, mrows)
         matched.append((f.name, rel, how))
+    # Baris Zakat yg dibina drpd dokumen rasmi (penyata zakat dlm statements/tax/, slip gaji) ATAU potongan zakat automatik ASNB
+    # (penyata ASNB = bukti): pautkan fail sumber.
+    for r in master.values():
+        if r["category"] != "Zakat" or r["txn_id"] in index or not (r["description_clean"].startswith("Resit") or r["bank_source"].startswith("ASNB")):
+            continue
+        sf = r["source_file"].split(" (")[0]   # buang nota cth " (transkrip manual)"
+        src = next((c for c in (ROOT / "statements" / "tax" / sf, P.PARSED_DIR / sf) if sf and c.is_file()), None)
+        if src:
+            matched.append((src.name, place(src, r), "dokumen sumber (zakat)"))
     (OUT / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"Dipadan: {len(matched)} fail -> {len(index)} baris ledger. Tak dipadan: {len(unmatched)}.")
     for m in matched:

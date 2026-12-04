@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = [
     "transactions_master.csv", "net_worth_snapshot.json", "tax_history.json",
     "payslip_deductions.csv", "payslip_deductions_manual.csv",
-    "receipt_data/receipts.json", "receipts/index.json", "categories.json",
+    "receipt_data/receipts.json", "receipts/index.json", "receipts/manual_links.json", "categories.json",
 ]
 KEEP = 10
 

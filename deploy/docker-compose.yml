@@ -1,4 +1,4 @@
-# Financial Tracker - papar dashboard di fon melalui Cloudflare Tunnel (tiru corak projek Strava/Dreeve).
+# Financial Tracker - papar dashboard di fon melalui Cloudflare Tunnel.
 #
 # DATA PERIBADI: hostname tunnel MESTI dilindungi Cloudflare Access (login emel) SEBELUM tunnel dihidupkan.
 # Rujuk deploy/README.md. Tanpa Access, sesiapa yang tahu URL boleh nampak gaji/transaksi.
@@ -9,8 +9,7 @@
 #   docker compose down                        -> henti semua
 # Dashboard dijana semula oleh scripts/process_statements.py -> nginx serve fail terbaru terus (tak perlu rebuild).
 
-# Nama projek tetap: elak bertembung dgn projek Strava (folder "deploy" yg sama nama -> compose anggap satu projek,
-# `down` di sini boleh matikan container dreeve).
+# Nama projek tetap: elak bertembung dgn projek compose lain yang folder "deploy"nya sama nama (compose anggap satu projek).
 name: fintracker
 
 services:

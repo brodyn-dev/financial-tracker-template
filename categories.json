@@ -514,6 +514,7 @@
           "relief": "BELUM DISAHKAN - pelepasan pasangan ialah RM4,000 tetap (bukan jumlah nafkah)",
           "relief_en": "UNVERIFIED - spouse relief is a fixed RM4,000 (not the amount paid)",
           "ya2025_cap_rm": 0,
+          "no_receipt": true,
           "note": "Syarat pelepasan pasangan (pasangan tiada pendapatan/pendapatan bersama) perlu disahkan di LHDN sebelum tuntut",
           "note_en": "Confirm the spouse-relief conditions with LHDN before claiming"
         }

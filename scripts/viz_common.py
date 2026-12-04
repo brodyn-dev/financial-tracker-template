@@ -77,7 +77,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px;
   background: var(--page-plane); color: var(--text-primary);
   margin: 0; min-height: 100vh;
 }
@@ -90,12 +90,12 @@ a { color: inherit; }
   border-right: 1px solid var(--border); padding: 24px 16px;
   position: sticky; top: 0; height: 100vh;
 }
-.app-sidebar .brand { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.app-sidebar .brand { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
 .app-sidebar .brand-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 24px; }
 .app-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .app-sidebar nav a {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm);
-  font-size: 13.5px; text-decoration: none; color: var(--text-secondary);
+  font-size: 13px; text-decoration: none; color: var(--text-secondary);
 }
 .app-sidebar nav a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.75; }
 .app-sidebar nav a.active svg { opacity: 1; }
@@ -111,7 +111,7 @@ a { color: inherit; }
   .grid-2 { grid-template-columns: 1fr 1fr; }
 }
 h1 { font-size: 21px; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
-h2 { font-size: 15px; margin: 32px 0 12px; color: var(--text-secondary); font-weight: 600; text-wrap: balance; }
+h2 { font-size: 16px; margin: 32px 0 12px; color: var(--text-secondary); font-weight: 600; text-wrap: balance; }
 .sub { color: var(--text-muted); margin-bottom: 20px; font-size: 13px; }
 
 .filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
@@ -137,7 +137,7 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .chip {
   background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary);
-  border-radius: 999px; padding: 8px 16px; font-size: 12.5px; font-family: inherit; cursor: pointer;
+  border-radius: 999px; padding: 8px 16px; font-size: 12px; font-family: inherit; cursor: pointer;
 }
 .chip:hover { background: var(--surface-2); color: var(--text-primary); }
 .chip:active { background: var(--gridline); }
@@ -145,7 +145,7 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 
 .narrative {
   background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  padding: 20px 24px; font-size: 14.5px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 24px;
+  padding: 20px 24px; font-size: 14px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 24px;
 }
 .narrative p { margin: 0 0 12px; }
 .narrative p:last-child { margin-bottom: 0; }
@@ -168,7 +168,7 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 .cat-card:active { background: var(--gridline); }
 .cat-card.active { border-color: var(--series-2); background: var(--surface-2); color: var(--text-primary); }
 .cat-card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.cat-card .head .cat-name { font-size: 12.5px; font-weight: 600; overflow-wrap: break-word; min-width: 0; }
+.cat-card .head .cat-name { font-size: 12px; font-weight: 600; overflow-wrap: break-word; min-width: 0; }
 .cat-card .amt { font-size: 18px; font-weight: 600; font-variant-numeric: proportional-nums; }
 .cat-card .pct { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 .cat-card .mini-track { background: var(--gridline); border-radius: 3px; height: 5px; margin-top: 12px; overflow: hidden; color: var(--text-primary); }
@@ -251,7 +251,7 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 .tx-zk { padding: 8px 0; border-top: 1px solid var(--gridline); }
 .tx-zk:first-child { border-top: 0; }
 .tx-zk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.tx-mini { display: grid; grid-template-columns: 70px minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 2px 0; font-size: 12.5px; }
+.tx-mini { display: grid; grid-template-columns: 70px minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 2px 0; font-size: 12px; }
 .tx-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); white-space: nowrap; }
 .tx-pill.warn, .tx-pill.st-mixed { border-color: var(--warn); color: var(--text-primary); }
 .tx-pill.ok, .tx-pill.st-exempt { border-color: var(--good); color: var(--text-primary); }
@@ -262,7 +262,7 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 .tx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
 .tx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .tx-filed > summary { cursor: pointer; }
-.fp-card h2 { font-size: 18px; }
+.fp-card h2 { font-size: 16px; }
 .fp-actions[hidden] { display: none; }
 .fp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .fp-btn { font: inherit; font-size: 13px; padding: 8px 14px; min-height: 40px; border-radius: var(--radius-md); border: 1px solid var(--baseline); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
@@ -284,14 +284,17 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 }
 .rc-group { border-top: 1px solid var(--gridline); padding: 2px 0; }
 .rc-group:first-child { border-top: 0; }
-.rc-group > summary { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; font-size: 13.5px; list-style: none; }
+.rc-group > summary { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; font-size: 13px; list-style: none; }
 .rc-group > summary::-webkit-details-marker { display: none; }
 .rc-group > summary .tx-name { flex: 1; }
-.rc-ring { min-width: 40px; text-align: center; padding: 4px 6px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); }
+.rc-ring { min-width: 40px; text-align: center; padding: 4px 6px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); }
 .rc-ring.warn { border-color: var(--warn); }
 .rc-ring.ok { border-color: var(--good); }
-.rc-right { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.rc-right { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .rc-right.ok { color: var(--good); }
+.rc-linkcol { text-align: right; white-space: nowrap; }
+.rc-group .table-wrap { overflow-x: auto; }
+.rc-group th[data-sort-key]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 80rem) {
   .tx-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -313,8 +316,8 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
   padding: 16px 20px; min-width: 170px; flex: 1; }
 .kpi .label { color: var(--text-muted); font-size: 12px; }
 .kpi { container-type: inline-size; }
-/* Nombor ikut lebar kad (bukan tetap 25px): kad sempit / fon dgn saiz teks besar tak lagi buat nombor terkeluar kotak. */
-.kpi .value { font-size: 25px; font-size: clamp(16px, 7cqw, 25px); font-weight: 600; margin-top: 8px;
+/* Nombor KPI seragam 18px semua page (dulu clamp ikut lebar kad = saiz berbeza antara kad). 18px muat RM 125,513.93 dlm kad 170px. */
+.kpi .value { font-size: 18px; font-weight: 600; margin-top: 8px;
   font-variant-numeric: proportional-nums; white-space: nowrap; }
 .kpi.pos .value { color: var(--series-1); }
 .kpi.neg .value { color: var(--series-neg); }
@@ -347,7 +350,7 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 .month-bars .mbar.expense { background: var(--series-2); }
 .month-bars .mbar.dim { opacity: 0.28; }
 .month-bars .mbar:hover, .month-bars .mbar:focus-visible, .month-bars .mbar:active { filter: brightness(1.15); }
-.month-label { font-size: 10px; color: var(--text-muted); margin-top: 8px; white-space: nowrap;
+.month-label { font-size: 11px; color: var(--text-muted); margin-top: 8px; white-space: nowrap;
   transform: rotate(-55deg); transform-origin: top right; height: 28px; }
 .fund-row > span:last-child { white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .month-label.selected { color: var(--text-primary); font-weight: 600; }
@@ -360,7 +363,7 @@ html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 }
 .trend-chart-wrap svg { width: 100%; height: 200px; overflow: visible; display: block; margin-top: 10px; }
 .trend-line { fill: none; stroke-width: 2; }
-.trend-month-label { font-size: 9.5px; fill: var(--text-muted); }
+.trend-month-label { font-size: 11px; fill: var(--text-muted); }
 
 .cat-card .delta { font-size: 11px; margin-top: 4px; }
 .cat-card .delta.up { color: var(--series-2); }
@@ -375,7 +378,7 @@ th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--gri
 th { color: var(--text-muted); font-weight: 500; font-size: 12px; }
 th[data-sort-key] { cursor: pointer; user-select: none; white-space: nowrap; }
 th[data-sort-key]:hover { color: var(--text-primary); }
-th[data-sort-key] .sort-arrow { font-size: 10px; margin-left: 2px; }
+th[data-sort-key] .sort-arrow { font-size: 11px; margin-left: 2px; }
 td.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Tarikh & nombor jangan dipecah ke baris baru ("2025-" / "11-05") - jadual skrol ke sisi pada skrin sempit. */
 td:first-child { white-space: nowrap; }
@@ -585,6 +588,7 @@ LANG_JS_HEAD = """
       savingsRate: "Savings Rate", rcMissing: "Missing receipt ({0})", rcAll: "All ({0})",
       rcSummary: "{0} of {1} relief-related expenses have a receipt. Missing: {2}.",
       rcNone: "Nothing to show here.", rcHave: "Have receipt", rcAuto: "from receipt",
+      rcColHave: "Have", rcColDate: "Date", rcColDesc: "Description", rcColAmt: "Amount", rcColLink: "Receipt",
       privacyOn: "Show amounts", privacyOff: "Hide amounts",
       rcSynced: "Synced: ticks are saved on your server and shared across your devices.",
       rcLocalOnly: "Saved in this browser only (server file not reachable).",
@@ -621,6 +625,7 @@ LANG_JS_HEAD = """
       savingsRate: "Kadar Simpanan", rcMissing: "Belum ada resit ({0})", rcAll: "Semua ({0})",
       rcSummary: "{0} daripada {1} belanja berkaitan pelepasan ada resit. Belum ada: {2}.",
       rcNone: "Tiada apa nak dipaparkan di sini.", rcHave: "Ada resit", rcAuto: "dari resit",
+      rcColHave: "Ada", rcColDate: "Tarikh", rcColDesc: "Deskripsi", rcColAmt: "Jumlah", rcColLink: "Resit",
       privacyOn: "Tunjuk nombor", privacyOff: "Sorok nombor",
       rcSynced: "Disegerak: tanda disimpan di server awak dan dikongsi merentas peranti.",
       rcLocalOnly: "Disimpan dalam browser ni sahaja (fail server tak dapat dicapai).",
@@ -805,6 +810,13 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       data-ms="Dashboard kewangan peribadi local-only - transaksi, kategori dan net worth."
       content="Local-only personal finance dashboard - transactions, categories and net worth.">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#f9f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1612" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}})}})</script>
 <title data-i18n data-en="{esc(title_en)} - Financial Tracker" data-ms="{esc(title_ms)} - Financial Tracker">{esc(title_en)} - Financial Tracker</title>
 <style>{BASE_CSS}</style>
 {LANG_JS_HEAD}
@@ -2331,10 +2343,10 @@ DASHBOARD_JS = """(function () {
     var store = rcStore();
     var syncEl = document.getElementById('rc-sync');
     if (syncEl) syncEl.textContent = window.ftT({ synced: 'rcSynced', local: 'rcLocalOnly', fail: 'rcSyncFail', pending: 'rcLoading' }[rcSync]);
-    // Sembunyikan kategori yg SEMUA tagnya "NONE ..." (cth sewa). Zakat (rebat) & derma KEKAL (perlu resit rasmi).
+    // Sembunyikan kategori yg SEMUA tagnya "NONE ..." (cth sewa). Zakat (rebat) & derma KEKAL (perlu resit rasmi). Tag `no_receipt` (cth Nafkah Isteri: pindahan bank, penyata = bukti) pun disembunyikan.
     var list = rows.filter(function (r) {
         return r.money_out > 0 && !INCOME_CATS.has(r.category) && tax[r.category] &&
-          !tax[r.category].every(function (t) { return t.relief_en.indexOf('NONE') === 0; });
+          !tax[r.category].every(function (t) { return t.relief_en.indexOf('NONE') === 0 || t.no_receipt; });
       })
       .map(function (r) {
         var key = r.date + '|' + r.description + '|' + r.money_out.toFixed(2);
@@ -2393,7 +2405,42 @@ DASHBOARD_JS = """(function () {
       rel.textContent = g.items[0].relief; d.appendChild(rel);
       var wrap = document.createElement('div'); wrap.className = 'table-wrap';
       var tbl = document.createElement('table'); var tb = document.createElement('tbody');
-      var show = (rcMode === 'missing' ? g.miss : g.items).slice().sort(function (a, b) { return a.r.date < b.r.date ? 1 : (a.r.date > b.r.date ? -1 : 0); });
+      var rs = tableSort.receipts || { col: 'date', dir: 'desc' };
+      function rcVal(x) {
+        if (rs.col === 'have') return x.have ? 1 : 0;
+        if (rs.col === 'desc') return String(x.r.description).toLowerCase();
+        if (rs.col === 'amt') return x.r.money_out;
+        if (rs.col === 'link') return x.links.length ? String(x.links[0]).toLowerCase() : '~~~~';
+        return x.r.date;
+      }
+      var show = (rcMode === 'missing' ? g.miss : g.items).slice().sort(function (a, b) {
+        var av = rcVal(a), bv = rcVal(b), c = av < bv ? -1 : (av > bv ? 1 : 0);
+        if (!c) c = a.r.date < b.r.date ? 1 : (a.r.date > b.r.date ? -1 : 0);
+        return rs.dir === 'desc' ? -c : c;
+      });
+      var th0 = document.createElement('thead'), hr = document.createElement('tr');
+      [['have', 'rcColHave'], ['date', 'rcColDate'], ['desc', 'rcColDesc'], ['amt', 'rcColAmt'], ['link', 'rcColLink']].forEach(function (c) {
+        var th = document.createElement('th'); th.scope = 'col';
+        th.appendChild(document.createTextNode(window.ftT(c[1])));
+        if (c[0]) {
+          th.setAttribute('data-sort-key', c[0]); th.tabIndex = 0;
+          var ar = document.createElement('span'); ar.className = 'sort-arrow';
+          ar.textContent = rs.col === c[0] ? (rs.dir === 'desc' ? ' ▼' : ' ▲') : '';
+          th.appendChild(ar);
+          th.setAttribute('aria-sort', rs.col === c[0] ? (rs.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+          var go = function () {
+            var cur = tableSort.receipts || { col: 'date', dir: 'desc' };
+            tableSort.receipts = cur.col === c[0] ? { col: c[0], dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { col: c[0], dir: 'asc' };
+            renderAll();
+          };
+          th.addEventListener('click', go);
+          th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        }
+        if (c[0] === 'amt') th.style.textAlign = 'center';
+        if (c[0] === 'link') th.className = 'rc-linkcol';
+        hr.appendChild(th);
+      });
+      th0.appendChild(hr); tbl.appendChild(th0);
       show.forEach(function (x) {
         var tr = document.createElement('tr');
         var tdChk = document.createElement('td');
@@ -2402,17 +2449,18 @@ DASHBOARD_JS = """(function () {
         if (x.links.length) cb.disabled = true;   // ada fail resit = sah, tak boleh nyah-tanda
         cb.addEventListener('change', function () { rcToggle(x.key, cb.checked); });
         tdChk.appendChild(cb);
+        var tdL = document.createElement('td'); tdL.className = 'rc-linkcol';
         x.links.forEach(function (href, i) {
           var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
           a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
           a.setAttribute('aria-label', window.ftT('rcOpen') + ': ' + x.r.description);
-          a.style.display = 'block'; tdChk.appendChild(a);
+          a.style.display = 'block'; tdL.appendChild(a);
         });
-        if (x.auto && !x.links.length) { var sm2 = document.createElement('div'); sm2.className = 'note'; sm2.textContent = window.ftT('rcAuto'); tdChk.appendChild(sm2); }
+        if (x.auto && !x.links.length) { var sm2 = document.createElement('div'); sm2.className = 'note'; sm2.textContent = window.ftT('rcAuto'); tdL.appendChild(sm2); }
         var tdD = document.createElement('td'); tdD.textContent = x.r.date;
         var tdDesc = document.createElement('td'); tdDesc.textContent = x.r.description;
-        var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.textContent = fmtRM(x.r.money_out);
-        [tdChk, tdD, tdDesc, tdA].forEach(function (td) { tr.appendChild(td); });
+        var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.style.textAlign = 'center'; tdA.textContent = fmtRM(x.r.money_out);
+        [tdChk, tdD, tdDesc, tdA, tdL].forEach(function (td) { tr.appendChild(td); });
         tb.appendChild(tr);
       });
       tbl.appendChild(tb); wrap.appendChild(tbl); d.appendChild(wrap);

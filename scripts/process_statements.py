@@ -288,7 +288,7 @@ def _cimb_statement_meta(path):
 
 def parse_cimb_savings_statement(path, self_names, categories):
     """Penyata RASMI bulanan CIMB Savings Account (PDF "Statement of Account") - BEZA drpd export CSV
-    CIMB Clicks. Akaun sama (...6304) -> bank_source "CIMB Clicks" supaya satu garis akaun.
+    CIMB Clicks. Akaun sama (...1234) -> bank_source "CIMB Clicks" supaya satu garis akaun.
     Lajur ikut kedudukan hujung-kanan (x1): pengeluaran <400, deposit <440, cukai <500, baki >=500.
     Keterangan sambung (rujukan/nama/nota) ada pada baris bawah tanpa tarikh.
     Penyata bertindih (tempoh sama muncul dlm >1 fail) -> txn_id sama (ada baki berjalan) -> auto dedupe.
@@ -2153,10 +2153,30 @@ def _fallback_suffix_from_filename(path):
     return m.group(1)[-4:] if m else "0000"
 
 
+def type_first_name(name):
+    """Nama parsed/ = JENIS dulu, kemudian tarikh: '<jenis>_<YYYYMMDD>_<butiran>.<ext>'.
+    Terima nama format lama '<YYYYMMDD>_<jenis>[-_]<butiran>.<ext>' (boleh berawalan REDUNDANT_) dan
+    tukar: 20210809_shopee-order-359339.png -> shopee_20210809_order-359339.png;
+    20260408_bsn_creditcard-0898.pdf -> bsn_20260408_creditcard-0898.pdf. Idempoten; nama lain (INFO_*, dll) tak disentuh."""
+    m = re.match(r"^((?:REDUNDANT_)*)(\d{8})_([^ ]+)\.(\w+)$", name)
+    if not m:
+        return name
+    pre, date, rest, ext = m.groups()
+    parts = re.split(r"[_-]", rest, maxsplit=1)
+    if len(parts) == 1:
+        return f"{pre}{rest}_{date}.{ext}"
+    return f"{pre}{parts[0]}_{date}_{parts[1]}.{ext}"
+
+
 def standard_parsed_name(fmt, path, rows=None, snapshot=None):
+    return type_first_name(_standard_parsed_name_dated(fmt, path, rows, snapshot))
+
+
+def _standard_parsed_name_dated(fmt, path, rows=None, snapshot=None):
     """Nama piawai bila fail dipindah ke statements/parsed/, supaya senang
-    scan apa yang dah ada + fail baru automatik ikut format sama:
-    <YYYYMMDD>_<institusi>_<jenis-akaun>[-<suffix>].<ext>
+    scan apa yang dah ada + fail baru automatik ikut format sama.
+    Dijana dlm format dalaman <YYYYMMDD>_<institusi>_<jenis-akaun>[-<suffix>].<ext>, kemudian
+    standard_parsed_name() tukar ke <institusi>_<YYYYMMDD>_<jenis-akaun>[-<suffix>].<ext> (jenis dulu).
     YYYYMMDD = tarikh terkini dalam statement (bukan tarikh proses)."""
     if rows:
         ref_date = max(r["date"] for r in rows).replace("-", "")
@@ -2656,7 +2676,7 @@ def main():
                     "money_in": 0.0, "money_out": receipt["amount"],
                     "amount_signed": -receipt["amount"], "balance": "", "is_self_transfer": False,
                 }
-                new_name = f"{receipt['date'].replace('-', '')}_{fmt.replace('_receipt','')}-receipt.pdf"
+                new_name = type_first_name(f"{receipt['date'].replace('-', '')}_{fmt.replace('_receipt','')}-receipt.pdf")
                 for r in [row]:
                     r["source_file"] = new_name
                 master[txn_id] = row
@@ -2691,7 +2711,7 @@ def main():
                     path.rename(PARSED_DIR / f"REDUNDANT_{path.name}")
                     continue
                 txn_id = make_txn_id(receipt["date"], receipt["bank_source"], receipt["description"], 0.0, receipt["amount"])
-                new_name = f"{receipt['date'].replace('-', '')}_larian-{_slugify(_race_label(path))}.pdf"
+                new_name = type_first_name(f"{receipt['date'].replace('-', '')}_larian-{_slugify(_race_label(path))}.pdf")
                 master[txn_id] = {
                     "txn_id": txn_id, "date": receipt["date"], "bank_source": receipt["bank_source"],
                     "source_file": new_name, "description_raw": receipt["description"],
@@ -2814,6 +2834,9 @@ def main():
         print(f"Profil net worth dijana: {PROFILE_PATH}")
         generate_upload()
         print(f"Upload dijana: {UPLOAD_PATH}")
+        from pwa_assets import write_pwa_assets
+        write_pwa_assets(UPLOAD_PATH.parent)
+        print("Aset PWA dijana (manifest, sw.js, ikon)")
 
 
 if __name__ == "__main__":

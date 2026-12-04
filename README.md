@@ -75,7 +75,7 @@ Employer-specific example: the payslip parser (`parse_payslip`) is an example bu
 ## Folder map
 
 ```
-scripts/        process_statements.py (main), viz_common.py (dashboard JS/CSS/i18n), tax_history.py, organize_receipts.py, backup_data.py
+scripts/        process_statements.py (main), viz_common.py (dashboard JS/CSS/i18n), pwa_assets.py (installable phone app: manifest, icons), tax_history.py, organize_receipts.py, backup_data.py
 categories.json categories, keywords, tax-relief tags, income tax status, merchant labels
 statements/     raw/ (drop here) -> parsed/ (renamed) ; tax/ (BE/EC/zakat statements)
 dashboard/      generated pages (gitignored)

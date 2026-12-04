@@ -10,6 +10,9 @@ statements/parsed/*
 transactions_master.csv
 net_worth_snapshot.json
 dashboard/*.html
+dashboard/*.png
+dashboard/sw.js
+dashboard/manifest.webmanifest
 
 # Hallmark design-skill scratch records (lint reports, before/after screenshots)
 .hallmark/
