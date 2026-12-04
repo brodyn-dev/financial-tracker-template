@@ -16,6 +16,10 @@
 - Data stays local; safe-write + automatic backups.
 - Every new parser has a tally check.
 
+## 2b. Recent changes
+
+- Synced from the private working repo (Dec 2026): Filing pack on the Tax page, single-screen Overview/Monthly/Yearly/Tax layouts, relief-room bars, new categories (Perabot & Peralatan Rumah, Game & Hobi, Penginapan, CCTV & Rumah Pintar), receipt-linking improvements, landing page.
+
 ## 3. Open issues
 
 | # | Item | Action |

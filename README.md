@@ -27,7 +27,7 @@ A one-page overview (EN/BM, with a runway calculator you can try) is in [`landin
 
 - Ledger in one CSV (`transactions_master.csv`), categories in one JSON (`categories.json`), no database.
 - Duplicate / self-transfer detection that you can inspect (date + amount + description).
-- Tax page: reliefs hints (YA 2025 caps), income taxable/exempt table, receipt checklist, zakat paid vs claimed.
+- Tax page: a **Filing pack** (reliefs grouped by LHDN cap: claimable with receipts today vs potential, per-item Qualifies ticks, CSV export and print), income taxable/exempt table, receipt checklist, zakat paid vs claimed. Lifestyle items are auto-ticked only for phones, computers, tablets, books and own-name internet (keywords in `categories.json`).
 - Net Worth + Runway (months you can live without income).
 - Optional Docker nginx (`127.0.0.1` only) + Cloudflare Tunnel for phone access, and an Upload page that drops files into `statements/raw/`.
 

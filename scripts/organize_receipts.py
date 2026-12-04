@@ -2,7 +2,8 @@
 
 Output: receipts/index.json  = {txn_id: [relpath, ...]}  (dibaca process_statements utk pautan dlm page Tax)
 Padanan: (1) baris ledger yg source_file = nama fail resit; (2) resit redundant -> parse tarikh+amaun, cari baris bank
-sepadan (tarikh <=4 hari, amaun <= RM0.05). Yang tak padan disalin ke receipts/_belum-dipadan/ (bukan diteka).
+sepadan (tarikh <=4 hari, amaun <= RM0.05). (3) receipts/manual_links.json = {nama_fail: [txn_id,...]} utk resit gabungan (1 resit -> banyak baris / bil SPayLater).
+Yang tak padan disalin ke receipts/_belum-dipadan/ (bukan diteka).
 Jalan: .venv/Scripts/python.exe scripts/organize_receipts.py
 """
 import json
@@ -41,10 +42,15 @@ def main():
     files = sorted(p for p in P.PARSED_DIR.iterdir()
                    if re.search(r"receipt|invoice|invois|resit", p.name, re.I) and not p.name.startswith("INFO_"))
     index, matched, unmatched, notes = {}, [], [], []
+    mlp = OUT / "manual_links.json"
+    manual = json.loads(mlp.read_text(encoding="utf-8")) if mlp.exists() else {}
     for f in files:
         row, how = None, ""
         direct = by_source.get(f.name)
-        if direct:
+        mrows = [master[t] for t in manual.get(f.name, []) if t in master]
+        if mrows:
+            row, how = mrows[0], "manual_links.json"
+        elif direct:
             row, how = direct[0], "terus (source_file)"
         elif f.suffix.lower() == ".pdf":
             try:
@@ -78,6 +84,10 @@ def main():
         index.setdefault(row["txn_id"], [])
         if rel not in index[row["txn_id"]]:
             index[row["txn_id"]].append(rel)
+        for extra in mrows:
+            index.setdefault(extra["txn_id"], [])
+            if rel not in index[extra["txn_id"]]:
+                index[extra["txn_id"]].append(rel)
         matched.append((f.name, rel, how))
     (OUT / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"Dipadan: {len(matched)} fail -> {len(index)} baris ledger. Tak dipadan: {len(unmatched)}.")

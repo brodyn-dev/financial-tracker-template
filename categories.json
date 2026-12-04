@@ -21,7 +21,7 @@
     }
   ],
   "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
-  "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 belum disahkan. Medan tax_relief tak digunakan dalam logik categorize().",
+  "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 ditambah dari Public Ruling 5/2026 (4 Nov 2026) utk fi masuk pelancongan & CCTV sahaja; item lain YA 2026 (insurans hayat anak, dll) belum disahkan. Medan ya2025_cap_rm dipakai juga utk had YA 2026. Medan tax_relief tak digunakan dalam logik categorize().",
   "categories": {
     "Makanan & Minuman": {
       "keywords": [
@@ -131,7 +131,65 @@
           "relief_en": "Lifestyle",
           "ya2025_cap_rm": 2500,
           "note": "Hanya gajet/buku; semak ikut item",
-          "note_en": "Gadgets/books only; check per item"
+          "note_en": "Gadgets/books only; check per item",
+          "auto_qualify": [
+            "telefon",
+            "smartphone",
+            "tablet",
+            "ipad",
+            "laptop",
+            "komputer riba",
+            "notebook",
+            "ideapad",
+            "redmibook",
+            "macbook",
+            "thinkpad",
+            "chromebook",
+            "komik",
+            "manga",
+            "buku",
+            "novel",
+            "majalah",
+            "bil internet"
+          ],
+          "auto_exclude": [
+            "casing",
+            "case ",
+            "sarung",
+            "pelindung",
+            "bateri",
+            "beg ",
+            "pouch",
+            "kabel",
+            "pengecas",
+            "charger",
+            "stand",
+            "pemegang",
+            "pelekat",
+            "alas",
+            "tali",
+            "strap",
+            "bezel",
+            "tetikus",
+            "papan kekunci",
+            "ssd",
+            "power bank",
+            "earphone",
+            "earbuds",
+            "headphone",
+            "fon telinga",
+            "jam ",
+            "band",
+            "pencetak",
+            "lanyard",
+            "lampu",
+            "mesin",
+            "pembaikan",
+            "repair",
+            "paparan",
+            "sticker",
+            "kulit"
+          ]
         }
       ],
       "keywords": [
@@ -166,7 +224,15 @@
       ]
     },
     "Hiburan": {
-      "tax_relief": [],
+      "tax_relief": [
+        {
+          "relief": "Fi masuk pelancongan & program kebudayaan (YA 2026)",
+          "relief_en": "Tourism entrance fees & cultural programmes (YA 2026)",
+          "ya2025_cap_rm": 1000,
+          "note": "Muzium, taman tema, taman negara/marin, zoo, geopark, program kebudayaan/seni di Malaysia sahaja (PR 5/2026 perenggan 6.14, 4 Nov 2026). Netflix/Spotify/wayang TAK layak; tiada penginapan/pakej. Had ini kini RM1,000 untuk YA 2026 sahaja (kolum cap guna nama lama ya2025)",
+          "note_en": "Museums, theme/national/marine parks, zoo, geopark, cultural/arts programmes in Malaysia only (PR 5/2026 para 6.14, 4 Nov 2026). Netflix/Spotify/cinema do NOT qualify; no accommodation/packages. YA 2026 only (cap column reuses the legacy ya2025 key)"
+        }
+      ],
       "keywords": [
         "netflix",
         "spotify",
@@ -190,7 +256,65 @@
           "relief_en": "Lifestyle",
           "ya2025_cap_rm": 2500,
           "note": "Bil internet atas nama sendiri, kursus, buku; streaming/perisian biasa TAK layak",
-          "note_en": "Own-name internet bill, courses, books; streaming/regular software do NOT qualify"
+          "note_en": "Own-name internet bill, courses, books; streaming/regular software do NOT qualify",
+          "auto_qualify": [
+            "telefon",
+            "smartphone",
+            "tablet",
+            "ipad",
+            "laptop",
+            "komputer riba",
+            "notebook",
+            "ideapad",
+            "redmibook",
+            "macbook",
+            "thinkpad",
+            "chromebook",
+            "komik",
+            "manga",
+            "buku",
+            "novel",
+            "majalah",
+            "bil internet"
+          ],
+          "auto_exclude": [
+            "casing",
+            "case ",
+            "sarung",
+            "pelindung",
+            "bateri",
+            "beg ",
+            "pouch",
+            "kabel",
+            "pengecas",
+            "charger",
+            "stand",
+            "pemegang",
+            "pelekat",
+            "alas",
+            "tali",
+            "strap",
+            "bezel",
+            "tetikus",
+            "papan kekunci",
+            "ssd",
+            "power bank",
+            "earphone",
+            "earbuds",
+            "headphone",
+            "fon telinga",
+            "jam ",
+            "band",
+            "pencetak",
+            "lanyard",
+            "lampu",
+            "mesin",
+            "pembaikan",
+            "repair",
+            "paparan",
+            "sticker",
+            "kulit"
+          ]
         }
       ],
       "keywords": [
@@ -531,6 +655,64 @@
     "Pindahan Akaun Sendiri": {
       "keywords": [],
       "_readme": "Diisi oleh logic self_names, bukan keyword."
+    },
+    "CCTV & Rumah Pintar": {
+      "tax_relief": [
+        {
+          "relief": "CCTV / mesin rincih sisa makanan (YA 2026, kongsi had RM2,500 dgn EV & kompos)",
+          "relief_en": "CCTV / food waste grinder (YA 2026, shares RM2,500 cap with EV charging & composter)",
+          "ya2025_cap_rm": 2500,
+          "note": "Hanya pembelian + pemasangan CCTV/mesin rincih untuk kegunaan rumah, resit atas nama sendiri (PR 5/2026 6.16.3-6.16.4). Sekali setiap 2 tahun taksiran. Servis aircond/renovasi lain TAK layak; langganan CCTV belum disahkan",
+          "note_en": "Purchase + installation of CCTV/food waste grinder for household use, receipt in own name (PR 5/2026 6.16.3-6.16.4). Once every 2 years of assessment. Aircond service/other renovation does NOT qualify; CCTV subscription unverified"
+        }
+      ],
+      "keywords": [
+        "cctv"
+      ]
+    },
+    "Perabot & Peralatan Rumah": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - perabot/peralatan rumah bukan pelepasan cukai (kecuali CCTV YA 2026, lihat kategori sendiri)",
+          "relief_en": "NONE - furniture/home appliances are not a tax relief (except CCTV for YA 2026, see its own category)",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [
+        "home product ctr",
+        "ikea",
+        "mr diy"
+      ]
+    },
+    "Game & Hobi": {
+      "tax_relief": [
+        {
+          "relief": "TIADA - game/koleksi bukan pelepasan (bukan buku/gajet gaya hidup)",
+          "relief_en": "NONE - games/collectibles are not a relief (not lifestyle books/gadgets)",
+          "ya2025_cap_rm": 0
+        }
+      ],
+      "keywords": [
+        "steam games",
+        "playstation store",
+        "nintendo eshop"
+      ]
+    },
+    "Penginapan": {
+      "_readme": "Hotel/lojing. Bayar balik majikan (kalau ada) masuk kategori ni sbg kredit supaya belanja bersih. Jangan letak keyword 'hotel' sahaja: baris parking/QR di hotel bukan penginapan.",
+      "tax_relief": [
+        {
+          "relief": "TIADA - penginapan bukan pelepasan cukai individu",
+          "relief_en": "NONE - accommodation is not an individual tax relief",
+          "ya2025_cap_rm": 0,
+          "note": "Penginapan tugas rasmi yg dibayar balik majikan bukan pendapatan & bukan potongan (kesan bersih sifar). Yg tak dibayar balik pun bukan pelepasan individu. Rujukan: LHDN PR 5/2019; belum disahkan utk kes tertentu",
+          "note_en": "Official-duty lodging reimbursed by the employer is neither income nor deductible (net zero). Unreimbursed lodging is not an individual relief either. Ref: LHDN PR 5/2019; unverified for specific cases"
+        }
+      ],
+      "keywords": [
+        "agoda",
+        "hotel/lojing"
+      ]
     },
     "Lain-lain": {
       "keywords": []

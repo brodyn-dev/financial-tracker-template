@@ -1722,7 +1722,7 @@ def _txn_data_js(rows, extra=None):
 
 
 _KPI_ROW_HTML = """
-  <div class="kpi-row">
+  <div class="kpi-row kpi-grid">
     <div class="kpi pos"><div class="label" data-i18n data-en="Total Income" data-ms="Jumlah Masuk">Total Income</div><div class="value" id="kpi-income">-</div></div>
     <div class="kpi neg"><div class="label" data-i18n data-en="Total Expenses (actual)" data-ms="Jumlah Belanja (sebenar)">Total Expenses (actual)</div><div class="value" id="kpi-expense">-</div></div>
     <div class="kpi good"><div class="label" data-i18n data-en="Net" data-ms="Net">Net</div><div class="value" id="kpi-net">-</div></div>
@@ -1763,6 +1763,52 @@ def _txn_table_html(heading_en, heading_ms):
 """
 
 
+def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_title):
+    """Susun atur kongsi Overview/Yearly/Monthly: kiri = senarai kategori belanja + pendapatan (klik = tapis),
+    kanan = trend (sticky), bawah = jadual transaksi. Setiap argumen teks ialah (en, ms).
+    ids = (select, bars_wrap, chart, line_wrap, stat, svg)."""
+    sel, bars, chart, linew, stat, svg = ids
+    def t(pair):
+        return f'data-i18n data-en="{pair[0]}" data-ms="{pair[1]}"'
+    return f"""
+  <button type="button" class="lain-badge" id="lain-badge" hidden></button>
+  <div class="mo-grid">
+    <div class="mo-main">
+      <section>
+        <h2><span {t(exp_h)}>{exp_h[0]}</span><span id="cat-section-period"></span></h2>
+        <div class="note" {t(exp_note)}>{exp_note[0]}</div>
+        <div class="cat-list" id="expense-cat-list"></div>
+      </section>
+      <section style="margin-top:28px">
+        <h2><span {t(inc_h)}>{inc_h[0]}</span><span id="income-cat-section-period"></span></h2>
+        <div class="cat-list" id="income-cat-list"></div>
+      </section>
+    </div>
+    <div class="mo-side">
+      <h2 {t(trend_h)}>{trend_h[0]}</h2>
+      <div class="note" {t(trend_note)}>{trend_note[0]}</div>
+      <select id="{sel}" class="inline-select" style="margin-top:10px"></select>
+      <div id="{bars}" style="margin-top:12px">
+        <div class="legend">
+          <span class="key"><span class="swatch" style="background:var(--series-1)"></span><span data-i18n data-en="Income" data-ms="Masuk">Income</span></span>
+          <span class="key"><span class="swatch" style="background:var(--series-2)"></span><span data-i18n data-en="Expense" data-ms="Belanja">Expense</span></span>
+        </div>
+        <div class="month-chart" id="{chart}" style="margin-top:12px"></div>
+      </div>
+      <div id="{linew}" style="margin-top:12px; display:none">
+        <div class="note" id="{stat}"></div>
+        <div class="trend-chart-wrap"><svg id="{svg}" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:32px">
+  {_txn_table_html(txn_title[0], txn_title[1])}
+  {_LAIN_LAIN_HTML}
+  </div>
+"""
+
+
 def generate_overview(records_by_id):
     """Data KESELURUHAN (semua tempoh, tiada filter bulan/tahun) - KPI,
     trend sejarah penuh, kategori, corak hari, jadual penuh boleh search.
@@ -1774,56 +1820,17 @@ def generate_overview(records_by_id):
   <div class="narrative" id="narrative"></div>
   {_KPI_ROW_HTML}
 
-  <h2 style="margin-top:32px" data-i18n data-en="Category Breakdown" data-ms="Pecahan Kategori">Category Breakdown</h2>
-  <div class="note" data-i18n
-       data-en="Ranked totals for the expense and income categories below."
-       data-ms="Jumlah tersusun untuk kategori belanja dan pendapatan di bawah.">
-    Ranked totals for the expense and income categories below.
-  </div>
-  <div id="expense-cat-chart" style="margin-top:12px"></div>
-  <div id="income-cat-chart" style="margin-top:20px"></div>
+  {_split_layout_html(
+      ("Expenses by category", "Duit keluar ikut kategori"),
+      ("Full history, ranked by amount. Click a row to filter the trend and transactions; click again to clear.",
+       "Sejarah penuh, disusun ikut amaun. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("Income by category", "Duit masuk ikut kategori"),
+      ("Monthly Trend", "Trend Bulanan"),
+      ("All Categories: full history, income vs expenses by month. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: sejarah penuh, masuk vs belanja tiap bulan. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select", "trend-bars-wrap", "month-chart", "trend-line-wrap", "cat-trend-stat", "cat-trend-chart"),
+      ("All Transactions", "Semua Transaksi"))}
 
-  <section>
-    <h2><span data-i18n data-en="Expenses by Category" data-ms="Duit Keluar ikut Kategori">Expenses by Category</span><span id="cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="All categories, sorted by amount (full history). Click a category to filter the charts and table below."
-         data-ms="Semua kategori, disusun ikut amaun (sejarah penuh). Klik kategori untuk tapis graf dan jadual bawah.">
-      All categories, sorted by amount (full history). Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <section style="margin-top:32px">
-    <h2><span data-i18n data-en="Income by Category" data-ms="Duit Masuk ikut Kategori">Income by Category</span><span id="income-cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="All income sources, sorted by amount (full history). Click a category to filter the charts and table below."
-         data-ms="Semua sumber pendapatan, disusun ikut amaun (sejarah penuh). Klik kategori untuk tapis graf dan jadual bawah.">
-      All income sources, sorted by amount (full history). Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="income-category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <h2 style="margin-top:32px" data-i18n data-en="Monthly Trend" data-ms="Trend Bulanan">Monthly Trend</h2>
-  <div class="note" data-i18n
-       data-en="All Categories: full history, income vs expenses by month. Select a category (or click a card above) to see its own trend over time."
-       data-ms="Semua Kategori: sejarah penuh, masuk vs belanja tiap bulan. Pilih kategori (atau klik kad di atas) untuk tengok corak naik/turun dia sendiri ikut bulan.">
-    All Categories: full history, income vs expenses by month. Select a category (or click a card above) to see its own trend over time.
-  </div>
-  <select id="trend-select" class="inline-select" style="margin-top:10px"></select>
-  <div id="trend-bars-wrap" style="margin-top:12px">
-    <div class="legend">
-      <span class="key"><span class="swatch" style="background:var(--series-1)"></span><span data-i18n data-en="Income" data-ms="Masuk">Income</span></span>
-      <span class="key"><span class="swatch" style="background:var(--series-2)"></span><span data-i18n data-en="Expense" data-ms="Belanja">Expense</span></span>
-    </div>
-    <div class="month-chart" id="month-chart" style="margin-top:12px"></div>
-  </div>
-  <div id="trend-line-wrap" style="margin-top:12px; display:none">
-    <div class="note" id="cat-trend-stat"></div>
-    <div class="trend-chart-wrap"><svg id="cat-trend-chart" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
-  </div>
-
-  {_txn_table_html("All Transactions", "Semua Transaksi")}
-  {_LAIN_LAIN_HTML}
   <script>
   {data_js_content}
   {DASHBOARD_JS}
@@ -1868,56 +1875,17 @@ def generate_yearly(records_by_id):
   <div class="narrative" id="narrative"></div>
   {_KPI_ROW_HTML}
 
-  <h2 style="margin-top:32px" data-i18n data-en="Category Breakdown" data-ms="Pecahan Kategori">Category Breakdown</h2>
-  <div class="note" data-i18n
-       data-en="Ranked totals for the expense and income categories below."
-       data-ms="Jumlah tersusun untuk kategori belanja dan pendapatan di bawah.">
-    Ranked totals for the expense and income categories below.
-  </div>
-  <div id="expense-cat-chart" style="margin-top:12px"></div>
-  <div id="income-cat-chart" style="margin-top:20px"></div>
+  {_split_layout_html(
+      ("Expenses by category", "Duit keluar ikut kategori"),
+      ("This year, ranked by amount. Click a row to filter the trend and transactions; click again to clear.",
+       "Tahun ni, disusun ikut amaun. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("Income by category", "Duit masuk ikut kategori"),
+      ("Monthly Trend", "Trend Bulanan"),
+      ("All Categories: income vs expenses by month, this year. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: masuk vs belanja tiap bulan, tahun ni. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select-yearly", "trend-bars-wrap-yearly", "year-month-chart", "trend-line-wrap-yearly", "cat-trend-stat-yearly", "cat-trend-chart-yearly"),
+      ("This Year's Transactions", "Transaksi Tahun Ni"))}
 
-  <section>
-    <h2><span data-i18n data-en="Expenses by Category" data-ms="Duit Keluar ikut Kategori">Expenses by Category</span><span id="cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="This year's categories, sorted by amount. Click a category to filter the charts and table below."
-         data-ms="Kategori tahun ni, disusun ikut amaun. Klik kategori untuk tapis graf dan jadual bawah.">
-      This year's categories, sorted by amount. Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <section style="margin-top:32px">
-    <h2><span data-i18n data-en="Income by Category" data-ms="Duit Masuk ikut Kategori">Income by Category</span><span id="income-cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="This year's income sources, sorted by amount. Click a category to filter the charts and table below."
-         data-ms="Sumber pendapatan tahun ni, disusun ikut amaun. Klik kategori untuk tapis graf dan jadual bawah.">
-      This year's income sources, sorted by amount. Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="income-category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <h2 style="margin-top:32px" data-i18n data-en="Monthly Trend" data-ms="Trend Bulanan">Monthly Trend</h2>
-  <div class="note" data-i18n
-       data-en="All Categories: income vs expenses by month, this year. Select a category (or click a card above) to see its own trend over the year."
-       data-ms="Semua Kategori: masuk vs belanja tiap bulan, tahun ni. Pilih kategori (atau klik kad di atas) untuk tengok corak naik/turun dia sendiri sepanjang tahun.">
-    All Categories: income vs expenses by month, this year. Select a category (or click a card above) to see its own trend over the year.
-  </div>
-  <select id="trend-select-yearly" class="inline-select" style="margin-top:10px"></select>
-  <div id="trend-bars-wrap-yearly" style="margin-top:12px">
-    <div class="legend">
-      <span class="key"><span class="swatch" style="background:var(--series-1)"></span><span data-i18n data-en="Income" data-ms="Masuk">Income</span></span>
-      <span class="key"><span class="swatch" style="background:var(--series-2)"></span><span data-i18n data-en="Expense" data-ms="Belanja">Expense</span></span>
-    </div>
-    <div class="month-chart" id="year-month-chart" style="margin-top:12px"></div>
-  </div>
-  <div id="trend-line-wrap-yearly" style="margin-top:12px; display:none">
-    <div class="note" id="cat-trend-stat-yearly"></div>
-    <div class="trend-chart-wrap"><svg id="cat-trend-chart-yearly" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
-  </div>
-
-  {_txn_table_html("This Year's Transactions", "Transaksi Tahun Ni")}
-  {_LAIN_LAIN_HTML}
   <script>
   {data_js_content}
   {DASHBOARD_JS}
@@ -1948,20 +1916,25 @@ def generate_tax(records_by_id):
 
     body_html = f"""
   <div id="tax-page-marker" hidden></div>
-  <section class="card" aria-labelledby="tax-disc-h" style="padding:16px 20px;margin:0 0 16px;border:1px solid var(--gridline);border-radius:12px">
-    <h2 id="tax-disc-h" style="margin:0 0 8px;font-size:15px" data-i18n data-en="Disclaimer and LHDN references" data-ms="Penafian dan rujukan LHDN">Disclaimer and LHDN references</h2>
+  <div class="tax-page">
+  <details class="tax-disc">
+    <summary data-i18n data-en="Not tax advice. Guide built from your own documents. Sources and limits" data-ms="Bukan nasihat cukai. Panduan daripada dokumen kau sendiri. Sumber dan had">Not tax advice. Guide built from your own documents. Sources and limits</summary>
+    <div class="tax-disc-body">
     <p style="margin:0 0 8px;font-size:13px" data-i18n
-       data-en="This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps, rebates and exemptions shown are for YA 2025 and may change; YA 2026 has not been verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing)."
-       data-ms="Page ni panduan rekod peribadi yang dijana auto daripada dokumen kau sendiri. Ia BUKAN nasihat cukai dan BUKAN pengiraan rasmi LHDN. Had, rebat dan pengecualian yang dipaparkan ialah untuk YA 2025 dan mungkin berubah; YA 2026 belum disahkan. Padanan kategori kepada pelepasan hanya cadangan: bukan semua item layak dan resit rasmi diperlukan. Angka rasmi kau ialah Borang EC (majikan) dan penilaian LHDN. Sahkan dengan LHDN atau ejen cukai berlesen sebelum failkan di MyTax (e-Filing).">This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps, rebates and exemptions shown are for YA 2025 and may change; YA 2026 has not been verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing).</p>
+       data-en="This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Most caps shown are YA 2025. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing)."
+       data-ms="Page ni panduan rekod peribadi yang dijana auto daripada dokumen kau sendiri. Ia BUKAN nasihat cukai dan BUKAN pengiraan rasmi LHDN. Kebanyakan had yang dipaparkan ialah YA 2025. Item baru YA 2026 (fi masuk pelancongan, CCTV / mesin rincih sisa makanan, pusat jagaan harian dan transit, vaksin NPRA) ikut Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026); perubahan YA 2026 lain belum disahkan. Padanan kategori kepada pelepasan hanya cadangan: bukan semua item layak dan resit rasmi diperlukan. Angka rasmi kau ialah Borang EC (majikan) dan penilaian LHDN. Sahkan dengan LHDN atau ejen cukai berlesen sebelum failkan di MyTax (e-Filing).">This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Most caps shown are YA 2025. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing).</p>
+
     <div style="font-size:13px;font-weight:600;margin:8px 0 4px" data-i18n data-en="Sources (Lembaga Hasil Dalam Negeri Malaysia)" data-ms="Sumber (Lembaga Hasil Dalam Negeri Malaysia)">Sources (Lembaga Hasil Dalam Negeri Malaysia)</div>
     <ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.6">
       <li><a href="https://www.hasil.gov.my/en/individu/pelepasan-cukai/" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN: Individual tax reliefs (YA 2025 table, rebates, zakat and donations)" data-ms="LHDN: Pelepasan cukai individu (jadual YA 2025, rebat, zakat dan derma)">LHDN: Individual tax reliefs (YA 2025 table, rebates, zakat and donations)</a></li>
+      <li><a href="https://www.hasil.gov.my/wp-content/uploads/20261104-PR-5_Taxation-Of-A-Resident-Individualpart-I-Gifts-Or-Contributions-And-Allowable-Deductions.pdf" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes" data-ms="Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026): pelepasan individu pemastautin, perubahan YA 2026">LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes</a></li>
       <li><a href="https://www.hasil.gov.my/en/individu/" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN: Individual portal (exempt income, filing guides)" data-ms="LHDN: Portal individu (pendapatan dikecualikan, panduan pemfailan)">LHDN: Individual portal (exempt income, filing guides)</a></li>
       <li data-i18n data-en="LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my" data-ms="Ketetapan Umum LHDN No. 5/2019 (pendapatan pekerjaan: perjalanan/petrol/tol, parkir dan elaun makan) - cari 'Public Ruling 5/2019' di hasil.gov.my">LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my</li>
       <li data-i18n data-en="Your own documents: Form EC (employer), Form BE and official zakat statements" data-ms="Dokumen kau sendiri: Borang EC (majikan), Borang BE dan penyata zakat rasmi">Your own documents: Form EC (employer), Form BE and official zakat statements</li>
     </ul>
     <div class="note" data-i18n data-en="Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my." data-ms="Pautan disemak 3 Dis 2026. LHDN mungkin ubah susunan laman web; kalau pautan berubah, cari tajuk di hasil.gov.my.">Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my.</div>
-  </section>
+    </div>
+  </details>
   <div class="chip-row" id="quick-filters"></div>
   <div class="filter-bar">
     <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
@@ -1972,15 +1945,70 @@ def generate_tax(records_by_id):
     <span class="filter-note" id="f-note"></span>
   </div>
 
-  <div class="note" style="margin-top:16px" data-i18n
-       data-en="Guide only, not tax advice. Four steps: what you already filed, how close you are to the travel-claim cap, which spending might qualify for relief, then which receipts you still need to find."
-       data-ms="Panduan sahaja, bukan nasihat cukai. Empat langkah: apa yang dah di-file, sejauh mana meter had claim perjalanan, belanja mana mungkin layak pelepasan, kemudian resit mana yang masih perlu dicari.">
-    Guide only, not tax advice. Four steps: what you already filed, how close you are to the travel-claim cap, which spending might qualify for relief, then which receipts you still need to find.
+  <div class="kpi-row tax-sum" id="tax-sum">
+    <div class="kpi"><div class="label" data-i18n data-en="Reliefs claimed in Form BE" data-ms="Pelepasan dituntut dalam Borang BE">Reliefs claimed in Form BE</div><div class="value" id="ts-filed">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Travel claim cap used" data-ms="Had claim perjalanan digunakan">Travel claim cap used</div><div class="value" id="ts-cap">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Receipts kept" data-ms="Resit disimpan">Receipts kept</div><div class="value" id="ts-rc">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Receipts still missing" data-ms="Resit belum ada">Receipts still missing</div><div class="value" id="ts-miss">-</div></div>
+  </div>
+  <section class="tx-card fp-card" id="filing-pack">
+    <h2 data-i18n data-en="Filing pack" data-ms="Filing pack">Filing pack</h2>
+    <div class="note" data-i18n
+         data-en="Your reliefs grouped the way LHDN caps them. The bar is what you can claim with receipts today; the tick is the potential if you find the missing ones. Spend is an upper limit: tick Qualifies only for items that meet LHDN rules. Guide only, not tax advice."
+         data-ms="Pelepasan awak dikumpul ikut had LHDN. Bar = yang boleh dituntut dgn resit hari ni; garis tanda = potensi kalau resit yang belum ada dijumpai. Belanja ialah siling: tanda Layak hanya untuk item yang menepati syarat LHDN. Panduan sahaja, bukan nasihat cukai.">Your reliefs grouped the way LHDN caps them. The bar is what you can claim with receipts today; the tick is the potential if you find the missing ones. Spend is an upper limit: tick Qualifies only for items that meet LHDN rules. Guide only, not tax advice.</div>
+    <div class="kpi-row" id="fp-kpis" style="margin-top:12px"></div>
+    <div class="fp-actions" id="fp-actions">
+      <button type="button" class="fp-btn" id="fp-csv" data-i18n data-en="Download CSV" data-ms="Muat turun CSV">Download CSV</button>
+      <button type="button" class="fp-btn" id="fp-print" data-i18n data-en="Print or save as PDF" data-ms="Cetak atau simpan PDF">Print or save as PDF</button>
+    </div>
+    <div id="fp-body"></div>
+  </section>
+  <div class="tx-grid">
+    <section class="tx-card" id="relief-card">
+      <h2 data-i18n data-en="Relief room" data-ms="Ruang pelepasan">Relief room</h2>
+      <div class="note" data-i18n
+           data-en="Spent in the whole category vs the yearly cap (tick). An upper limit only: not every item qualifies and receipts are needed. Tap a row for details."
+           data-ms="Belanja seluruh kategori vs had tahunan (garis tanda). Siling sahaja: bukan semua item layak dan resit diperlukan. Tekan baris untuk butiran.">
+        Spent in the whole category vs the yearly cap (tick). An upper limit only: not every item qualifies and receipts are needed. Tap a row for details.
+      </div>
+      <div class="tx-list" id="relief-room"></div>
+    </section>
+    <div class="tx-col">
+      <section class="tx-card">
+        <h2 id="claim-cap-title" data-i18n data-en="Travel claim cap" data-ms="Had claim perjalanan">Travel claim cap</h2>
+        <div class="note" id="claim-cap-note"></div>
+        <div id="claim-cap-bar" class="tx-track tx-track-lg" role="img" aria-label="Claim vs RM6,000 cap"><div id="claim-cap-fill" class="tx-fill"></div></div>
+        <div class="note" id="claim-cap-warn" style="margin-top:8px; font-weight:600"></div>
+        <details class="tx-more"><summary data-i18n data-en="How it is counted" data-ms="Cara dikira">How it is counted</summary>
+          <div class="note" data-i18n data-en="LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only."
+               data-ms="LHDN PR 5/2019. Kira mileage, petrol dan tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja.">LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only.</div>
+        </details>
+      </section>
+      <section class="tx-card">
+        <h2 id="zakat-title" data-i18n data-en="Zakat: paid vs claimed" data-ms="Zakat: dibayar vs dituntut">Zakat: paid vs claimed</h2>
+        <div class="note" data-i18n
+             data-en="Paid = official zakat statements. Claimed = Form BE. A difference only changes tax if tax is still payable after other rebates."
+             data-ms="Dibayar = penyata zakat rasmi. Dituntut = Borang BE. Beza hanya ubah cukai kalau masih ada cukai kena dibayar selepas rebat lain.">
+          Paid = official zakat statements. Claimed = Form BE. A difference only changes tax if tax is still payable after other rebates.
+        </div>
+        <div class="tx-list" id="zakat-bars"></div>
+      </section>
+    </div>
   </div>
 
-  <section id="tax-relief-section" style="margin-top:24px">
-    <h2 id="tax-filed-title" style="margin-top:0" data-i18n data-en="What you filed with LHDN (Form BE / EC)" data-ms="Apa yang awak file dengan LHDN (Borang BE / EC)">What you filed with LHDN (Form BE / EC)</h2>
-    <div class="note" id="tax-filed-note"></div>
+  <section class="tx-card">
+    <h2 id="income-tax-title" data-i18n data-en="Income: taxable or exempt?" data-ms="Pendapatan: kena cukai atau dikecualikan?">Income: taxable or exempt?</h2>
+    <div class="note" data-i18n
+         data-en="Guide only (LHDN rulings, checked 3 Dec 2026). Amounts are what hit your bank this year; salary is NET. Refunds and your own money are excluded. Tap a row for the reason."
+         data-ms="Panduan sahaja (ketetapan LHDN, disemak 3 Dis 2026). Amaun ialah yang masuk bank tahun ni; gaji BERSIH. Refund dan duit sendiri dikecualikan. Tekan baris untuk sebab.">
+      Guide only (LHDN rulings, checked 3 Dec 2026). Amounts are what hit your bank this year; salary is NET. Refunds and your own money are excluded. Tap a row for the reason.
+    </div>
+    <div id="income-tax-viz"></div>
+  </section>
+
+  <details class="tx-card tx-filed">
+    <summary><h2 id="tax-filed-title" style="display:inline;margin:0" data-i18n data-en="What you filed with LHDN (Form BE / EC)" data-ms="Apa yang awak file dengan LHDN (Borang BE / EC)">What you filed with LHDN (Form BE / EC)</h2></summary>
+    <div class="note" id="tax-filed-note" style="margin-top:8px"></div>
     <div class="kpi-row" id="tax-filed-kpis" style="margin-top:12px"></div>
     <div class="table-wrap" id="tax-filed-wrap" style="margin-top:12px; display:none">
       <table><thead><tr>
@@ -1989,75 +2017,14 @@ def generate_tax(records_by_id):
       </tr></thead>
       <tbody id="tax-filed-body"></tbody></table>
     </div>
-    <h2 id="zakat-title" style="margin-top:32px" data-i18n data-en="Zakat: paid vs claimed" data-ms="Zakat: dibayar vs dituntut">Zakat: paid vs claimed</h2>
-    <div class="note" data-i18n
-         data-en="Paid = official zakat statements (valid for the LHDN rebate). Claimed = what you put in Form BE. A positive difference means zakat you paid but did not claim. It only changes your tax if tax is still payable after the other rebates."
-         data-ms="Dibayar = penyata zakat rasmi (sah untuk rebat LHDN). Dituntut = apa yang awak isi dalam Borang BE. Beza positif bermaksud zakat yang dibayar tapi tak dituntut. Ia hanya ubah cukai kalau masih ada cukai kena dibayar selepas rebat lain.">
-      Paid = official zakat statements (valid for the LHDN rebate). Claimed = what you put in Form BE. A positive difference means zakat you paid but did not claim. It only changes your tax if tax is still payable after the other rebates.
-    </div>
-    <div class="table-wrap" style="margin-top:12px">
-      <table><thead><tr>
-        <th data-i18n data-en="Year" data-ms="Tahun">Year</th>
-        <th data-i18n data-en="Via salary" data-ms="Melalui gaji">Via salary</th>
-        <th data-i18n data-en="Other channels" data-ms="Saluran lain">Other channels</th>
-        <th data-i18n data-en="Total paid" data-ms="Jumlah dibayar">Total paid</th>
-        <th data-i18n data-en="Claimed in BE" data-ms="Dituntut dalam BE">Claimed in BE</th>
-        <th data-i18n data-en="Difference" data-ms="Beza">Difference</th>
-      </tr></thead>
-      <tbody id="zakat-body"></tbody></table>
-    </div>
+  </details>
 
-    <h2 id="income-tax-title" style="margin-top:32px" data-i18n data-en="Income: taxable or exempt?" data-ms="Pendapatan: kena cukai atau dikecualikan?">Income: taxable or exempt?</h2>
+  <section class="tx-card" id="receipt-section">
+    <h2 data-i18n data-en="Receipts to find" data-ms="Resit untuk dicari">Receipts to find</h2>
     <div class="note" data-i18n
-         data-en="Guide only, not tax advice. Based on LHDN public rulings and exemption pages (checked 3 Dec 2026). Amounts are what hit your bank this year; the salary is NET. Refunds and withdrawals of your own money are not income and are excluded."
-         data-ms="Panduan sahaja, bukan nasihat cukai. Berdasarkan ketetapan awam dan laman pengecualian LHDN (disemak 3 Dis 2026). Amaun ialah yang masuk bank tahun ni; gaji ialah BERSIH. Refund dan pengeluaran duit sendiri bukan pendapatan dan dikecualikan.">
-      Guide only, not tax advice. Based on LHDN public rulings and exemption pages (checked 3 Dec 2026). Amounts are what hit your bank this year; the salary is NET. Refunds and withdrawals of your own money are not income and are excluded.
-    </div>
-    <div class="table-wrap" style="margin-top:12px">
-      <table><thead><tr>
-        <th data-i18n data-en="Income type" data-ms="Jenis pendapatan">Income type</th>
-        <th data-i18n data-en="Received" data-ms="Diterima">Received</th>
-        <th data-i18n data-en="Tax status" data-ms="Status cukai">Tax status</th>
-        <th data-i18n data-en="Why / what to check" data-ms="Sebab / perlu semak">Why / what to check</th>
-      </tr></thead>
-      <tbody id="income-tax-body"></tbody></table>
-    </div>
-
-    <h2 id="claim-cap-title" style="margin-top:32px" data-i18n data-en="Travel claim exemption meter (LHDN PR 5/2019)" data-ms="Meter pengecualian claim perjalanan (LHDN PR 5/2019)">Travel claim exemption meter (LHDN PR 5/2019)</h2>
-    <div class="note" id="claim-cap-note"></div>
-    <div id="claim-cap-bar" style="height:12px; background:var(--border); border-radius:6px; overflow:hidden; margin-top:8px; max-width:560px" role="img" aria-label="Claim vs RM6,000 cap"><div id="claim-cap-fill" style="height:100%; width:0"></div></div>
-    <div class="note" id="claim-cap-warn" style="margin-top:8px; font-weight:600"></div>
-    <div class="note" style="margin-top:4px" data-i18n data-en="Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice." data-ms="Kira mileage/petrol/tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja, bukan nasihat cukai.">Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice.</div>
-
-    <h2 style="margin-top:32px" data-i18n data-en="Tax Relief Hints (LHDN YA 2025)" data-ms="Petunjuk Pelepasan Cukai (LHDN YA 2025)">Tax Relief Hints (LHDN YA 2025)</h2>
-    <div class="note" data-i18n
-         data-en="Guide only, not tax advice. 'Spent' is the WHOLE category total this year, not the qualifying amount - only some items qualify, and receipts are needed. Caps are for YA 2025; YA 2026 is not yet verified. Figures are not added up."
-         data-ms="Panduan sahaja, bukan nasihat cukai. 'Dibelanjakan' ialah jumlah PENUH kategori tahun ni, bukan amaun yang layak - hanya sebahagian item layak, dan resit diperlukan. Had ikut YA 2025; YA 2026 belum disahkan. Angka tak dijumlahkan.">
-      Guide only, not tax advice. 'Spent' is the WHOLE category total this year, not the qualifying amount - only some items qualify, and receipts are needed. Caps are for YA 2025; YA 2026 is not yet verified. Figures are not added up.
-    </div>
-    <div class="table-wrap" style="margin-top:12px">
-      <table><thead><tr>
-        <th data-i18n data-en="Category" data-ms="Kategori">Category</th>
-        <th data-i18n data-en="Spent this year" data-ms="Dibelanjakan tahun ni">Spent this year</th>
-        <th data-i18n data-en="Possible relief" data-ms="Pelepasan berkaitan">Possible relief</th>
-        <th data-i18n data-en="Cap (YA 2025)" data-ms="Had (YA 2025)">Cap (YA 2025)</th>
-      </tr></thead>
-      <tbody id="tax-relief-body"></tbody></table>
-    </div>
-
-  </section>
-
-  <section id="receipt-section" style="margin-top:32px">
-    <h2 data-i18n data-en="Receipt checklist" data-ms="Senarai semak resit">Receipt checklist</h2>
-    <div class="note" data-i18n
-         data-en="Candidates only: expenses in categories that may qualify for LHDN relief. Not every row qualifies, so check the &quot;Possible relief&quot; column and the cap. Tick the ones where you kept the receipt. Ticks are saved in a file on your own computer (shared across your devices through your private dashboard link), never sent to any third party. Rows that came from a receipt are ticked automatically."
-         data-ms="Calon sahaja: belanja dalam kategori yang mungkin layak pelepasan LHDN. Tak semua baris layak, jadi semak lajur &quot;Pelepasan berkaitan&quot; dan had. Tandakan yang awak simpan resit. Tanda disimpan dalam fail di komputer awak sendiri (dikongsi merentas peranti melalui pautan dashboard peribadi), tiada dihantar kepada pihak ketiga. Baris yang datang dari resit ditanda automatik.">
-      Candidates only: expenses in categories that may qualify for LHDN relief. Not every row qualifies, so check the &quot;Possible relief&quot; column and the cap. Tick the ones where you kept the receipt. Ticks are saved in a file on your own computer (shared across your devices through your private dashboard link), never sent to any third party. Rows that came from a receipt are ticked automatically.
-    </div>
-    <div class="note" data-i18n
-         data-en="House rent is hidden here because it is not a tax relief. Zakat and donations stay: claiming them needs an official receipt."
-         data-ms="Sewa rumah disembunyikan di sini kerana bukan pelepasan cukai. Zakat dan derma kekal: tuntutan mereka perlukan resit rasmi.">
-      House rent is hidden here because it is not a tax relief. Zakat and donations stay: claiming them needs an official receipt.
+         data-en="Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay."
+         data-ms="Calon sahaja: belanja dalam kategori yang mungkin layak pelepasan LHDN. Tandakan yang awak simpan resit (disimpan di komputer awak sendiri, tiada dihantar kepada pihak ketiga). Baris dari resit ditanda auto. Sewa disembunyikan; zakat dan derma kekal.">
+      Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay.
     </div>
     <div class="chip-row" style="margin-top:12px">
       <button type="button" class="chip active" id="rc-missing">-</button>
@@ -2066,18 +2033,9 @@ def generate_tax(records_by_id):
     </div>
     <div class="note" id="rc-sync" role="status"></div>
     <div class="note" id="rc-summary"></div>
-    <div class="table-wrap" style="margin-top:8px; max-height:420px; overflow:auto">
-      <table id="rc-table" data-table="rc"><thead><tr>
-        <th data-sort-key="receipt"><span data-i18n data-en="Receipt" data-ms="Resit">Receipt</span><span class="sort-arrow"></span></th>
-        <th data-sort-key="date"><span data-i18n data-en="Date" data-ms="Tarikh">Date</span><span class="sort-arrow"></span></th>
-        <th data-sort-key="description"><span data-i18n data-en="Description" data-ms="Keterangan">Description</span><span class="sort-arrow"></span></th>
-        <th data-sort-key="category"><span data-i18n data-en="Category" data-ms="Kategori">Category</span><span class="sort-arrow"></span></th>
-        <th data-sort-key="relief"><span data-i18n data-en="Possible relief" data-ms="Pelepasan berkaitan">Possible relief</span><span class="sort-arrow"></span></th>
-        <th data-sort-key="amount"><span data-i18n data-en="Amount" data-ms="Amaun">Amount</span><span class="sort-arrow"></span></th>
-      </tr></thead>
-      <tbody id="rc-body"></tbody></table>
-    </div>
+    <div id="rc-groups" style="margin-top:8px"></div>
   </section>
+  </div>
 
   <script>
   {data_js_content}
@@ -2120,56 +2078,17 @@ def generate_monthly(records_by_id):
   <div class="narrative" id="narrative"></div>
   {_KPI_ROW_HTML}
 
-  <h2 style="margin-top:32px" data-i18n data-en="Category Breakdown" data-ms="Pecahan Kategori">Category Breakdown</h2>
-  <div class="note" data-i18n
-       data-en="Ranked totals for the expense and income categories below."
-       data-ms="Jumlah tersusun untuk kategori belanja dan pendapatan di bawah.">
-    Ranked totals for the expense and income categories below.
-  </div>
-  <div id="expense-cat-chart" style="margin-top:12px"></div>
-  <div id="income-cat-chart" style="margin-top:20px"></div>
+  {_split_layout_html(
+      ("Where the money went", "Ke mana duit pergi"),
+      ("Ranked by amount, with the change from last month. Click a row to filter the trend and transactions; click again to clear.",
+       "Disusun ikut amaun, dengan naik/turun drpd bulan lepas. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("Where it came from", "Dari mana datang"),
+      ("Daily Trend", "Trend Harian"),
+      ("All Categories: income vs expenses by day. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: masuk vs belanja tiap hari. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select-daily", "trend-bars-wrap-daily", "day-chart", "trend-line-wrap-daily", "cat-trend-stat-daily", "cat-trend-chart-daily"),
+      ("This Month's Transactions", "Transaksi Bulan Ni"))}
 
-  <section>
-    <h2><span data-i18n data-en="Expenses by Category" data-ms="Duit Keluar ikut Kategori">Expenses by Category</span><span id="cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="Sorted by amount, with the change from last month. Click a category to filter the charts and table below."
-         data-ms="Disusun ikut amaun, dengan naik/turun drpd bulan lepas. Klik kategori untuk tapis graf dan jadual bawah.">
-      Sorted by amount, with the change from last month. Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <section style="margin-top:32px">
-    <h2><span data-i18n data-en="Income by Category" data-ms="Duit Masuk ikut Kategori">Income by Category</span><span id="income-cat-section-period"></span></h2>
-    <div class="note" data-i18n
-         data-en="This month's income sources, with the change from last month. Click a category to filter the charts and table below."
-         data-ms="Sumber pendapatan bulan ni, dengan naik/turun drpd bulan lepas. Klik kategori untuk tapis graf dan jadual bawah.">
-      This month's income sources, with the change from last month. Click a category to filter the charts and table below.
-    </div>
-    <div class="cat-card-grid" id="income-category-cards" style="margin-top:16px"></div>
-  </section>
-
-  <h2 style="margin-top:32px" data-i18n data-en="Daily Trend" data-ms="Trend Harian">Daily Trend</h2>
-  <div class="note" data-i18n
-       data-en="All Categories: income vs expenses by day, this month. Select a category (or click a card above) to see its own trend over the month."
-       data-ms="Semua Kategori: masuk vs belanja tiap hari, bulan ni. Pilih kategori (atau klik kad di atas) untuk tengok corak naik/turun dia sendiri sepanjang bulan.">
-    All Categories: income vs expenses by day, this month. Select a category (or click a card above) to see its own trend over the month.
-  </div>
-  <select id="trend-select-daily" class="inline-select" style="margin-top:10px"></select>
-  <div id="trend-bars-wrap-daily" style="margin-top:12px">
-    <div class="legend">
-      <span class="key"><span class="swatch" style="background:var(--series-1)"></span><span data-i18n data-en="Income" data-ms="Masuk">Income</span></span>
-      <span class="key"><span class="swatch" style="background:var(--series-2)"></span><span data-i18n data-en="Expense" data-ms="Belanja">Expense</span></span>
-    </div>
-    <div class="month-chart" id="day-chart" style="margin-top:12px"></div>
-  </div>
-  <div id="trend-line-wrap-daily" style="margin-top:12px; display:none">
-    <div class="note" id="cat-trend-stat-daily"></div>
-    <div class="trend-chart-wrap"><svg id="cat-trend-chart-daily" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
-  </div>
-
-  {_txn_table_html("This Month's Transactions", "Transaksi Bulan Ni")}
-  {_LAIN_LAIN_HTML}
   <script>
   {data_js_content}
   {DASHBOARD_JS}
@@ -2472,9 +2391,9 @@ def generate_profile(records_by_id):
             )
             name_en, name_ms = _label_pair(a["name"])
             fund_detail_html += (
-                f'<h2><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
-                f'<span data-i18n data-en="{esc(name_en)}" data-ms="{esc(name_ms)}">{esc(name_en)}</span></h2>'
-                f"<div class='acct'>{rows_html}</div>"
+                f'<details class="tax-disc" style="margin-top:16px"><summary><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
+                f'<span data-i18n data-en="{esc(name_en)}" data-ms="{esc(name_ms)}">{esc(name_en)}</span></summary>'
+                f"<div class='tax-disc-body'><div class='acct'>{rows_html}</div></div></details>"
             )
 
     runway_html = _runway_html(rows, assets, liabilities, net_worth_data)
@@ -2507,7 +2426,7 @@ def generate_profile(records_by_id):
 
     body_html = f"""
   {narrative_html}
-  <div class="kpi-row">
+  <div class="kpi-row kpi-grid">
     <div class="kpi pos"><div class="label" data-i18n data-en="Total Assets" data-ms="Jumlah Aset">Total Assets</div><div class="value">RM&nbsp;{total_assets:,.2f}</div></div>
     <div class="kpi neg"><div class="label" data-i18n data-en="Total Liabilities" data-ms="Jumlah Hutang">Total Liabilities</div><div class="value">RM&nbsp;{total_liabilities:,.2f}</div></div>
     <div class="kpi good"><div class="label" data-i18n data-en="Net Worth" data-ms="Net Worth">Net Worth</div><div class="value">RM&nbsp;{net_worth:,.2f}</div></div>

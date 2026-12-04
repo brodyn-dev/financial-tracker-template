@@ -19,9 +19,12 @@ import re
 # - tiada lagi per-kategori rainbow (carta "Corak ikut Hari" pun dibuang).
 # Dark variant: hue sama, lightness/chroma di-re-step (bukan reka hue baru)
 # utk surface gelap, contrast di-check (semua >=4.5:1 teks, >=4.8:1 bar).
-SERIES_1_LIGHT, SERIES_1_DARK = "#078080", "#2bb3ad"   # teal (happyhues #8 "Highlight") - income
-SERIES_2_LIGHT, SERIES_2_DARK = "#c84227", "#e8664f"   # coral (happyhues #8 "Secondary", re-stepped darker utk contrast teks) - expense
-DIVERGE_NEG_LIGHT, DIVERGE_NEG_DARK = "#c84227", "#e8664f"  # sama dgn expense - satu "merah/amaran" je, bukan 2
+# Tema "Sandstone" (Round 117): happyhues #11 (bg #f9f4ef, headline #020826, para #716040, Highlight #8c7851, Tertiary #f25042),
+# hex disahkan terus di happyhues.co 4 Dis 2026. Nilai asal yg gagal 4.5:1 digelapkan (income navy, expense merah #c93a2e = 4.65:1 atas page).
+# Dark = re-step lightness dari hue sama (bukan reka hue baru); semua teks >= 5.4:1 atas surface/page gelap.
+SERIES_1_LIGHT, SERIES_1_DARK = "#1f3a6e", "#8da6e3"   # navy (happyhues #11 headline family) - income
+SERIES_2_LIGHT, SERIES_2_DARK = "#c93a2e", "#f07a6e"   # merah (happyhues #11 "Tertiary" #f25042, digelapkan) - expense
+DIVERGE_NEG_LIGHT, DIVERGE_NEG_DARK = "#c93a2e", "#f07a6e"  # sama dgn expense - satu "merah/amaran" je, bukan 2
 
 BASE_CSS = """
 /* Hallmark · redesign: full (colour+theme pass, Round 15 fix) · scope: app screen · genre: modern-minimal
@@ -32,14 +35,15 @@ BASE_CSS = """
 :root {
   color-scheme: light;
   --surface-1:      #fffffe;
-  --surface-2:      #eee8e2;
-  --page-plane:     #f8f5f2;
-  --text-primary:   #232323;
-  --text-secondary: #4a4a48;
-  --text-muted:     #6e6b64;
-  --gridline:       #e4ddd5;
-  --baseline:       #d2c9be;
-  --border:         rgba(35,35,35,0.10);
+  --surface-2:      #f1e8dd;
+  --page-plane:     #f9f4ef;
+  --text-primary:   #020826;
+  --text-secondary: #3d3526;
+  --text-muted:     #5f5033;
+  --gridline:       #eaddcf;
+  --baseline:       #d9c9b5;
+  --border:         rgba(2,8,38,0.10);
+  --warn:           #a86b00;
   --focus-ring: """ + SERIES_1_LIGHT + """;
   --series-1: """ + SERIES_1_LIGHT + """;
   --series-2: """ + SERIES_2_LIGHT + """;
@@ -52,15 +56,16 @@ BASE_CSS = """
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-1:      #242220;
-  --surface-2:      #2d2a26;
-  --page-plane:     #1c1a17;
-  --text-primary:   #f3efe9;
-  --text-secondary: #c9c2b8;
-  --text-muted:     #93897d;
-  --gridline:       #3a352f;
-  --baseline:       #4b453d;
+  --surface-1:      #231e18;
+  --surface-2:      #2d261e;
+  --page-plane:     #1a1612;
+  --text-primary:   #f3ece2;
+  --text-secondary: #cfc3b0;
+  --text-muted:     #a89a82;
+  --gridline:       #3a3228;
+  --baseline:       #4d4335;
   --border:         rgba(255,255,255,0.10);
+  --warn:           #e0a52a;
   --focus-ring: """ + SERIES_1_DARK + """;
   --series-1: """ + SERIES_1_DARK + """;
   --series-2: """ + SERIES_2_DARK + """;
@@ -169,7 +174,139 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 .cat-card .mini-track { background: var(--gridline); border-radius: 3px; height: 5px; margin-top: 12px; overflow: hidden; color: var(--text-primary); }
 .cat-card .mini-fill { height: 100%; background: var(--series-2); border-radius: 3px; }
 
+/* Senarai kategori tersusun (Monthly): satu baris = nama | bar | RM | % | naik/turun. Gantikan graf bar + kad berganda. */
+.cat-list { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.cat-row {
+  display: grid; grid-template-columns: minmax(110px, 190px) minmax(40px, 1fr) 92px 40px 62px; align-items: center; gap: 10px;
+  width: 100%; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
+  font: inherit; font-size: 13px; color: var(--text-primary); text-align: left; cursor: pointer;
+}
+.cat-list.no-delta .cat-row { grid-template-columns: minmax(120px, 190px) minmax(40px, 1fr) 92px 40px; }
+}
+.cat-row.cat-sum { cursor: default; font-size: 13px; }
+.cat-row.cat-sum:hover { background: transparent; }
+.cat-row.cat-sum .cr-track { background: transparent; }
+.cat-row.cat-neg .cr-name { font-weight: 400; color: var(--text-muted); }
+.cat-row.cat-total { border-top: 1px solid var(--border); border-radius: 0; margin-top: 4px; }
+.cat-row:hover { background: var(--surface-2); }
+.cat-row.active { background: var(--surface-2); border-color: var(--series-2); }
+.cat-row.income.active { border-color: var(--series-1); }
+.cat-row .cr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cat-row .cr-track { background: var(--gridline); border-radius: 3px; height: 8px; overflow: hidden; }
+.cat-row .cr-fill { height: 100%; background: var(--series-2); border-radius: 3px; }
+.cat-row.income .cr-fill { background: var(--series-1); }
+.cat-row .cr-amt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat-row .cr-pct { text-align: right; color: var(--text-muted); font-size: 12px; }
+.cat-row .cr-delta { text-align: right; font-size: 12px; color: var(--text-muted); }
+.cat-row .cr-delta.up { color: var(--series-2); }
+.cat-row .cr-delta.down { color: var(--good); }
+.cat-row.income .cr-delta.up { color: var(--good); }
+.cat-row.income .cr-delta.down { color: var(--series-neg); }
+html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
+.mo-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
+.mo-grid h2 { margin-top: 0; }
+.mo-side { position: sticky; top: 16px; }
+@media (max-width: 80rem) {
+  .mo-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .mo-side { position: static; }
+}
+@media (max-width: 60rem) {
+  /* Telefon: baris 2 tingkat - nama | RM | naik/turun, dan bar nipis penuh lebar di bawah. */
+  .cat-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "n a d" "t t t"; row-gap: 5px; padding: 9px 10px; }
+  .cat-row .cr-name { grid-area: n; }
+  .cat-row .cr-amt { grid-area: a; }
+  .cat-row .cr-delta { grid-area: d; min-width: 40px; }
+  .cat-row .cr-track { grid-area: t; height: 5px; }
+  .cat-row .cr-pct { display: none; }
+  .cat-list.no-delta .cat-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n a" "t t"; }
+  .cat-list.no-delta .cat-row .cr-delta { display: none; }
+  .cat-row.cat-sum { grid-template-areas: "n a"; grid-template-columns: minmax(0, 1fr) auto; }
+  .cat-row.cat-sum .cr-track { display: none; }
+}
 .kpi-row { display: flex; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+/* Page Tax: kad + bar (ganti jadual & tab). tx-row = nama | bar | nilai; boleh dibuka utk butiran. */
+.tx-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 20px; }
+.tx-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tx-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; margin-top: 16px; min-width: 0; }
+.tx-grid .tx-card, .tx-col .tx-card { margin-top: 0; }
+.tx-card h2 { margin: 0 0 6px; font-size: 16px; }
+.tx-list { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.tx-row { display: grid; grid-template-columns: minmax(90px, 160px) minmax(40px, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 7px 6px;
+  border: 0; border-radius: var(--radius-md); background: transparent; font: inherit; font-size: 13px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.tx-row:hover { background: var(--surface-2); }
+.tx-row[aria-expanded="true"] { background: var(--surface-2); }
+.tx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; min-width: 0; }
+.tx-track { position: relative; display: block; height: 8px; background: var(--gridline); border-radius: 4px; }
+.tx-track-lg { height: 12px; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+.tx-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; display: block; }
+.tx-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-primary); margin-left: -1px; }
+.tx-val { font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+.tx-detail { padding: 4px 8px 10px 8px; font-size: 13px; color: var(--text-secondary); }
+.tx-more { margin-top: 10px; }
+.tx-more > summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.tx-plain { padding: 6px 6px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.tx-plain .note { grid-column: 1 / -1; margin: 0; }
+.tx-zk { padding: 8px 0; border-top: 1px solid var(--gridline); }
+.tx-zk:first-child { border-top: 0; }
+.tx-zk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.tx-mini { display: grid; grid-template-columns: 70px minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 2px 0; font-size: 12.5px; }
+.tx-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); white-space: nowrap; }
+.tx-pill.warn, .tx-pill.st-mixed { border-color: var(--warn); color: var(--text-primary); }
+.tx-pill.ok, .tx-pill.st-exempt { border-color: var(--good); color: var(--text-primary); }
+.tx-pill.st-taxable { border-color: var(--series-1); color: var(--text-primary); }
+.tx-row-inc { grid-template-columns: minmax(90px, 1fr) auto auto; }
+.tx-stack { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--gridline); margin-top: 10px; }
+.tx-stack > span { display: block; height: 100%; }
+.tx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.tx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.tx-filed > summary { cursor: pointer; }
+.fp-card h2 { font-size: 18px; }
+.fp-actions[hidden] { display: none; }
+.fp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.fp-btn { font: inherit; font-size: 13px; padding: 8px 14px; min-height: 40px; border-radius: var(--radius-md); border: 1px solid var(--baseline); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.fp-btn:hover { background: var(--surface-2); }
+.fp-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.fp-sub { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.fp-items { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+.fp-items td { padding: 6px 8px; border-top: 1px solid var(--gridline); vertical-align: top; }
+.fp-items td.amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-items tr.fp-miss td { background: var(--surface-2); }
+.fp-items tr.fp-off td { color: var(--text-muted); }
+.fp-chk { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+.fp-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+@media print {
+  body.print-fp .app-sidebar, body.print-fp .lang-bar, body.print-fp .fp-actions { display: none !important; }
+  body.print-fp .tax-page > *:not(#filing-pack) { display: none !important; }
+  body.print-fp .app-shell { display: block; }
+  body.print-fp .tx-card { break-inside: avoid; border-color: var(--baseline); }
+}
+.rc-group { border-top: 1px solid var(--gridline); padding: 2px 0; }
+.rc-group:first-child { border-top: 0; }
+.rc-group > summary { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; font-size: 13.5px; list-style: none; }
+.rc-group > summary::-webkit-details-marker { display: none; }
+.rc-group > summary .tx-name { flex: 1; }
+.rc-ring { min-width: 40px; text-align: center; padding: 4px 6px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); }
+.rc-ring.warn { border-color: var(--warn); }
+.rc-ring.ok { border-color: var(--good); }
+.rc-right { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.rc-right.ok { color: var(--good); }
+@media (max-width: 80rem) {
+  .tx-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+  .tx-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n v" "t t"; row-gap: 5px; padding: 9px 6px; }
+  .tx-row > .tx-name { grid-area: n; } .tx-row > .tx-val { grid-area: v; } .tx-row > .tx-track { grid-area: t; }
+  .tx-row-inc { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: none; }
+  .tx-row-inc > .tx-name, .tx-row-inc > .tx-val { grid-area: auto; }
+}
+/* Kad ringkasan: satu baris bila muat, 2x2 bila sempit (bukan 3+1 yatim). */
+.kpi-row.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 12px; }
+.kpi-row.kpi-grid .kpi { min-width: 0; padding: 14px 16px; }
+.lain-badge { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 8px 14px; border: 1px solid var(--warn); border-radius: 999px;
+  background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.lain-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.lain-badge:hover { background: var(--surface-2); }
+.lain-badge:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
   padding: 16px 20px; min-width: 170px; flex: 1; }
 .kpi .label { color: var(--text-muted); font-size: 12px; }
@@ -248,6 +385,21 @@ tr.preauth { opacity: 0.55; }
 .table-wrap { max-height: 560px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 .table-wrap table { margin-top: 0; }
 .table-wrap thead th { position: sticky; top: 0; background: var(--surface-1); }
+/* Page Cukai: tab + kad ringkasan + penafian boleh lipat; jadual tak scroll dalam scroll (kecuali senarai resit). */
+.tax-page .table-wrap { max-height: none; overflow-y: visible; }
+.tax-page .table-wrap thead th { position: static; }
+.tax-page .table-wrap.rc-scroll { max-height: 420px; overflow-y: auto; }
+.tax-page .table-wrap.rc-scroll thead th { position: sticky; }
+.tax-disc { margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.tax-disc > summary { cursor: pointer; padding: 12px 16px; font-size: 13px; color: var(--text-secondary); }
+.tax-disc > summary:hover { color: var(--text-primary); }
+.tax-disc > summary:focus-visible, .pg-tab:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.tax-disc .tax-disc-body { padding: 0 16px 14px; }
+.tax-sum { margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 12px; }
+.tax-sum .kpi { min-width: 0; padding: 14px 16px; }
+.pg-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.pg-panel[hidden] { display: none; }
+.pg-panel > h2:first-child, .pg-panel > section > h2:first-child { margin-top: 0 !important; }
 .search-row { margin-bottom: 12px; }
 .search-row input {
   width: 100%; max-width: 320px; background: var(--surface-1); color: var(--text-primary);
@@ -393,10 +545,14 @@ LANG_JS_HEAD = """
     "Hadiah": "Gift",
     "Dividen & Bonus Pelaburan": "Dividends & Investment Bonus",
     "Yuran Perniagaan/Kerajaan": "Business/Government Fees",
+    "Perabot & Peralatan Rumah": "Home Furnishing & Appliances",
+    "Game & Hobi": "Games & Hobbies",
     "Pembaikan & Renovation Rumah": "Home Repairs & Renovation",
     "Pinjaman & Ansuran": "Loans & Installments",
     "Kos Faedah/Profit Pinjaman": "Loan Interest/Profit Charges",
     "Pindahan Akaun Sendiri": "Own Account Transfer",
+    "Penginapan": "Accommodation",
+    "CCTV & Rumah Pintar": "CCTV & Smart Home",
     "Lain-lain": "Other"
   };
   window.ftCatLabel = function (cat) {
@@ -405,10 +561,10 @@ LANG_JS_HEAD = """
 
   window.FT_I18N = {
     en: {
-      noData: "No data for this period.", noPriorMonth: "No prior month data",
+      noData: "No data for this period.", refundsNet: "Refunds & reimbursements (net)", catTotal: "Total", noPriorMonth: "No prior month data",
       pctOfExpense: "% of expenses this period", pctOfIncome: "% of income this period",
       up: "up", down: "down", fromLastMonth: "from last month",
-      currentMonth: "Current Month", currentYear: "Current Year", allCategoriesOpt: "All Categories (Income vs Expense)",
+      currentMonth: "Latest Month", currentYear: "Current Year", allCategoriesOpt: "All Categories (Income vs Expense)",
       income: "Income", expense: "Expense", filtering: "Filtering", category: "category",
       allYears: "(all years)", unidentified: "Unidentified", allTime: "all time",
       avgPerMonth: "Averaging {0}/month across {1} months tracked \\u00b7 peak {2} ({3})",
@@ -436,15 +592,15 @@ LANG_JS_HEAD = """
       upSending: "Sending...", upDone: "Uploaded", upFail: "Failed", upBadType: "File type not allowed (pdf, jpg, png, csv, xlsx, heic, webp only)",
       upTooBig: "Too big (max 25 MB)", upNoServer: "Upload only works through the dashboard server (http://127.0.0.1:8788 or your private link), not when the page is opened as a file.",
       covNote: "Bank statements only cover Nov 2025 onwards. Expenses before that are incomplete (receipts and tax documents only), so Net and Savings Rate for this period are overstated.",
-      zkNoBe: "No BE on record",
+      zkNoBe: "No BE on record", zkPaid: "Paid", zkClaimed: "Claimed", rrCap: "Yearly cap", rrNoCap: "No cap or not a relief ({0})", rcDone: "Complete", rcGroupMissing: "{0} missing", rcDoneHidden: "{0} complete categories hidden", fpNow: "Claimable with receipts today", fpPotKpi: "Potential if all receipts found", fpMissKpi: "Receipts still to find", fpFiled: "Filed in Form BE", fpPickYear: "Pick a single year to build the filing pack.", fpQual: "Qualifies", fpPool: "Counted spend", fpWithRc: "With receipt", fpPot: "Potential", fpCapped: "Reliefs with a yearly cap", fpRebates: "Rebates and deductions (no cap)", fpPayslip: "From your payslip deductions: no receipt needed.", fpItemsLine: "{0} items, {1} still without a receipt. Untick Qualifies for anything that does not meet LHDN rules. Lifestyle is auto-ticked only for phones, computers, tablets, books and own-name internet; tick anything else yourself.", fpUnverified: "{0} items in unverified reliefs are left out.", fpNone: "No relief-related spending for this year.",
       itTaxable: "Taxable", itExempt: "Exempt", itMixed: "Mixed", itReview: "Check", itNone: "No income this year",
       ccScope: "Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice."
     },
     ms: {
-      noData: "Tiada data untuk tempoh ni.", noPriorMonth: "Tiada bulan lepas",
+      noData: "Tiada data untuk tempoh ni.", refundsNet: "Bayar balik & refund (bersih)", catTotal: "Jumlah", noPriorMonth: "Tiada bulan lepas",
       pctOfExpense: "% drpd belanja tempoh ni", pctOfIncome: "% drpd pendapatan tempoh ni",
       up: "naik", down: "turun", fromLastMonth: "drpd bulan lepas",
-      currentMonth: "Bulan Semasa", currentYear: "Tahun Semasa", allCategoriesOpt: "Semua Kategori (Masuk vs Belanja)",
+      currentMonth: "Bulan Terkini", currentYear: "Tahun Semasa", allCategoriesOpt: "Semua Kategori (Masuk vs Belanja)",
       income: "Masuk", expense: "Belanja", filtering: "Menapis", category: "kategori",
       allYears: "(semua tahun)", unidentified: "Tak Dikenal Pasti", allTime: "kesemua tempoh",
       avgPerMonth: "Purata {0}/bulan sepanjang {1} bulan direkod \\u00b7 tertinggi {2} ({3})",
@@ -472,7 +628,7 @@ LANG_JS_HEAD = """
       upSending: "Menghantar...", upDone: "Berjaya dimuat naik", upFail: "Gagal", upBadType: "Jenis fail tak dibenarkan (pdf, jpg, png, csv, xlsx, heic, webp sahaja)",
       upTooBig: "Terlalu besar (maks 25 MB)", upNoServer: "Muat naik hanya berfungsi melalui pelayan dashboard (http://127.0.0.1:8788 atau pautan peribadi), bukan bila halaman dibuka sebagai fail.",
       covNote: "Penyata bank hanya meliputi Nov 2025 ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi Net dan Kadar Simpanan tempoh ini terlebih.",
-      zkNoBe: "Tiada BE dalam rekod",
+      zkNoBe: "Tiada BE dalam rekod", zkPaid: "Dibayar", zkClaimed: "Dituntut", rrCap: "Had tahunan", rrNoCap: "Tiada had atau bukan pelepasan ({0})", rcDone: "Lengkap", rcGroupMissing: "{0} belum ada", rcDoneHidden: "{0} kategori lengkap disembunyikan", fpNow: "Boleh dituntut dgn resit hari ni", fpPotKpi: "Potensi kalau semua resit dijumpai", fpMissKpi: "Resit belum ada", fpFiled: "Difile dlm Borang BE", fpPickYear: "Pilih satu tahun untuk bina filing pack.", fpQual: "Layak", fpPool: "Belanja dikira", fpWithRc: "Ada resit", fpPot: "Potensi", fpCapped: "Pelepasan ada had tahunan", fpRebates: "Rebat dan potongan (tiada had)", fpPayslip: "Daripada potongan payslip: tak perlu resit.", fpItemsLine: "{0} item, {1} belum ada resit. Nyahtanda Layak untuk apa-apa yg tak menepati syarat LHDN. Gaya hidup auto-ditanda hanya untuk telefon, komputer, tablet, buku dan internet nama sendiri; tanda sendiri yang lain.", fpUnverified: "{0} item dlm pelepasan belum disahkan ditinggalkan.", fpNone: "Tiada belanja berkaitan pelepasan untuk tahun ni.",
       itTaxable: "Kena cukai", itExempt: "Dikecualikan", itMixed: "Campur", itReview: "Semak", itNone: "Tiada pendapatan tahun ni",
       ccScope: "Kira mileage/petrol/tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja, bukan nasihat cukai."
     }
@@ -769,7 +925,16 @@ DASHBOARD_JS = """(function () {
   // ada (reverse-by-date utk "all", as-given utk "lain") - klik SATU kali
   // je utk aktifkan sort explicit, klik sama column toggle asc/desc.
   var tableSort = {};
-  var maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m ? t.date : m; }, '0000-00-00');
+  // Tempoh "terkini" = bulan TERAKHIR yg ada aktiviti bermakna (>= RM1 masuk+keluar, bukan pindahan sendiri).
+  // Tanpa ni, 2 baris faedah RM0.01 pada 1-2 Dis jadikan Dis (kosong) bulan default di Monthly.
+  var monthActivity = {};
+  DATA.transactions.forEach(function (t) {
+    if (t.is_self_transfer) return;
+    var ym = t.date.slice(0, 7);
+    monthActivity[ym] = (monthActivity[ym] || 0) + (t.money_in || 0) + (t.money_out || 0);
+  });
+  var maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m && monthActivity[t.date.slice(0, 7)] >= 1 ? t.date : m; }, '0000-00-00');
+  if (maxDate === '0000-00-00') maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m ? t.date : m; }, '0000-00-00');
   var LATEST_Y = maxDate.slice(0, 4), LATEST_M = maxDate.slice(5, 7);
   var ALL_YEARS = Array.from(new Set(DATA.transactions.map(function (t) { return yearOf(t.date); }))).sort();
   var MIN_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[0], 10) : parseInt(LATEST_Y, 10);
@@ -1058,6 +1223,7 @@ DASHBOARD_JS = """(function () {
           var tsel = document.getElementById('trend-select') || document.getElementById('trend-select-daily') || document.getElementById('trend-select-yearly');
           var th = tsel && tsel.previousElementSibling && tsel.previousElementSibling.previousElementSibling;
           var target = (th && th.tagName === 'H2') ? th : tsel;
+          if (target && window.ftShowTabFor) window.ftShowTabFor(target);
           if (target && target.scrollIntoView) {
             var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -1066,6 +1232,68 @@ DASHBOARD_JS = """(function () {
       });
       container.appendChild(card);
     });
+  }
+
+  // Senarai tersusun satu-baris (Monthly). Klik baris = tapis trend + jadual; klik lagi = nyahtapis.
+  function buildCategoryList(containerId, byCat, prevByCat, isSingleMonth, kind) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var items = Object.entries(byCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    container.innerHTML = '';
+    container.classList.toggle('no-delta', !isSingleMonth);
+    if (!items.length) {
+      var note = document.createElement('div'); note.className = 'note';
+      note.textContent = window.ftT('noData'); container.appendChild(note); return;
+    }
+    var total = items.reduce(function (s, kv) { return s + kv[1]; }, 0);
+    var maxV = items[0][1];
+    var pctSuffix = kind === 'income' ? window.ftT('pctOfIncome') : window.ftT('pctOfExpense');
+    items.forEach(function (kv) {
+      var cat = kv[0], val = kv[1], label_text = window.ftCatLabel(cat);
+      var pctNum = total > 0 ? Math.round(val / total * 100) : 0;
+      var row = document.createElement('button'); row.type = 'button';
+      row.className = 'cat-row' + (kind === 'income' ? ' income' : '') + (state.category === cat ? ' active' : '');
+      row.setAttribute('aria-pressed', state.category === cat ? 'true' : 'false');
+      var name = document.createElement('span'); name.className = 'cr-name'; name.textContent = label_text; name.title = label_text;
+      var track = document.createElement('span'); track.className = 'cr-track';
+      var fill = document.createElement('span'); fill.className = 'cr-fill'; fill.style.display = 'block';
+      fill.style.width = Math.max(val / maxV * 100, 2) + '%'; track.appendChild(fill);
+      var amt = document.createElement('span'); amt.className = 'cr-amt amt'; amt.textContent = fmtRM(val);
+      var pct = document.createElement('span'); pct.className = 'cr-pct'; pct.textContent = pctNum + '%'; pct.title = pctNum + pctSuffix;
+      var delta = document.createElement('span'); delta.className = 'cr-delta';
+      if (isSingleMonth) {
+        var prevVal = prevByCat[cat] || 0;
+        if (prevVal > 0.01) {
+          var diffPct = Math.round((val - prevVal) / prevVal * 100);
+          delta.className += diffPct > 0 ? ' up' : (diffPct < 0 ? ' down' : '');
+          delta.textContent = (diffPct > 0 ? '\u2191' : (diffPct < 0 ? '\u2193' : '=')) + Math.abs(diffPct) + '%';
+          delta.title = window.ftT(diffPct >= 0 ? 'up' : 'down') + ' ' + Math.abs(diffPct) + '% ' + window.ftT('fromLastMonth');
+        } else {
+          delta.textContent = '-'; delta.title = window.ftT('noPriorMonth');
+        }
+      }
+      row.appendChild(name); row.appendChild(track); row.appendChild(amt); row.appendChild(pct); row.appendChild(delta);
+      row.addEventListener('click', function () {
+        state.category = (state.category === cat) ? null : cat;
+        renderAll();
+      });
+      container.appendChild(row);
+    });
+    // Kategori belanja yg bersih NEGATIF (bayar balik/refund > belanja) tak muat dlm bar: tunjuk satu baris
+    // + jumlah, supaya senarai sentiasa padan dgn kad KPI.
+    var negSum = 0;
+    Object.keys(byCat).forEach(function (k) { if (byCat[k] < -0.01) negSum += byCat[k]; });
+    function sumRow(cls, label, value) {
+      var r = document.createElement('div'); r.className = 'cat-row cat-sum ' + cls;
+      var a = document.createElement('span'); a.className = 'cr-name'; a.textContent = label;
+      var b = document.createElement('span'); b.className = 'cr-track';
+      var c = document.createElement('span'); c.className = 'cr-amt amt'; c.textContent = (value < -0.005 ? '-' : '') + fmtRM(value);
+      r.appendChild(a); r.appendChild(b); r.appendChild(c);
+      container.appendChild(r);
+    }
+    if (kind === 'expense' && negSum < -0.01) sumRow('cat-neg', window.ftT('refundsNet'), negSum);
+    if (kind === 'expense') sumRow('cat-total', window.ftT('catTotal'), total + negSum);
   }
 
   function renderCategoryCards(rows, f) {
@@ -1081,12 +1309,16 @@ DASHBOARD_JS = """(function () {
         prevByCat[t.category] = (prevByCat[t.category] || 0) + (t.money_out - t.money_in);
       });
     }
+    if (document.getElementById('expense-cat-list')) {
+      buildCategoryList('expense-cat-list', byCat, prevByCat, isSingleMonth, 'expense');
+      return;
+    }
     renderCategoryBarChart('expense-cat-chart', byCat, 'expense');
     buildCategoryCardGrid('category-cards', byCat, prevByCat, isSingleMonth, 'expense');
   }
 
   function renderIncomeCategoryCards(rows, f) {
-    if (!document.getElementById('income-category-cards')) return;
+    if (!document.getElementById('income-category-cards') && !document.getElementById('income-cat-list')) return;
     var byCat = incomeCategoryTotals(rows);
     var heading = document.getElementById('income-cat-section-period');
     var isSingleMonth = f.y !== 'all' && f.m !== 'all';
@@ -1098,6 +1330,10 @@ DASHBOARD_JS = """(function () {
         if (t.is_self_transfer || !INCOME_CATS.has(t.category) || t.date.slice(0, 7) !== prevYM) return;
         prevByCat[t.category] = (prevByCat[t.category] || 0) + (t.money_in - t.money_out);
       });
+    }
+    if (document.getElementById('income-cat-list')) {
+      buildCategoryList('income-cat-list', byCat, prevByCat, isSingleMonth, 'income');
+      return;
     }
     renderCategoryBarChart('income-cat-chart', byCat, 'income');
     buildCategoryCardGrid('income-category-cards', byCat, prevByCat, isSingleMonth, 'income');
@@ -1121,23 +1357,48 @@ DASHBOARD_JS = """(function () {
     var topCat = null, topVal = 0;
     Object.keys(byCat).forEach(function (c) { if (byCat[c] > topVal) { topVal = byCat[c]; topCat = c; } });
     var periodLabel = (f.m !== 'all' ? monthNames()[f.m] + ' ' : '') + (f.y !== 'all' ? f.y : window.ftT('allTime'));
+    // Semua tempoh: papar julat sebenar dari data (bulan paling awal - paling akhir ada aktiviti).
+    var spanFrom = '', spanTo = '';
+    if (f.y === 'all' && f.m === 'all') {
+      rows.forEach(function (r) {
+        if (incOf(r) + expOf(r) <= 0 || !r.date) return;
+        if (!spanFrom || r.date < spanFrom) spanFrom = r.date;
+        if (!spanTo || r.date > spanTo) spanTo = r.date;
+      });
+      if (spanFrom) {
+        var mn = monthNames();
+        periodLabel = mn[spanFrom.slice(5, 7)] + ' ' + spanFrom.slice(0, 4) +
+          (lang === 'ms' ? ' hingga ' : ' to ') +
+          mn[spanTo.slice(5, 7)] + ' ' + spanTo.slice(0, 4);
+      }
+    }
+
+    // Empty state: bulan tanpa aktiviti bermakna (< RM1) - jangan tunjuk "RM0.00 ... 100% lower".
+    if (f.m !== 'all' && income + expense < 1) {
+      var pe = document.createElement('p');
+      pe.textContent = lang === 'ms'
+        ? 'Belum ada transaksi bermakna untuk ' + periodLabel + '. Guna anak panah atau pilihan bulan untuk lihat bulan lain.'
+        : 'No meaningful transactions for ' + periodLabel + ' yet. Use the arrows or month picker to view another month.';
+      el.appendChild(pe);
+      return;
+    }
 
     var p1 = document.createElement('p');
     if (lang === 'ms') {
-      p1.appendChild(document.createTextNode('Dalam ' + periodLabel + ', anda masuk '));
+      p1.appendChild(document.createTextNode((spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + ', anda masuk '));
       appendBold(p1, fmtRM(income), 'hi-pos');
       p1.appendChild(document.createTextNode(' dan belanja '));
       appendBold(p1, fmtRM(expense), 'hi-neg');
       p1.appendChild(document.createTextNode(', baki bersih '));
-      appendBold(p1, fmtRM(income - expense));
+      appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense));
       p1.appendChild(document.createTextNode('.'));
     } else {
-      p1.appendChild(document.createTextNode('In ' + periodLabel + ', you brought in '));
+      p1.appendChild(document.createTextNode((spanFrom ? 'From ' : 'In ') + periodLabel + ', you brought in '));
       appendBold(p1, fmtRM(income), 'hi-pos');
       p1.appendChild(document.createTextNode(' and spent '));
       appendBold(p1, fmtRM(expense), 'hi-neg');
       p1.appendChild(document.createTextNode(', for a net of '));
-      appendBold(p1, fmtRM(income - expense));
+      appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense));
       p1.appendChild(document.createTextNode('.'));
     }
     el.appendChild(p1);
@@ -1669,10 +1930,22 @@ DASHBOARD_JS = """(function () {
     var heading = document.getElementById('lain-lain-heading');
     var note = document.getElementById('lain-lain-note');
     var wrap = document.getElementById('lain-lain-wrap');
+    var badge = document.getElementById('lain-badge');
+    if (badge && !badge.dataset.bound) {
+      badge.dataset.bound = '1';
+      badge.addEventListener('click', function () {
+        var h = document.getElementById('lain-lain-heading');
+        if (window.ftShowTabFor) window.ftShowTabFor(h);
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        h.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+    }
     if (!items.length) {
       heading.style.display = 'none'; note.style.display = 'none'; wrap.style.display = 'none';
+      if (badge) badge.hidden = true;
       return;
     }
+    if (badge) { badge.hidden = false; badge.textContent = window.ftT('unidentified') + ' (' + items.length + ')'; }
     heading.textContent = window.ftT('unidentified') + ' (' + items.length + ')';
     heading.style.display = ''; note.style.display = ''; wrap.style.display = '';
     sortRows(items, 'lain').forEach(function (r) { body.appendChild(txnRow(r)); });
@@ -1729,95 +2002,125 @@ DASHBOARD_JS = """(function () {
     applyPeriod(ALL_YEARS[idx], 'all');
   }
 
-  // Petunjuk pelepasan cukai (Yearly Expenses je - elemen tak wujud kat page
-  // lain, jadi no-op). Jumlah ialah SELURUH kategori, bukan amaun layak, dan
-  // sengaja TAK dijumlahkan merentas baris (satu belanja boleh masuk >1 pelepasan).
+  // Petunjuk pelepasan cukai (page Tax): bar "ruang pelepasan" = belanja SELURUH kategori vs had (siling, bukan amaun layak).
+  // Sengaja TAK dijumlahkan (satu belanja boleh masuk >1 pelepasan). Baris tanpa had / bukan pelepasan dilipat.
+  function txRow(name, valText, fillPct, tickPct, color, detailFn) {
+    var row = document.createElement('div'); row.className = 'tx-item';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row';
+    btn.setAttribute('aria-expanded', 'false');
+    var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = name; n.title = name;
+    var tr = document.createElement('span'); tr.className = 'tx-track';
+    var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = Math.max(fillPct, fillPct > 0 ? 2 : 0) + '%'; fl.style.background = color;
+    tr.appendChild(fl);
+    if (tickPct !== null) { var tk = document.createElement('span'); tk.className = 'tx-tick'; tk.style.left = tickPct + '%'; tr.appendChild(tk); }
+    var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = valText;
+    btn.appendChild(n); btn.appendChild(tr); btn.appendChild(v);
+    row.appendChild(btn);
+    var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
+    detailFn(det);
+    row.appendChild(det);
+    btn.addEventListener('click', function () {
+      var open = det.hidden; det.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    return row;
+  }
   function renderTaxRelief(rows, f) {
-    var body = document.getElementById('tax-relief-body');
-    if (!body) return;
+    var box = document.getElementById('relief-room');
+    if (!box) return;
     var tax = DATA.taxRelief || {};
     var byCat = categoryTotals(rows);
     var ms = window.FT_LANG === 'ms';
-    body.innerHTML = '';
+    box.innerHTML = '';
     var cats = Object.keys(tax).filter(function (c) { return !INCOME_CATS.has(c) && (byCat[c] || 0) > 0.01; })
       .sort(function (a, b) { return (byCat[b] || 0) - (byCat[a] || 0); });
-    // Potongan gaji drpd payslip (KWSP/PERKESO/zakat) - gaji dlm ledger ialah BERSIH, jadi
-    // potongan ni tak wujud sbg transaksi; ambil dr payslip_deductions (ikut tahun terpilih).
-    var ps = (DATA.payslipDeductions || {})[f.y];
-    var psRows = [];
-    if (ps) {
-      psRows = [
-        { val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)',
-          rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: 4000 },
-        { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)',
-          rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: 350 },
-        { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Payslip: PCB (cukai dipotong)',
-          rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
-      ].filter(function (r) { return r.val > 0.01; });
-    }
-    if (!cats.length && !psRows.length) {
-      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
-      td0.colSpan = 4; td0.textContent = window.ftT('noData'); tr0.appendChild(td0); body.appendChild(tr0);
-      return;
-    }
+    var items = [];
     cats.forEach(function (c) {
-      tax[c].forEach(function (r, i) {
-        var tr = document.createElement('tr');
-        var tdCat = document.createElement('td'), tdSpent = document.createElement('td');
-        var tdRel = document.createElement('td'), tdCap = document.createElement('td');
-        tdCat.textContent = i === 0 ? window.ftCatLabel(c) : '';
-        tdSpent.textContent = i === 0 ? fmtRM(byCat[c]) : '';
-        tdRel.textContent = ms ? r.relief : r.relief_en;
-        var note = ms ? r.note : r.note_en;
-        if (note) {
-          var small = document.createElement('div'); small.className = 'note'; small.textContent = note;
-          tdRel.appendChild(small);
-        }
-        tdCap.textContent = r.ya2025_cap_rm > 0 ? fmtRM(r.ya2025_cap_rm) : '-';
-        tr.appendChild(tdCat); tr.appendChild(tdSpent); tr.appendChild(tdRel); tr.appendChild(tdCap);
-        body.appendChild(tr);
+      tax[c].forEach(function (r) {
+        var rl = ms ? r.relief : r.relief_en;
+        var nm = tax[c].length > 1 ? window.ftCatLabel(c) + ' - ' + rl.split(':')[0].split('/')[0].trim().slice(0, 30) : window.ftCatLabel(c);
+        items.push({ name: nm, spent: byCat[c], cap: r.ya2025_cap_rm || 0,
+          relief: ms ? r.relief : r.relief_en, note: ms ? r.note : r.note_en, none: (r.relief_en || '').indexOf('NONE') === 0 });
       });
     });
-    psRows.forEach(function (r) {
-      var tr = document.createElement('tr');
-      var cells = [ms ? r.ms : r.en, fmtRM(r.val), ms ? r.rMs : r.rEn, r.cap > 0 ? fmtRM(r.cap) : '-'];
-      cells.forEach(function (txt) { var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td); });
-      body.appendChild(tr);
+    // Potongan gaji drpd payslip (KWSP/PERKESO/PCB): gaji dlm ledger BERSIH, jadi ambil dr payslip_deductions.
+    var ps = (DATA.payslipDeductions || {})[f.y];
+    if (ps) {
+      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: 4000 },
+       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: 350 },
+       { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Payslip: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
+      ].forEach(function (r) {
+        if (r.val > 0.01) items.push({ name: ms ? r.ms : r.en, spent: r.val, cap: r.cap, relief: ms ? r.rMs : r.rEn, note: '', none: false });
+      });
+    }
+    if (!items.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('noData'); box.appendChild(nd); return; }
+    var capped = items.filter(function (x) { return x.cap > 0 && !x.none; });
+    var rest = items.filter(function (x) { return !(x.cap > 0 && !x.none); });
+    function detail(x) {
+      return function (det) {
+        var p = document.createElement('div'); p.textContent = x.relief; det.appendChild(p);
+        if (x.note) { var s = document.createElement('div'); s.className = 'note'; s.textContent = x.note; det.appendChild(s); }
+        if (x.cap > 0) { var c = document.createElement('div'); c.className = 'note'; c.textContent = window.ftT('rrCap') + ' ' + fmtRM(x.cap); det.appendChild(c); }
+      };
+    }
+    capped.forEach(function (x) {
+      var scale = Math.max(x.spent, x.cap);
+      var over = x.spent > x.cap;
+      box.appendChild(txRow(x.name, fmtRM(x.spent) + ' / ' + fmtRM(x.cap), x.spent / scale * 100, x.cap / scale * 100,
+        over ? 'var(--warn)' : 'var(--series-1)', detail(x)));
     });
+    if (rest.length) {
+      var dd = document.createElement('details'); dd.className = 'tx-more';
+      var sm = document.createElement('summary'); sm.textContent = window.ftFmt('rrNoCap', [rest.length]); dd.appendChild(sm);
+      rest.forEach(function (x) {
+        var line = document.createElement('div'); line.className = 'tx-plain';
+        var a = document.createElement('span'); a.className = 'tx-name'; a.textContent = x.name;
+        var b = document.createElement('span'); b.className = 'tx-val amt'; b.textContent = fmtRM(x.spent);
+        var c = document.createElement('div'); c.className = 'note'; c.textContent = x.relief;
+        line.appendChild(a); line.appendChild(b); line.appendChild(c); dd.appendChild(line);
+      });
+      box.appendChild(dd);
+    }
   }
 
-  // Zakat dibayar (penyata rasmi) vs dituntut (Borang BE) - semua tahun yg ada data (page Tax).
+  // Zakat dibayar (penyata rasmi) vs dituntut (Borang BE): dua bar mini setiap tahun (page Tax).
   function renderZakat() {
-    var body = document.getElementById('zakat-body');
-    if (!body) return;
+    var box = document.getElementById('zakat-bars');
+    if (!box) return;
     var th = DATA.taxHistory || {};
     var years = Object.keys(th).filter(function (y) { return th[y].zakat; }).sort().reverse();
-    body.innerHTML = '';
-    if (!years.length) {
-      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
-      td0.colSpan = 6; td0.textContent = window.ftT('noData'); tr0.appendChild(td0); body.appendChild(tr0);
-      return;
-    }
+    box.innerHTML = '';
+    if (!years.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('noData'); box.appendChild(nd); return; }
     years.forEach(function (y) {
-      var z = th[y].zakat, be = th[y].be, tr = document.createElement('tr');
+      var z = th[y].zakat, be = th[y].be;
       var claimed = be ? (be.zakat_rebate || 0) : null;
       var diff = claimed === null ? null : z.total - claimed;
-      var cells = [y, fmtRM(z.salary), fmtRM(z.other), fmtRM(z.total),
-        claimed === null ? window.ftT('zkNoBe') : fmtRM(claimed),
-        diff === null ? '-' : (Math.abs(diff) < 0.005 ? fmtRM(0) : (diff > 0 ? '+' : '-') + fmtRM(diff))];
-      cells.forEach(function (txt, i) {
-        var td = document.createElement('td'); td.textContent = txt;
-        if (i > 0) td.className = 'amt';
-        tr.appendChild(td);
-      });
-      body.appendChild(tr);
+      var scale = Math.max(z.total, claimed || 0, 1);
+      var blk = document.createElement('div'); blk.className = 'tx-zk';
+      var head = document.createElement('div'); head.className = 'tx-zk-head';
+      var yy = document.createElement('b'); yy.textContent = y; head.appendChild(yy);
+      var dd = document.createElement('span'); dd.className = 'tx-pill';
+      if (diff === null) dd.textContent = window.ftT('zkNoBe');
+      else if (Math.abs(diff) < 0.005) { dd.textContent = '= 0'; dd.className += ' ok'; }
+      else { dd.textContent = (diff > 0 ? '+' : '-') + fmtRM(diff); if (diff > 0) dd.className += ' warn'; }
+      head.appendChild(dd); blk.appendChild(head);
+      function line(label, val, color) {
+        var r = document.createElement('div'); r.className = 'tx-mini';
+        var l = document.createElement('span'); l.className = 'tx-name'; l.textContent = label;
+        var t = document.createElement('span'); t.className = 'tx-track';
+        var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = (val === null ? 0 : Math.max(val / scale * 100, val > 0 ? 2 : 0)) + '%'; fl.style.background = color; t.appendChild(fl);
+        var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = val === null ? '-' : fmtRM(val);
+        r.appendChild(l); r.appendChild(t); r.appendChild(v); blk.appendChild(r);
+      }
+      line(window.ftT('zkPaid'), z.total, 'var(--series-1)');
+      line(window.ftT('zkClaimed'), claimed, 'var(--good)');
+      box.appendChild(blk);
     });
   }
 
-  // Pendapatan: kena cukai atau dikecualikan (page Tax). Status drpd categories.json (income_tax).
+  // Pendapatan: kena cukai atau dikecualikan (page Tax): bar bertindan + senarai boleh dibuka. Status drpd categories.json (income_tax).
   function renderIncomeTax(rows) {
-    var body = document.getElementById('income-tax-body');
-    if (!body) return;
+    var box = document.getElementById('income-tax-viz');
+    if (!box) return;
     var info = DATA.incomeTax || {};
     var ms = window.FT_LANG === 'ms';
     var sums = {};
@@ -1825,31 +2128,45 @@ DASHBOARD_JS = """(function () {
     var order = { taxable: 0, mixed: 1, review: 2, exempt: 3 };
     var cats = Object.keys(info).filter(function (c) { return Math.abs(sums[c] || 0) > 0.005; })
       .sort(function (a, b) { return (order[info[a].status] || 0) - (order[info[b].status] || 0) || (sums[b] || 0) - (sums[a] || 0); });
-    body.innerHTML = '';
-    if (!cats.length) {
-      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
-      td0.colSpan = 4; td0.textContent = window.ftT('itNone'); tr0.appendChild(td0); body.appendChild(tr0);
-      return;
-    }
+    box.innerHTML = '';
+    if (!cats.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('itNone'); box.appendChild(nd); return; }
     var key = { taxable: 'itTaxable', exempt: 'itExempt', mixed: 'itMixed', review: 'itReview' };
-    // Sumber dlm categories.json bahasa Melayu; papar versi EN bila bahasa EN (tiada backslash dlm JS ni).
+    var color = { taxable: 'var(--series-1)', exempt: 'var(--good)', mixed: 'var(--warn)', review: 'var(--text-muted)' };
     var SRC_EN = [['disemak', 'checked'], [' Dis ', ' Dec '], ['Sumber sekunder; belum disahkan LHDN', 'Secondary source; not confirmed by LHDN'],
       ['Laman Pendapatan Dikecualikan LHDN', 'LHDN exempt income page'], ['Borang EC YA 2025 bahagian B & F', 'Form EC YA 2025 sections B & F']];
-    function srcEn(s) {
-      SRC_EN.forEach(function (p) { s = s.split(p[0]).join(p[1]); });
-      return s;
+    function srcEn(s) { SRC_EN.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+    var byStatus = {}, total = 0;
+    cats.forEach(function (c) { var v = Math.max(sums[c], 0); byStatus[info[c].status] = (byStatus[info[c].status] || 0) + v; total += v; });
+    if (total > 0.005) {
+      var st = document.createElement('div'); st.className = 'tx-stack'; st.setAttribute('role', 'img');
+      var lg = document.createElement('div'); lg.className = 'tx-legend';
+      Object.keys(order).forEach(function (k) {
+        if (!(byStatus[k] > 0.005)) return;
+        var seg = document.createElement('span'); seg.style.flex = String(byStatus[k]); seg.style.background = color[k];
+        seg.title = window.ftT(key[k]) + ': ' + fmtRM(byStatus[k]); st.appendChild(seg);
+        var li = document.createElement('span'); var dot = document.createElement('i'); dot.className = 'tx-dot'; dot.style.background = color[k];
+        li.appendChild(dot); li.appendChild(document.createTextNode(window.ftT(key[k]) + ' ' + fmtRM(byStatus[k]) + ' (' + Math.round(byStatus[k] / total * 100) + '%)'));
+        lg.appendChild(li);
+      });
+      box.appendChild(st); box.appendChild(lg);
     }
+    var list = document.createElement('div'); list.className = 'tx-list'; list.style.marginTop = '12px';
     cats.forEach(function (c) {
-      var x = info[c], tr = document.createElement('tr');
-      var tdC = document.createElement('td'), tdA = document.createElement('td'), tdS = document.createElement('td'), tdN = document.createElement('td');
-      tdC.textContent = window.ftCatLabel(c);
-      tdA.className = 'amt'; tdA.textContent = fmtRM(sums[c]);
-      var b = document.createElement('strong'); b.textContent = window.ftT(key[x.status] || 'itReview'); tdS.appendChild(b);
-      tdN.textContent = ms ? x.note : x.note_en;
-      var src = document.createElement('div'); src.className = 'note'; src.textContent = ms ? x.source : srcEn(x.source); tdN.appendChild(src);
-      [tdC, tdA, tdS, tdN].forEach(function (td) { tr.appendChild(td); });
-      body.appendChild(tr);
+      var x = info[c];
+      var row = document.createElement('div'); row.className = 'tx-item';
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row tx-row-inc'; btn.setAttribute('aria-expanded', 'false');
+      var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = window.ftCatLabel(c);
+      var pill = document.createElement('span'); pill.className = 'tx-pill st-' + x.status; pill.textContent = window.ftT(key[x.status] || 'itReview');
+      var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = fmtRM(sums[c]);
+      btn.appendChild(n); btn.appendChild(pill); btn.appendChild(v); row.appendChild(btn);
+      var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
+      var p = document.createElement('div'); p.textContent = ms ? x.note : x.note_en; det.appendChild(p);
+      var src = document.createElement('div'); src.className = 'note'; src.textContent = ms ? x.source : srcEn(x.source); det.appendChild(src);
+      row.appendChild(det);
+      btn.addEventListener('click', function () { var open = det.hidden; det.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      list.appendChild(row);
     });
+    box.appendChild(list);
   }
 
   // Apa yg user file dgn LHDN utk tahun terpilih (Yearly sahaja) - drpd tax_history.json
@@ -1898,6 +2215,58 @@ DASHBOARD_JS = """(function () {
   // Kira mileage/petrol/tol sahaja: elaun makan (ikut kadar bertulis majikan, PR 5/2019 7.2.3) dikecualikan
   // berasingan, jadi ditolak. Amaun makan dibaca drpd description ("elaun makan RMxx"); tanpa pecahan = kira penuh (konservatif).
   var CLAIM_CAP = 6000;
+  function claimTotalFor(y) {
+    var total = 0;
+    DATA.transactions.forEach(function (t) {
+      if (t.category === 'Claim' && yearOf(t.date) === y) {
+        total += incOf(t);
+        var mi = t.description.indexOf('elaun makan RM');
+        if (mi >= 0) { var meal = parseFloat(t.description.substring(mi + 14)); if (meal > 0) total -= meal; }
+      }
+    });
+    return total;
+  }
+  // Kad ringkasan atas page Cukai (4 angka): dibaca drpd data sama dgn seksyen di bawah.
+  var rcStats = null;
+  function renderTaxSummary(f) {
+    var box = document.getElementById('tax-sum');
+    if (!box) return;
+    function put(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
+    var h = (DATA.taxHistory || {})[f.y];
+    put('ts-filed', h && h.be ? fmtRM(h.be.reliefs_total) : '-');
+    put('ts-cap', f.y === 'all' ? '-' : Math.floor(claimTotalFor(f.y) / CLAIM_CAP * 100) + '%');
+    put('ts-rc', rcStats ? rcStats.have + ' / ' + rcStats.total : '-');
+    put('ts-miss', rcStats ? fmtRM(rcStats.missingSum) : '-');
+  }
+  // Tab page Cukai (role=tablist): klik atau anak panah kiri/kanan.
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.pg-tab'));
+    if (!tabs.length) return;
+    function show(tab, focus) {
+      tabs.forEach(function (b) {
+        var on = b === tab;
+        b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+        var p = document.getElementById(b.getAttribute('aria-controls')); if (p) p.hidden = !on;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (b, i) {
+      b.addEventListener('click', function () { show(b, false); });
+      b.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? i + 1 : (e.key === 'ArrowLeft' ? i - 1 : -1);
+        if (n < 0) return;
+        e.preventDefault(); show(tabs[(n + tabs.length) % tabs.length], true);
+      });
+    });
+    show(tabs[0], false);
+    // Buka tab yg memuatkan elemen (cth klik kad kategori -> tab Trend, atau lencana Unidentified -> tab Transaksi).
+    window.ftShowTabFor = function (el) {
+      var panel = el && el.closest ? el.closest('.pg-panel') : null;
+      if (!panel) return;
+      var b = document.querySelector('.pg-tab[aria-controls="' + panel.id + '"]');
+      if (b) show(b, false);
+    };
+  }
   function renderClaimCap(f) {
     var note = document.getElementById('claim-cap-note');
     if (!note) return;
@@ -1906,18 +2275,11 @@ DASHBOARD_JS = """(function () {
     var warn = document.getElementById('claim-cap-warn');
     warn.textContent = '';
     if (f.y === 'all') { wrap.style.display = 'none'; note.textContent = window.ftT('ccAll'); return; }
-    var total = 0;
-    DATA.transactions.forEach(function (t) {
-      if (t.category === 'Claim' && yearOf(t.date) === f.y) {
-        total += incOf(t);
-        var mi = t.description.indexOf('elaun makan RM');
-        if (mi >= 0) { var meal = parseFloat(t.description.substring(mi + 14)); if (meal > 0) total -= meal; }
-      }
-    });
+    var total = claimTotalFor(f.y);
     var pct = Math.floor(total / CLAIM_CAP * 100);  // floor: 99.5% jangan nampak 100% (belum lebih)
     wrap.style.display = '';
     bar.style.width = Math.min(pct, 100) + '%';
-    bar.style.background = total > CLAIM_CAP ? 'var(--series-neg)' : (pct >= 90 ? '#c98a00' : 'var(--series-1)');
+    bar.style.background = total > CLAIM_CAP ? 'var(--series-neg)' : (pct >= 90 ? 'var(--warn)' : 'var(--series-1)');
     note.textContent = window.ftFmt('ccNote', [f.y, fmtRM(total), fmtRM(CLAIM_CAP), pct, fmtRM(Math.max(CLAIM_CAP - total, 0))]);
     if (total > CLAIM_CAP) warn.textContent = window.ftFmt('ccOver', [fmtRM(total - CLAIM_CAP)]);
     else if (pct >= 90) warn.textContent = window.ftT('ccNear');
@@ -1959,15 +2321,15 @@ DASHBOARD_JS = """(function () {
     rcFetch().then(function (remote) { var n = apply(remote); rcCache = n; return rcPut(n).then(function () { rcSync = 'synced'; renderAll(); }); })
       .catch(function () { rcLocalSave(rcCache); rcSync = 'fail'; renderAll(); });
   }
+  var rcOpen = {};
   function renderReceipts(rows) {
-    var body = document.getElementById('rc-body');
-    if (!body) return;
+    var host = document.getElementById('rc-groups');
+    if (!host) return;
     var tax = DATA.taxRelief || {};
     var store = rcStore();
     var syncEl = document.getElementById('rc-sync');
     if (syncEl) syncEl.textContent = window.ftT({ synced: 'rcSynced', local: 'rcLocalOnly', fail: 'rcSyncFail', pending: 'rcLoading' }[rcSync]);
-    // Sembunyikan kategori yg SEMUA tagnya "NONE ..." (cth sewa rumah - bukan pelepasan). Zakat (rebat) & derma
-    // (potongan berasingan) KEKAL kerana tuntutan mereka perlukan resit rasmi.
+    // Sembunyikan kategori yg SEMUA tagnya "NONE ..." (cth sewa). Zakat (rebat) & derma KEKAL (perlu resit rasmi).
     var list = rows.filter(function (r) {
         return r.money_out > 0 && !INCOME_CATS.has(r.category) && tax[r.category] &&
           !tax[r.category].every(function (t) { return t.relief_en.indexOf('NONE') === 0; });
@@ -1981,7 +2343,6 @@ DASHBOARD_JS = """(function () {
         var reliefKeys = tax[r.category].map(function (t) { return t.relief_en; });
         return { r: r, key: key, auto: auto, links: links, relief: relief, reliefKeys: reliefKeys, have: auto || links.length > 0 || !!store[key] };
       });
-    // Penapis jenis pelepasan: pilihan dibina drpd senarai SEBELUM tapis (supaya pilihan lain tak hilang).
     var relSel = document.getElementById('rc-relief');
     if (relSel) {
       var opts = {};
@@ -1997,61 +2358,255 @@ DASHBOARD_JS = """(function () {
     }
     var missing = list.filter(function (x) { return !x.have; });
     var missingSum = missing.reduce(function (s, x) { return s + x.r.money_out; }, 0);
+    rcStats = { have: list.length - missing.length, total: list.length, missingSum: missingSum };
     document.getElementById('rc-missing').textContent = window.ftFmt('rcMissing', [missing.length]);
     document.getElementById('rc-all').textContent = window.ftFmt('rcAll', [list.length]);
     document.getElementById('rc-missing').classList.toggle('active', rcMode === 'missing');
     document.getElementById('rc-all').classList.toggle('active', rcMode === 'all');
     document.getElementById('rc-summary').textContent = window.ftFmt('rcSummary', [list.length - missing.length, list.length, fmtRM(missingSum)]);
-    var s = tableSort.rc || { col: 'amount', dir: 'desc' };
-    function rcVal(x) {
-      if (s.col === 'amount') return x.r.money_out;
-      if (s.col === 'receipt') return x.have ? 1 : 0;
-      if (s.col === 'relief') return x.relief.toLowerCase();
-      return sortKeyValue(x.r, s.col);
-    }
-    var shown = (rcMode === 'missing' ? missing : list).slice().sort(function (a, b) {
-      var av = rcVal(a), bv = rcVal(b);
-      var c = av < bv ? -1 : (av > bv ? 1 : 0);
-      return s.dir === 'desc' ? -c : c;
-    });
-    var rcTable = document.getElementById('rc-table'); if (rcTable) { tableSort.rc = s; updateSortArrows(rcTable, 'rc'); }
-    body.innerHTML = '';
-    if (!shown.length) {
-      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
-      td0.colSpan = 6; td0.textContent = window.ftT('rcNone'); tr0.appendChild(td0); body.appendChild(tr0); return;
-    }
-    shown.forEach(function (x) {
-      var tr = document.createElement('tr');
-      var tdChk = document.createElement('td');
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.have; cb.disabled = x.auto;
-      cb.setAttribute('aria-label', window.ftT('rcHave') + ': ' + x.r.description);
-      if (x.links.length) cb.disabled = true;   // ada fail resit = sah, tak boleh nyah-tanda
-      cb.addEventListener('change', function () {
-        rcToggle(x.key, cb.checked);
+    // Kumpul ikut kategori: yg paling banyak belum ada resit di atas.
+    var groups = {};
+    list.forEach(function (x) { (groups[x.r.category] = groups[x.r.category] || []).push(x); });
+    var gnames = Object.keys(groups).map(function (c) {
+      var g = groups[c], miss = g.filter(function (x) { return !x.have; });
+      return { cat: c, items: g, miss: miss, missSum: miss.reduce(function (s, x) { return s + x.r.money_out; }, 0) };
+    }).sort(function (a, b) { return b.missSum - a.missSum || b.items.length - a.items.length; });
+    host.innerHTML = '';
+    var hiddenDone = 0, shownGroups = 0;
+    gnames.forEach(function (g) {
+      if (rcMode === 'missing' && !g.miss.length) { hiddenDone++; return; }
+      shownGroups++;
+      var d = document.createElement('details'); d.className = 'rc-group';
+      d.open = !!rcOpen[g.cat];
+      d.addEventListener('toggle', function () { rcOpen[g.cat] = d.open; });
+      var sm = document.createElement('summary');
+      var ring = document.createElement('span'); ring.className = 'rc-ring' + (g.miss.length ? ' warn' : ' ok');
+      ring.textContent = (g.items.length - g.miss.length) + '/' + g.items.length;
+      var nm = document.createElement('span'); nm.className = 'tx-name'; nm.textContent = window.ftCatLabel(g.cat);
+      var rt = document.createElement('span'); rt.className = 'rc-right';
+      if (g.miss.length) rt.textContent = window.ftFmt('rcGroupMissing', [fmtRM(g.missSum)]);
+      else { rt.textContent = window.ftT('rcDone'); rt.className += ' ok'; }
+      sm.appendChild(ring); sm.appendChild(nm); sm.appendChild(rt); d.appendChild(sm);
+      var rel = document.createElement('div'); rel.className = 'note'; rel.style.margin = '4px 0 8px';
+      rel.textContent = g.items[0].relief; d.appendChild(rel);
+      var wrap = document.createElement('div'); wrap.className = 'table-wrap';
+      var tbl = document.createElement('table'); var tb = document.createElement('tbody');
+      var show = (rcMode === 'missing' ? g.miss : g.items).slice().sort(function (a, b) { return a.r.date < b.r.date ? 1 : (a.r.date > b.r.date ? -1 : 0); });
+      show.forEach(function (x) {
+        var tr = document.createElement('tr');
+        var tdChk = document.createElement('td');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.have; cb.disabled = x.auto;
+        cb.setAttribute('aria-label', window.ftT('rcHave') + ': ' + x.r.description);
+        if (x.links.length) cb.disabled = true;   // ada fail resit = sah, tak boleh nyah-tanda
+        cb.addEventListener('change', function () { rcToggle(x.key, cb.checked); });
+        tdChk.appendChild(cb);
+        x.links.forEach(function (href, i) {
+          var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
+          a.setAttribute('aria-label', window.ftT('rcOpen') + ': ' + x.r.description);
+          a.style.display = 'block'; tdChk.appendChild(a);
+        });
+        if (x.auto && !x.links.length) { var sm2 = document.createElement('div'); sm2.className = 'note'; sm2.textContent = window.ftT('rcAuto'); tdChk.appendChild(sm2); }
+        var tdD = document.createElement('td'); tdD.textContent = x.r.date;
+        var tdDesc = document.createElement('td'); tdDesc.textContent = x.r.description;
+        var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.textContent = fmtRM(x.r.money_out);
+        [tdChk, tdD, tdDesc, tdA].forEach(function (td) { tr.appendChild(td); });
+        tb.appendChild(tr);
       });
-      tdChk.appendChild(cb);
-      x.links.forEach(function (href, i) {
-        var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
-        a.setAttribute('aria-label', window.ftT('rcOpen') + ': ' + x.r.description);
-        a.style.display = 'block'; tdChk.appendChild(a);
-      });
-      if (x.auto && !x.links.length) { var sm = document.createElement('div'); sm.className = 'note'; sm.textContent = window.ftT('rcAuto'); tdChk.appendChild(sm); }
-      var tdD = document.createElement('td'); tdD.textContent = x.r.date;
-      var tdDesc = document.createElement('td'); tdDesc.textContent = x.r.description;
-      var tdC = document.createElement('td'); tdC.textContent = window.ftCatLabel(x.r.category);
-      var tdR = document.createElement('td'); tdR.textContent = x.relief;
-      var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.textContent = fmtRM(x.r.money_out);
-      [tdChk, tdD, tdDesc, tdC, tdR, tdA].forEach(function (td) { tr.appendChild(td); });
-      body.appendChild(tr);
+      tbl.appendChild(tb); wrap.appendChild(tbl); d.appendChild(wrap);
+      host.appendChild(d);
     });
+    if (!shownGroups) { var nn = document.createElement('div'); nn.className = 'note'; nn.textContent = window.ftT('rcNone'); host.appendChild(nn); }
+    else if (hiddenDone) { var hn = document.createElement('div'); hn.className = 'note'; hn.style.marginTop = '8px'; hn.textContent = window.ftFmt('rcDoneHidden', [hiddenDone]); host.appendChild(hn); }
   }
+
+  // Filing Pack (page Cukai): pelepasan dikumpul ikut jenis LHDN. "Boleh dituntut sekarang" = item yg ditanda layak DAN ada resit,
+  // dihad pada siling; "Potensi" = kalau semua resit dijumpai. Tanda layak/resit disimpan dlm store sama dgn senarai semak resit.
+  // Gaya hidup LHDN: hanya telefon/komputer/tablet (bukan aksesori), buku dan internet atas nama sendiri. Senarai kata kunci
+  // (auto_qualify / auto_exclude) dlm categories.json; padanan = auto-tanda, selebihnya user tanda sendiri.
+  function fpAutoQualifies(tag, desc) {
+    if (!tag.auto_qualify) return true;
+    var d = ' ' + String(desc).toLowerCase() + ' ';
+    var bad = (tag.auto_exclude || []).some(function (k) { return d.indexOf(k) !== -1; });
+    if (bad) return false;
+    return tag.auto_qualify.some(function (k) { return d.indexOf(k) !== -1; });
+  }
+  var fpOpen = {};
+  var fpLast = null;
+  function fpIsNone(t) { return (t.relief_en || '').indexOf('NONE') === 0; }
+  function fpBuild(rows, f) {
+    var tax = DATA.taxRelief || {}, store = rcStore(), ms = window.FT_LANG === 'ms';
+    var groups = {}, order = [], unverified = 0;
+    rows.forEach(function (r) {
+      if (!(r.money_out > 0) || INCOME_CATS.has(r.category) || !tax[r.category]) return;
+      var tags = tax[r.category];
+      if (tags.every(fpIsNone)) return;
+      var t = tags[0];
+      if ((t.relief_en || '').indexOf('UNVERIFIED') === 0) { unverified++; return; }
+      var key = r.date + '|' + r.description + '|' + r.money_out.toFixed(2);
+      var links = (DATA.receiptLinks || {})[key] || [];
+      var auto = /^resit/i.test(r.description);
+      var defInc = fpAutoQualifies(t, r.description);
+      var item = { r: r, key: key, links: links, auto: auto, have: auto || links.length > 0 || !!store[key],
+        defInc: defInc, inc: defInc ? !store['exc|' + key] : !!store['inc|' + key] };
+      var gid = t.relief_en;
+// Insurans hayat/takaful + KWSP kongsi RM7,000 (KWSP RM4,000 dikira berasingan dr payslip), jadi baris ni had RM3,000 supaya tak dikira dua kali.
+      var capV = t.ya2025_cap_rm || 0; if (r.category === 'Insurans Hayat/Takaful') capV = 3000;
+      if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? t.relief : t.relief_en, cap: capV, items: [] }; order.push(gid); }
+      groups[gid].items.push(item);
+    });
+    var ps = (DATA.payslipDeductions || {})[f.y];
+    var fixedRows = [];
+    if (ps) {
+      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Payslip: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: 4000, amt: ps.kwsp });
+      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Payslip: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: 350, amt: ps.perkeso });
+    }
+    var capped = [], rebates = [];
+    order.forEach(function (gid) {
+      var g = groups[gid];
+      g.pool = 0; g.withRc = 0; g.missing = 0; g.missSum = 0;
+      g.items.forEach(function (x) {
+        if (!x.inc) return;
+        g.pool += x.r.money_out;
+        if (x.have) g.withRc += x.r.money_out; else { g.missing++; g.missSum += x.r.money_out; }
+      });
+      g.now = g.cap > 0 ? Math.min(g.withRc, g.cap) : g.withRc;
+      g.pot = g.cap > 0 ? Math.min(g.pool, g.cap) : g.pool;
+      (g.cap > 0 ? capped : rebates).push(g);
+    });
+    fixedRows.forEach(function (x) {
+      var a = Math.min(x.amt, x.cap);
+      capped.push({ id: 'fixed:' + x.name, name: x.name, cap: x.cap, items: [], pool: x.amt, withRc: x.amt, missing: 0, missSum: 0, now: a, pot: a, fixedSrc: true });
+    });
+    capped.sort(function (a, b) { return b.pot - a.pot; });
+    rebates.sort(function (a, b) { return b.pool - a.pool; });
+    return { capped: capped, rebates: rebates, unverified: unverified };
+  }
+  function fpDownloadCsv(model, y) {
+    var NL = String.fromCharCode(10), Q = String.fromCharCode(34);
+    function cell(s) { s = String(s === null || s === undefined ? '' : s); return Q + s.split(Q).join(Q + Q) + Q; }
+    var lines = [['relief', 'yearly_cap_rm', 'category', 'date', 'description', 'amount_rm', 'qualifies', 'has_receipt', 'receipt_file'].map(cell).join(',')];
+    model.capped.concat(model.rebates).forEach(function (g) {
+      if (!g.items.length) { lines.push([g.name, g.cap, '', '', 'payslip', g.pool.toFixed(2), 'yes', 'yes', ''].map(cell).join(',')); return; }
+      g.items.slice().sort(function (a, b) { return a.r.date < b.r.date ? -1 : 1; }).forEach(function (x) {
+        lines.push([g.name, g.cap || '', x.r.category, x.r.date, x.r.description, x.r.money_out.toFixed(2), x.inc ? 'yes' : 'no', x.have ? 'yes' : 'no', x.links.join(' ; ')].map(cell).join(','));
+      });
+    });
+    var blob = new Blob([String.fromCharCode(0xFEFF) + lines.join(NL)], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'filing-pack-' + y + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function fpItemsTable(g) {
+    var tbl = document.createElement('table'); tbl.className = 'fp-items'; var tb = document.createElement('tbody');
+    g.items.slice().sort(function (a, b) { return (a.have === b.have ? 0 : (a.have ? 1 : -1)) || (a.r.date < b.r.date ? 1 : -1); }).forEach(function (x) {
+      var tr = document.createElement('tr');
+      if (x.inc && !x.have) tr.className = 'fp-miss';
+      if (!x.inc) tr.className = 'fp-off';
+      var t1 = document.createElement('td');
+      var l1 = document.createElement('label'); l1.className = 'fp-chk';
+      var c1 = document.createElement('input'); c1.type = 'checkbox'; c1.checked = x.inc;
+      c1.addEventListener('change', function () { rcToggle((x.defInc ? 'exc|' : 'inc|') + x.key, x.defInc ? !c1.checked : c1.checked); });
+      l1.appendChild(c1); l1.appendChild(document.createTextNode(window.ftT('fpQual'))); t1.appendChild(l1);
+      var t2 = document.createElement('td');
+      if (x.links.length) {
+        x.links.forEach(function (href, i) {
+          var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
+          a.style.display = 'block'; t2.appendChild(a);
+        });
+      } else if (x.auto) { t2.textContent = window.ftT('rcAuto'); }
+      else {
+        var l2 = document.createElement('label'); l2.className = 'fp-chk';
+        var c2 = document.createElement('input'); c2.type = 'checkbox'; c2.checked = x.have;
+        c2.addEventListener('change', function () { rcToggle(x.key, c2.checked); });
+        l2.appendChild(c2); l2.appendChild(document.createTextNode(window.ftT('rcHave'))); t2.appendChild(l2);
+      }
+      var t3 = document.createElement('td'); t3.textContent = x.r.date;
+      var t4 = document.createElement('td'); t4.textContent = x.r.description;
+      var t5 = document.createElement('td'); t5.className = 'amt'; t5.textContent = fmtRM(x.r.money_out);
+      [t1, t2, t3, t4, t5].forEach(function (td) { tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    var wrap = document.createElement('div'); wrap.className = 'table-wrap'; wrap.appendChild(tbl);
+    return wrap;
+  }
+  function fpRow(host, g) {
+    var scale = Math.max(g.cap || 0, g.pot, 1);
+    var valText = g.cap > 0 ? fmtRM(g.now) + ' / ' + fmtRM(g.cap) : fmtRM(g.now);
+    var row = txRow(g.name, valText, g.now / scale * 100, g.cap > 0 ? g.pot / scale * 100 : null,
+      g.missing ? 'var(--warn)' : 'var(--series-1)', function (det) {
+        var s = document.createElement('div'); s.className = 'fp-sum';
+        [[window.ftT('fpPool'), g.pool], [window.ftT('fpWithRc'), g.withRc], [window.ftT('fpPot'), g.pot]].forEach(function (p) {
+          var sp = document.createElement('span'); sp.appendChild(document.createTextNode(p[0] + ': '));
+          var b = document.createElement('b'); b.className = 'amt'; b.textContent = fmtRM(p[1]); sp.appendChild(b); s.appendChild(sp);
+        });
+        det.appendChild(s);
+        if (g.fixedSrc) { var n0 = document.createElement('div'); n0.className = 'note'; n0.textContent = window.ftT('fpPayslip'); det.appendChild(n0); return; }
+        var n1 = document.createElement('div'); n1.className = 'note';
+        n1.textContent = window.ftFmt('fpItemsLine', [g.items.length, g.missing]); det.appendChild(n1);
+        det.appendChild(fpItemsTable(g));
+      });
+    var btn = row.querySelector('.tx-row'), det = row.querySelector('.tx-detail');
+    if (fpOpen[g.id]) { det.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    btn.addEventListener('click', function () { fpOpen[g.id] = !det.hidden; });
+    host.appendChild(row);
+  }
+  function renderFilingPack(rows, f) {
+    var host = document.getElementById('fp-body');
+    if (!host) return;
+    var kp = document.getElementById('fp-kpis'), acts = document.getElementById('fp-actions');
+    host.innerHTML = ''; kp.innerHTML = '';
+    function note(t) { var d = document.createElement('div'); d.className = 'note'; d.textContent = t; host.appendChild(d); }
+    if (f.y === 'all') { acts.hidden = true; note(window.ftT('fpPickYear')); return; }
+    var m = fpBuild(rows, f); fpLast = { m: m, y: f.y };
+    acts.hidden = false;
+    var h = (DATA.taxHistory || {})[f.y];
+    var now = 0, pot = 0, miss = 0, missN = 0;
+    m.capped.forEach(function (g) { now += g.now; pot += g.pot; miss += g.missSum; missN += g.missing; });
+    m.rebates.forEach(function (g) { miss += g.missSum; missN += g.missing; });
+    [[window.ftT('fpNow'), fmtRM(now)], [window.ftT('fpPotKpi'), fmtRM(pot)], [window.ftT('fpMissKpi'), fmtRM(miss) + ' (' + missN + ')'],
+     [window.ftT('fpFiled'), h && h.be ? fmtRM(h.be.reliefs_total) : '-']].forEach(function (p) {
+      var d = document.createElement('div'); d.className = 'kpi';
+      var l = document.createElement('div'); l.className = 'label'; l.textContent = p[0];
+      var v = document.createElement('div'); v.className = 'value amt'; v.textContent = p[1];
+      d.appendChild(l); d.appendChild(v); kp.appendChild(d);
+    });
+    if (!m.capped.length && !m.rebates.length) { note(window.ftT('fpNone')); return; }
+    if (m.capped.length) {
+      var t1 = document.createElement('div'); t1.className = 'fp-sub'; t1.textContent = window.ftT('fpCapped'); host.appendChild(t1);
+      var l1 = document.createElement('div'); l1.className = 'tx-list'; host.appendChild(l1);
+      m.capped.forEach(function (g) { fpRow(l1, g); });
+    }
+    if (m.rebates.length) {
+      var t2 = document.createElement('div'); t2.className = 'fp-sub'; t2.textContent = window.ftT('fpRebates'); host.appendChild(t2);
+      var l2 = document.createElement('div'); l2.className = 'tx-list'; host.appendChild(l2);
+      m.rebates.forEach(function (g) { fpRow(l2, g); });
+    }
+    if (m.unverified) note(window.ftFmt('fpUnverified', [m.unverified]));
+  }
+  (function () {
+    var csv = document.getElementById('fp-csv'), pr = document.getElementById('fp-print');
+    if (csv) csv.addEventListener('click', function () { if (fpLast) fpDownloadCsv(fpLast.m, fpLast.y); });
+    if (pr) pr.addEventListener('click', function () { window.print(); });
+    var opened = [];
+    window.addEventListener('beforeprint', function () {
+      document.body.classList.add('print-fp');
+      opened = [];
+      Array.prototype.forEach.call(document.querySelectorAll('#filing-pack .tx-detail'), function (d) { if (d.hidden) { d.hidden = false; opened.push(d); } });
+    });
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('print-fp');
+      opened.forEach(function (d) { d.hidden = true; });
+    });
+  })();
 
   function renderAll() {
     var f = currentFilter();
     var filteredReal = DATA.transactions.filter(function (t) { return !t.is_self_transfer && matchesFilter(t, f); });
     if (document.getElementById('tax-page-marker')) {   // page Cukai: tax block je
-      renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal);
+      renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f);
       updateChips(f); updateNote(f);
       return;
     }
@@ -2086,6 +2641,7 @@ DASHBOARD_JS = """(function () {
   }
   setupSortableHeaders();
   on('f-year', 'change', renderAll);
+  if (document.querySelector('.pg-tab')) initTabs();
   if (document.getElementById('rc-body')) rcInit();
   on('rc-relief', 'change', renderAll);
   on('rc-missing', 'click', function () { rcMode = 'missing'; renderAll(); });
