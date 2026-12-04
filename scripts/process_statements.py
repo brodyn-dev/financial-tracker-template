@@ -1593,6 +1593,14 @@ def _tax_relief_map():
     return {k: v["tax_relief"] for k, v in categories.items() if isinstance(v, dict) and v.get("tax_relief")}
 
 
+def _tax_rules():
+    """tax_rules.json -> peraturan pelepasan LHDN ikut YA (siling, kumpulan, tetingkap tarikh). {} kalau fail tiada."""
+    p = ROOT / "tax_rules.json"
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
 PAYSLIP_DEDUCTIONS_PATH = ROOT / "payslip_deductions.csv"
 PAYSLIP_MANUAL_PATH = ROOT / "payslip_deductions_manual.csv"
 
@@ -1869,7 +1877,7 @@ def generate_yearly(records_by_id):
     filter-bar cuma f-year (tiada f-month), dan "trend" dia ikut BULAN
     dalam tahun tu (bukan hari dalam bulan)."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
-    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload()})
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload()})
 
     body_html = f"""
   <div class="chip-row" id="quick-filters"></div>
@@ -1922,7 +1930,7 @@ def generate_tax(records_by_id):
     Semua render logic dlm DASHBOARD_JS (renderTaxFiled/renderClaimCap/
     renderTaxRelief) - page ni cuma sediakan elemen + filter tahun."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
-    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "receiptLinks": _receipt_links(rows), "incomeTax": _income_tax_map()})
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "receiptLinks": _receipt_links(rows), "incomeTax": _income_tax_map()})
 
     body_html = f"""
   <div id="tax-page-marker" hidden></div>

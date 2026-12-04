@@ -594,7 +594,7 @@ LANG_JS_HEAD = """
       upSending: "Sending...", upDone: "Uploaded", upFail: "Failed", upBadType: "File type not allowed (pdf, jpg, png, csv, xlsx, heic, webp only)",
       upTooBig: "Too big (max 25 MB)", upNoServer: "Upload only works through the dashboard server (http://127.0.0.1:8788 or your private link), not when the page is opened as a file.",
       covNote: "Bank statements only cover Nov 2025 onwards. Expenses before that are incomplete (receipts and tax documents only), so Net and Savings Rate for this period are overstated.",
-      zkNoBe: "No BE on record", zkPaid: "Paid", zkClaimed: "Claimed", rrCap: "Yearly cap", rrNoCap: "No cap or not a relief ({0})", rcDone: "Complete", rcGroupMissing: "{0} missing", rcDoneHidden: "{0} complete categories hidden", fpNow: "Claimable with receipts today", fpPotKpi: "Potential if all receipts found", fpMissKpi: "Receipts still to find", fpFiled: "Filed in Form BE", fpPickYear: "Pick a single year to build the filing pack.", fpQual: "Qualifies", fpPool: "Counted spend", fpWithRc: "With receipt", fpPot: "Potential", fpCapped: "Reliefs with a yearly cap", fpRebates: "Rebates and deductions (no cap)", fpPayslip: "From your payslip deductions: no receipt needed.", fpItemsLine: "{0} items, {1} still without a receipt. Untick Qualifies for anything that does not meet LHDN rules. Lifestyle is auto-ticked only for phones, computers, tablets, books and own-name internet; tick anything else yourself.", fpUnverified: "{0} items in unverified reliefs are left out.", fpNone: "No relief-related spending for this year.",
+      zkNoBe: "No BE on record", zkPaid: "Paid", zkClaimed: "Claimed", rrCap: "Yearly cap", rrNoCap: "No cap or not a relief ({0})", rcDone: "Complete", rcGroupMissing: "{0} missing", rcDoneHidden: "{0} complete categories hidden", fpNow: "Claimable with receipts today", fpPotKpi: "Potential if all receipts found", fpMissKpi: "Receipts still to find", fpFiled: "Filed in Form BE", fpPickYear: "Pick a single year to build the filing pack.", fpQual: "Qualifies", fpPool: "Counted spend", fpWithRc: "With receipt", fpPot: "Potential", fpCapped: "Reliefs with a yearly cap", fpRebates: "Rebates and deductions (no cap)", fpPayslip: "From your payslip deductions: no receipt needed.", fpItemsLine: "{0} items, {1} still without a receipt. Untick Qualifies for anything that does not meet LHDN rules. Lifestyle is auto-ticked only for phones, computers, tablets, books and own-name internet; tick anything else yourself.", fpUnverified: "{0} items in unverified reliefs are left out.", fpNone: "No relief-related spending for this year.", fpRules: "Caps and groups follow the LHDN table for YA {0} (checked {1}). Guide only, not tax advice.", fpRulesNone: "The LHDN table for YA {0} is not recorded here yet, so the latest recorded year (YA {1}) is used. Confirm with LHDN.", fpExtraDev: "Lifestyle: additional PC / smartphone / tablet", fpExtraSport: "Lifestyle: additional sports",
       itTaxable: "Taxable", itExempt: "Exempt", itMixed: "Mixed", itReview: "Check", itNone: "No income this year",
       ccScope: "Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice."
     },
@@ -630,7 +630,7 @@ LANG_JS_HEAD = """
       upSending: "Menghantar...", upDone: "Berjaya dimuat naik", upFail: "Gagal", upBadType: "Jenis fail tak dibenarkan (pdf, jpg, png, csv, xlsx, heic, webp sahaja)",
       upTooBig: "Terlalu besar (maks 25 MB)", upNoServer: "Muat naik hanya berfungsi melalui pelayan dashboard (http://127.0.0.1:8788 atau pautan peribadi), bukan bila halaman dibuka sebagai fail.",
       covNote: "Penyata bank hanya meliputi Nov 2025 ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi Net dan Kadar Simpanan tempoh ini terlebih.",
-      zkNoBe: "Tiada BE dalam rekod", zkPaid: "Dibayar", zkClaimed: "Dituntut", rrCap: "Had tahunan", rrNoCap: "Tiada had atau bukan pelepasan ({0})", rcDone: "Lengkap", rcGroupMissing: "{0} belum ada", rcDoneHidden: "{0} kategori lengkap disembunyikan", fpNow: "Boleh dituntut dgn resit hari ni", fpPotKpi: "Potensi kalau semua resit dijumpai", fpMissKpi: "Resit belum ada", fpFiled: "Difile dlm Borang BE", fpPickYear: "Pilih satu tahun untuk bina filing pack.", fpQual: "Layak", fpPool: "Belanja dikira", fpWithRc: "Ada resit", fpPot: "Potensi", fpCapped: "Pelepasan ada had tahunan", fpRebates: "Rebat dan potongan (tiada had)", fpPayslip: "Daripada potongan payslip: tak perlu resit.", fpItemsLine: "{0} item, {1} belum ada resit. Nyahtanda Layak untuk apa-apa yg tak menepati syarat LHDN. Gaya hidup auto-ditanda hanya untuk telefon, komputer, tablet, buku dan internet nama sendiri; tanda sendiri yang lain.", fpUnverified: "{0} item dlm pelepasan belum disahkan ditinggalkan.", fpNone: "Tiada belanja berkaitan pelepasan untuk tahun ni.",
+      zkNoBe: "Tiada BE dalam rekod", zkPaid: "Dibayar", zkClaimed: "Dituntut", rrCap: "Had tahunan", rrNoCap: "Tiada had atau bukan pelepasan ({0})", rcDone: "Lengkap", rcGroupMissing: "{0} belum ada", rcDoneHidden: "{0} kategori lengkap disembunyikan", fpNow: "Boleh dituntut dgn resit hari ni", fpPotKpi: "Potensi kalau semua resit dijumpai", fpMissKpi: "Resit belum ada", fpFiled: "Difile dlm Borang BE", fpPickYear: "Pilih satu tahun untuk bina filing pack.", fpQual: "Layak", fpPool: "Belanja dikira", fpWithRc: "Ada resit", fpPot: "Potensi", fpCapped: "Pelepasan ada had tahunan", fpRebates: "Rebat dan potongan (tiada had)", fpPayslip: "Daripada potongan payslip: tak perlu resit.", fpItemsLine: "{0} item, {1} belum ada resit. Nyahtanda Layak untuk apa-apa yg tak menepati syarat LHDN. Gaya hidup auto-ditanda hanya untuk telefon, komputer, tablet, buku dan internet nama sendiri; tanda sendiri yang lain.", fpUnverified: "{0} item dlm pelepasan belum disahkan ditinggalkan.", fpNone: "Tiada belanja berkaitan pelepasan untuk tahun ni.", fpRules: "Had dan kumpulan ikut jadual LHDN untuk YA {0} (disemak {1}). Panduan sahaja, bukan nasihat cukai.", fpRulesNone: "Jadual LHDN untuk YA {0} belum direkod di sini, jadi tahun terkini yang direkod (YA {1}) dipakai. Sahkan dgn LHDN.", fpExtraDev: "Gaya hidup: tambahan PC / telefon / tablet", fpExtraSport: "Gaya hidup: tambahan sukan",
       itTaxable: "Kena cukai", itExempt: "Dikecualikan", itMixed: "Campur", itReview: "Semak", itNone: "Tiada pendapatan tahun ni",
       ccScope: "Kira mileage/petrol/tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja, bukan nasihat cukai."
     }
@@ -2033,22 +2033,22 @@ DASHBOARD_JS = """(function () {
     var byCat = categoryTotals(rows);
     var ms = window.FT_LANG === 'ms';
     box.innerHTML = '';
-    var cats = Object.keys(tax).filter(function (c) { return !INCOME_CATS.has(c) && (byCat[c] || 0) > 0.01; })
+    var cats = Object.keys(tax).filter(function (c) { return !INCOME_CATS.has(c) && (byCat[c] || 0) > 0.01 && ftCatActive(c, f.y); })
       .sort(function (a, b) { return (byCat[b] || 0) - (byCat[a] || 0); });
     var items = [];
     cats.forEach(function (c) {
-      tax[c].forEach(function (r) {
+      tax[c].forEach(function (r, ri) {
         var rl = ms ? r.relief : r.relief_en;
         var nm = tax[c].length > 1 ? window.ftCatLabel(c) + ' - ' + rl.split(':')[0].split('/')[0].trim().slice(0, 30) : window.ftCatLabel(c);
-        items.push({ name: nm, spent: byCat[c], cap: r.ya2025_cap_rm || 0,
+        items.push({ name: nm, spent: byCat[c], cap: ftCap(c, ri, r.ya2025_cap_rm, f.y),
           relief: ms ? r.relief : r.relief_en, note: ms ? r.note : r.note_en, none: (r.relief_en || '').indexOf('NONE') === 0 });
       });
     });
     // Potongan gaji drpd payslip (KWSP/PERKESO/PCB): gaji dlm ledger BERSIH, jadi ambil dr payslip_deductions.
     var ps = (DATA.payslipDeductions || {})[f.y];
     if (ps) {
-      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: 4000 },
-       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: 350 },
+      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
+       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: ftCap('Gaji:SOCSO', 0, 350, f.y) },
        { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Payslip: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
       ].forEach(function (r) {
         if (r.val > 0.01) items.push({ name: ms ? r.ms : r.en, spent: r.val, cap: r.cap, relief: ms ? r.rMs : r.rEn, note: '', none: false });
@@ -2433,6 +2433,28 @@ DASHBOARD_JS = """(function () {
     if (bad) return false;
     return tag.auto_qualify.some(function (k) { return d.indexOf(k) !== -1; });
   }
+  // Peraturan LHDN ikut Tahun Taksiran (tax_rules.json -> DATA.taxRules). YA di luar jadual -> guna YA terkini (exact=false).
+  function ftRules(y) {
+    var R = DATA.taxRules || {}, ys = R.years || {};
+    if (ys[y]) return { r: ys[y], ya: String(y), exact: true, meta: R };
+    var ks = Object.keys(ys).sort(), last = ks[ks.length - 1];
+    return { r: last ? ys[last] : null, ya: last || null, exact: false, meta: R };
+  }
+  function ftCap(cat, idx, tagCap, y) {
+    var rl = ftRules(y).r;
+    if (!rl || !rl.caps) return tagCap || 0;
+    var c = rl.caps[cat];
+    if (Array.isArray(c)) c = c[idx || 0];
+    return (c === undefined || c === null) ? (tagCap || 0) : c;
+  }
+  function ftCatActive(cat, y) {
+    var nb = ((DATA.taxRules || {}).category_not_before_ya || {})[cat];
+    return !(nb && /^[0-9]+$/.test(String(y)) && Number(y) < nb);
+  }
+  function fpHasKey(desc, keys) {
+    var d = ' ' + String(desc).toLowerCase() + ' ';
+    return keys.some(function (k) { return d.indexOf(k) !== -1; });
+  }
   var fpOpen = {};
   var fpLast = null;
   function fpIsNone(t) { return (t.relief_en || '').indexOf('NONE') === 0; }
@@ -2440,7 +2462,7 @@ DASHBOARD_JS = """(function () {
     var tax = DATA.taxRelief || {}, store = rcStore(), ms = window.FT_LANG === 'ms';
     var groups = {}, order = [], unverified = 0;
     rows.forEach(function (r) {
-      if (!(r.money_out > 0) || INCOME_CATS.has(r.category) || !tax[r.category]) return;
+      if (!(r.money_out > 0) || INCOME_CATS.has(r.category) || !tax[r.category] || !ftCatActive(r.category, f.y)) return;
       var tags = tax[r.category];
       if (tags.every(fpIsNone)) return;
       var t = tags[0];
@@ -2453,15 +2475,49 @@ DASHBOARD_JS = """(function () {
         defInc: defInc, inc: defInc ? !store['exc|' + key] : !!store['inc|' + key] };
       var gid = t.relief_en;
 // Insurans hayat/takaful + KWSP kongsi RM7,000 (KWSP RM4,000 dikira berasingan dr payslip), jadi baris ni had RM3,000 supaya tak dikira dua kali.
-      var capV = t.ya2025_cap_rm || 0; if (r.category === 'Insurans Hayat/Takaful') capV = 3000;
+      var capV = ftCap(r.category, 0, t.ya2025_cap_rm, f.y); if (r.category === 'Insurans Hayat/Takaful') capV = 3000;
       if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? t.relief : t.relief_en, cap: capV, items: [] }; order.push(gid); }
       groups[gid].items.push(item);
     });
     var ps = (DATA.payslipDeductions || {})[f.y];
     var fixedRows = [];
     if (ps) {
-      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Payslip: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: 4000, amt: ps.kwsp });
-      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Payslip: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: 350, amt: ps.perkeso });
+      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Payslip: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: ftCap('Gaji:EPF', 0, 4000, f.y), amt: ps.kwsp });
+      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Payslip: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: ftCap('Gaji:SOCSO', 0, 350, f.y), amt: ps.perkeso });
+    }
+    // Gaya hidup ikut YA: sukan/gim dlm RM2,500 utama (<=YA 2023) + tambahan sukan; PC/telefon/tablet tambahan (YA 2020-2022); limpahan masuk kumpulan utama.
+    var rl = ftRules(f.y), lf = rl.r && rl.r.lifestyle, meta = rl.meta || {}, spill = [];
+    function ensure(gid, nameEn, nameMs, cap) {
+      if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? nameMs : nameEn, cap: cap, items: [] }; order.push(gid); }
+      return groups[gid];
+    }
+    function relocate(fromId, pred, toId) {
+      var g = groups[fromId]; if (!g) return;
+      var keep = [];
+      g.items.forEach(function (x) { if (pred(x)) groups[toId].items.push(x); else keep.push(x); });
+      g.items = keep;
+    }
+    if (lf && (groups['Lifestyle'] || groups['Lifestyle: sports'])) {
+      var mainG = ensure('Lifestyle', 'Lifestyle', 'Gaya hidup', lf.main_cap || 2500);
+      mainG.cap = lf.main_cap || mainG.cap;
+      var dev = meta.lifestyle_device_keywords || [], gym = meta.lifestyle_gym_keywords || [];
+      if (lf.device_extra_cap > 0) {
+        var dg = ensure('Lifestyle: device', window.ftT('fpExtraDev'), window.ftT('fpExtraDev'), lf.device_extra_cap);
+        relocate('Lifestyle', function (x) {
+          return x.defInc && fpHasKey(x.r.description, dev) && (!lf.device_extra_from || x.r.date >= lf.device_extra_from) && (!lf.device_extra_to || x.r.date <= lf.device_extra_to);
+        }, 'Lifestyle: device');
+        spill.push(['Lifestyle: device', 'Lifestyle']);
+      }
+      if (lf.sports_in_main && groups['Lifestyle: sports']) {
+        if (lf.sports_extra_cap > 0) {
+          ensure('Lifestyle: sports+', window.ftT('fpExtraSport'), window.ftT('fpExtraSport'), lf.sports_extra_cap);
+          relocate('Lifestyle: sports', function (x) { return !fpHasKey(x.r.description, gym); }, 'Lifestyle: sports+');
+          spill.push(['Lifestyle: sports+', 'Lifestyle']);
+        }
+        relocate('Lifestyle: sports', function () { return true; }, 'Lifestyle');
+        delete groups['Lifestyle: sports'];
+        order = order.filter(function (g) { return g !== 'Lifestyle: sports'; });
+      }
     }
     var capped = [], rebates = [];
     order.forEach(function (gid) {
@@ -2472,6 +2528,15 @@ DASHBOARD_JS = """(function () {
         g.pool += x.r.money_out;
         if (x.have) g.withRc += x.r.money_out; else { g.missing++; g.missSum += x.r.money_out; }
       });
+    });
+    spill.forEach(function (sp) {
+      var a = groups[sp[0]], b = groups[sp[1]];
+      if (!a || !b) return;
+      b.pool += Math.max(0, a.pool - a.cap);
+      b.withRc += Math.max(0, a.withRc - a.cap);
+    });
+    order.forEach(function (gid) {
+      var g = groups[gid];
       g.now = g.cap > 0 ? Math.min(g.withRc, g.cap) : g.withRc;
       g.pot = g.cap > 0 ? Math.min(g.pool, g.cap) : g.pool;
       (g.cap > 0 ? capped : rebates).push(g);
@@ -2576,6 +2641,8 @@ DASHBOARD_JS = """(function () {
       d.appendChild(l); d.appendChild(v); kp.appendChild(d);
     });
     if (!m.capped.length && !m.rebates.length) { note(window.ftT('fpNone')); return; }
+    var rr = ftRules(f.y);
+    if (rr.ya) note(rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [f.y, rr.ya]));
     if (m.capped.length) {
       var t1 = document.createElement('div'); t1.className = 'fp-sub'; t1.textContent = window.ftT('fpCapped'); host.appendChild(t1);
       var l1 = document.createElement('div'); l1.className = 'tx-list'; host.appendChild(l1);

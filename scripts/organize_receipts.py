@@ -40,7 +40,7 @@ def main():
     for r in master.values():
         by_source.setdefault(r["source_file"], []).append(r)
     files = sorted(p for p in P.PARSED_DIR.iterdir()
-                   if re.search(r"receipt|invoice|invois|resit", p.name, re.I) and not p.name.startswith("INFO_"))
+                   if re.search(r"receipt|invoice|invois|resit|shopee-order", p.name, re.I) and not p.name.startswith("INFO_"))
     index, matched, unmatched, notes = {}, [], [], []
     mlp = OUT / "manual_links.json"
     manual = json.loads(mlp.read_text(encoding="utf-8")) if mlp.exists() else {}

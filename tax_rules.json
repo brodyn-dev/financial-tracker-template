@@ -1,0 +1,210 @@
+{
+ "_readme": "Peraturan pelepasan LHDN ikut Tahun Taksiran (YA). Sumber rasmi: jadual 'Tax Relief' hasil.gov.my, disemak 4 Dis 2026. Dipakai oleh Filing Pack & page Tax (viz_common.py) utk pilih siling/kumpulan ikut YA. Panduan, bukan nasihat cukai. YA di luar jadual guna YA terkini + amaran. Peraturan baru: tambah YA di sini, jangan reka.",
+ "source_url": "https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
+ "checked": "2026-12-04",
+ "lifestyle_device_keywords": [
+  "telefon",
+  "smartphone",
+  "tablet",
+  "ipad",
+  "laptop",
+  "komputer riba",
+  "notebook",
+  "ideapad",
+  "redmibook",
+  "macbook",
+  "thinkpad",
+  "chromebook"
+ ],
+ "lifestyle_gym_keywords": [
+  "gim ",
+  "gym",
+  "keahlian"
+ ],
+ "category_not_before_ya": {
+  "Hiburan": 2026,
+  "CCTV & Rumah Pintar": 2026
+ },
+ "years": {
+  "2019": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": true,
+    "sports_extra_cap": 0,
+    "device_extra_cap": 0
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     6000,
+     500
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 250,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000
+   }
+  },
+  "2020": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": true,
+    "sports_extra_cap": 0,
+    "device_extra_cap": 2500,
+    "device_extra_from": "2020-06-01",
+    "device_extra_to": "2020-12-31"
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     6000,
+     500
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 250,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000
+   },
+   "notes": [
+    "Tambahan RM2,500 PC/telefon/tablet: pembelian 1 Jun-31 Dis 2020 sahaja (jadual LHDN YA 2020 item 10).",
+    "Penginapan berdaftar & tiket pelancongan domestik RM1,000 (1 Mac 2020 ke atas): tak dijejak oleh app ini."
+   ]
+  },
+  "2021": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": true,
+    "sports_extra_cap": 500,
+    "device_extra_cap": 2500
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     8000,
+     1000
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 250,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000
+   },
+   "notes": [
+    "Tambahan RM2,500 PC/telefon/tablet disenaraikan pada jadual LHDN YA 2021 (item 11, 'tambahan kepada item 10'); teks item itu bercampur dgn item penyusuan pada laman LHDN - sahkan dgn Nota BE 2021.",
+    "Tambahan sukan RM500 (item 26): peralatan sukan, sewa/yuran masuk kemudahan, yuran pendaftaran pertandingan - TIDAK termasuk yuran gim (gim kekal dlm RM2,500 utama).",
+    "Pelancongan domestik RM1,000 (penginapan/tiket, 1 Mac 2020-31 Dis 2021): tak dijejak."
+   ]
+  },
+  "2022": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": true,
+    "sports_extra_cap": 500,
+    "device_extra_cap": 2500
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     8000,
+     1000
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 350,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000
+   },
+   "notes": [
+    "Tambahan RM2,500 PC/telefon/tablet (item 9b); tambahan sukan RM500 (item 9a, tak termasuk gim).",
+    "Pelancongan domestik RM1,000 (item 20): tak dijejak."
+   ]
+  },
+  "2023": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": true,
+    "sports_extra_cap": 500,
+    "device_extra_cap": 0
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     10000,
+     1000
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 350,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000
+   },
+   "notes": [
+    "Tambahan sukan RM500 (item 10), tak termasuk gim."
+   ]
+  },
+  "2024": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": false,
+    "sports_extra_cap": 1000,
+    "device_extra_cap": 0
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     10000,
+     1000
+    ],
+    "Insurans Perubatan/Pendidikan": 3000,
+    "Gaji:SOCSO": 350,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000,
+    "Sukan & Larian": 1000
+   },
+   "notes": [
+    "Sukan + gim + latihan sukan = RM1,000 berasingan; RM2,500 utama kini termasuk yuran kursus pembangunan kemahiran, bukan sukan."
+   ]
+  },
+  "2025": {
+   "lifestyle": {
+    "main_cap": 2500,
+    "sports_in_main": false,
+    "sports_extra_cap": 1000,
+    "device_extra_cap": 0
+   },
+   "caps": {
+    "Beli-belah": 2500,
+    "Langganan & Perisian": 2500,
+    "Kesihatan": [
+     10000,
+     1000
+    ],
+    "Insurans Perubatan/Pendidikan": 4000,
+    "Gaji:SOCSO": 350,
+    "Gaji:EPF": 4000,
+    "Insurans Hayat/Takaful": 3000,
+    "SSPN": 8000,
+    "Simpanan & Pelaburan": 3000,
+    "Sukan & Larian": 1000
+   },
+   "notes": [
+    "Jadual LHDN YA 2025 (rujukan asal fail ini)."
+   ]
+  }
+ }
+}
