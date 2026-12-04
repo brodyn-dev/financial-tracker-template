@@ -204,7 +204,9 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 .cat-row.income .cr-delta.down { color: var(--series-neg); }
 html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
 .mo-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
+.mo-grid { scroll-margin-top: 12px; }
 .mo-grid h2 { margin-top: 0; }
+.txn-back { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .mo-side { position: sticky; top: 16px; }
 @media (max-width: 80rem) {
   .mo-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -2626,6 +2628,30 @@ DASHBOARD_JS = """(function () {
     var catFiltered = allFiltered.filter(matchesCategory);
     renderLainLain(catFiltered);
     renderTable(catFiltered);
+    syncCategoryView();
+  }
+
+  // Overview/Yearly/Monthly: pilih kategori = lajur kiri tukar ke senarai transaksi kategori tu (jadual dialih ke #txn-slot),
+  // trend kekal sticky di kanan. Batal = balik ke senarai kategori + jadual di bawah. Elemen yg sama dialih (bukan salinan).
+  var lastViewCat = null;
+  function syncCategoryView() {
+    var slot = document.getElementById('txn-slot');
+    if (!slot) return;
+    var view = document.getElementById('cat-view'), block = document.getElementById('txn-block'), home = document.getElementById('txn-home');
+    var cat = state.category;
+    if (cat) {
+      if (block.parentNode !== slot) slot.appendChild(block);
+      slot.hidden = false; view.hidden = true; home.hidden = true;
+      var pill = document.getElementById('txn-cat-pill'); if (pill) pill.textContent = window.ftCatLabel(cat);
+    } else {
+      if (block.parentNode !== home) home.appendChild(block);
+      slot.hidden = true; view.hidden = false; home.hidden = false;
+    }
+    if (lastViewCat !== cat) {
+      var g = document.querySelector('.mo-grid');
+      if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' });   // lompat terus (smooth tak konsisten merentas pelayar)
+    }
+    lastViewCat = cat;
   }
 
   // Elemen filter-bar (f-year/f-prev/f-next/quick-filters) wujud kat
@@ -2648,6 +2674,7 @@ DASHBOARD_JS = """(function () {
   on('rc-all', 'click', function () { rcMode = 'all'; renderAll(); });
   on('f-month', 'change', renderAll);
   on('f-search', 'input', renderAll);
+  on('txn-back', 'click', function () { state.category = null; renderAll(); });
   on('trend-select', 'change', function () {
     state.category = this.value || null;
     renderAll();

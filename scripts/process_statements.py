@@ -1774,6 +1774,7 @@ def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_tit
   <button type="button" class="lain-badge" id="lain-badge" hidden></button>
   <div class="mo-grid">
     <div class="mo-main">
+      <div id="cat-view">
       <section>
         <h2><span {t(exp_h)}>{exp_h[0]}</span><span id="cat-section-period"></span></h2>
         <div class="note" {t(exp_note)}>{exp_note[0]}</div>
@@ -1783,6 +1784,13 @@ def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_tit
         <h2><span {t(inc_h)}>{inc_h[0]}</span><span id="income-cat-section-period"></span></h2>
         <div class="cat-list" id="income-cat-list"></div>
       </section>
+      </div>
+      <div id="txn-slot" hidden>
+        <div class="txn-back">
+          <button type="button" class="fp-btn" id="txn-back"><span aria-hidden="true">&lsaquo;</span> <span data-i18n data-en="All categories" data-ms="Semua kategori">All categories</span></button>
+          <span class="tx-pill" id="txn-cat-pill"></span>
+        </div>
+      </div>
     </div>
     <div class="mo-side">
       <h2 {t(trend_h)}>{trend_h[0]}</h2>
@@ -1802,9 +1810,11 @@ def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_tit
     </div>
   </div>
 
-  <div style="margin-top:32px">
+  <div id="txn-home" style="margin-top:32px">
+  <div id="txn-block">
   {_txn_table_html(txn_title[0], txn_title[1])}
   {_LAIN_LAIN_HTML}
+  </div>
   </div>
 """
 
@@ -1822,8 +1832,8 @@ def generate_overview(records_by_id):
 
   {_split_layout_html(
       ("Expenses by category", "Duit keluar ikut kategori"),
-      ("Full history, ranked by amount. Click a row to filter the trend and transactions; click again to clear.",
-       "Sejarah penuh, disusun ikut amaun. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("Full history, ranked by amount. Click a row to see its transactions beside the trend.",
+       "Sejarah penuh, disusun ikut amaun. Klik baris untuk tengok transaksinya di sebelah trend."),
       ("Income by category", "Duit masuk ikut kategori"),
       ("Monthly Trend", "Trend Bulanan"),
       ("All Categories: full history, income vs expenses by month. Pick a category (or click a row) to see its own trend.",
@@ -1877,8 +1887,8 @@ def generate_yearly(records_by_id):
 
   {_split_layout_html(
       ("Expenses by category", "Duit keluar ikut kategori"),
-      ("This year, ranked by amount. Click a row to filter the trend and transactions; click again to clear.",
-       "Tahun ni, disusun ikut amaun. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("This year, ranked by amount. Click a row to see its transactions beside the trend.",
+       "Tahun ni, disusun ikut amaun. Klik baris untuk tengok transaksinya di sebelah trend."),
       ("Income by category", "Duit masuk ikut kategori"),
       ("Monthly Trend", "Trend Bulanan"),
       ("All Categories: income vs expenses by month, this year. Pick a category (or click a row) to see its own trend.",
@@ -2080,8 +2090,8 @@ def generate_monthly(records_by_id):
 
   {_split_layout_html(
       ("Where the money went", "Ke mana duit pergi"),
-      ("Ranked by amount, with the change from last month. Click a row to filter the trend and transactions; click again to clear.",
-       "Disusun ikut amaun, dengan naik/turun drpd bulan lepas. Klik baris untuk tapis trend dan transaksi; klik lagi untuk batal."),
+      ("Ranked by amount, with the change from last month. Click a row to see its transactions beside the trend.",
+       "Disusun ikut amaun, dengan naik/turun drpd bulan lepas. Klik baris untuk tengok transaksinya di sebelah trend."),
       ("Where it came from", "Dari mana datang"),
       ("Daily Trend", "Trend Harian"),
       ("All Categories: income vs expenses by day. Pick a category (or click a row) to see its own trend.",
