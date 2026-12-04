@@ -8,6 +8,21 @@ Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in Eng
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.
 
+## Why this exists
+
+Money in Malaysia is scattered: Maybank, CIMB, BSN, Touch 'n Go, ShopeePay, ASNB, KWSP, plus receipts. Each uses a different format,
+so you never see one true picture, the same spend gets counted twice (receipt + bank line), and tax season means digging for papers.
+Generic budgeting apps do not know DuitNow QR, SPayLater, zakat or LHDN reliefs.
+
+What is different here:
+
+- **LHDN-first categories.** Every category carries its relief tag and cap, so the Tax page shows what each relief box needs and which receipts are still missing.
+- **Runway.** Cash you can reach (after short-term debt such as credit cards and SPayLater) divided by monthly spending, shown as a base and an actual figure. Useful when income stops.
+- **Trust you can audit.** Every parser must pass a balance tally check, and every duplicate decision is visible (date + amount + description).
+- **Local-first.** Statements, ledger and tax papers stay on your PC and out of git.
+
+A one-page overview (EN/BM, with a runway calculator you can try) is in [`landing/index.html`](landing/index.html): open it in a browser.
+
 ## What you get
 
 - Ledger in one CSV (`transactions_master.csv`), categories in one JSON (`categories.json`), no database.

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial Tracker: local-first, LHDN-ready, with a cash runway</title>
+<meta name="description" content="A local-first personal finance tracker for Malaysians. Categories follow LHDN reliefs, and a runway shows how many months your cash lasts.">
+<style>
+/* Hallmark · v2.0.0 · theme: Sandstone (by request, existing system from scripts/viz_common.py) · genre: modern-minimal · shape: Workbench · signature: the runway calculator · posture: restrained · surface: absolute · hero: left-aligned headline, no picture · nav: wordmark left, GitHub and language toggle right · footer: one line and one link */
+/* critique: a finance page that opens with a problem and one control to try, not a dashboard screenshot of someone's real money */
+:root {
+  color-scheme: light dark;
+  --surface-1: #fffffe;
+  --surface-2: #f1e8dd;
+  --page-plane: #f9f4ef;
+  --text-primary: #020826;
+  --text-secondary: #3d3526;
+  --text-muted: #5f5033;
+  --baseline: #d9c9b5;
+  --border: rgba(2,8,38,0.10);
+  --accent: #1f3a6e;
+  --on-accent: #fffffe;
+  --warn: #a86b00;
+  --good: #1f7a46;
+  --focus-ring: #1f3a6e;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+  --step-0: 1rem;
+  --step--1: 0.9rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(2.2rem, 5.4vw, 3.6rem);
+  --gap: 1.5rem;
+  --measure: 62rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-1: #231e18;
+    --surface-2: #2d261e;
+    --page-plane: #1a1612;
+    --text-primary: #f3ece2;
+    --text-secondary: #cfc3b0;
+    --text-muted: #a89a82;
+    --baseline: #4d4335;
+    --border: rgba(255,255,255,0.10);
+    --accent: #8da6e3;
+    --on-accent: #1a1612;
+    --warn: #e0a52a;
+    --good: #45b473;
+    --focus-ring: #8da6e3;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+}
+html[data-lang="en"] [lang="ms"], html[data-lang="ms"] [lang="en"] { display: none; }
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.25rem; }
+a { color: var(--accent); text-underline-offset: 3px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 650; line-height: 1.15; margin: 0; color: var(--text-primary); overflow-wrap: break-word; min-width: 0; }
+h1 { font-size: var(--step-3); letter-spacing: -0.02em; }
+h2 { font-size: var(--step-2); letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; border-radius: var(--radius-sm); }
+.skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: var(--on-accent); padding: .6rem 1rem; z-index: 10; }
+.skip:focus { left: 1rem; top: 1rem; }
+
+/* nav */
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; }
+.brand { font-weight: 650; font-size: var(--step-1); color: var(--text-primary); text-decoration: none; }
+.nav-right { display: flex; align-items: center; gap: .75rem; }
+.nav-right a.plain { color: var(--text-secondary); text-decoration: none; font-size: var(--step--1); padding: .5rem .25rem; }
+.nav-right a.plain:hover { text-decoration: underline; }
+.lang { display: inline-flex; border: 1px solid var(--baseline); border-radius: var(--radius-md); overflow: clip; }
+.lang button {
+  font: inherit; font-size: var(--step--1); background: transparent; color: var(--text-secondary);
+  border: 0; padding: .45rem .8rem; min-height: 2.5rem; cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.lang button:hover:not([aria-pressed="true"]) { background: var(--surface-2); }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .7rem 1.4rem;
+  border-radius: var(--radius-md); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  border: 2px solid var(--accent); transition: background-color .15s ease, color .15s ease, transform .15s ease;
+}
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--accent); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn:active { transform: translateY(0); }
+.btn:disabled, .field input:disabled, .lang button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* hero */
+.hero { padding: clamp(2.5rem, 8vw, 5.5rem) 0 clamp(2.5rem, 7vw, 4.5rem); }
+.hero h1 { max-width: 14ch; }
+.hero .lede { margin-top: 1.25rem; max-width: 36rem; font-size: var(--step-1); color: var(--text-secondary); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+
+section { padding: clamp(2.5rem, 6vw, 4rem) 0; border-top: 1px solid var(--baseline); }
+.sec-head { max-width: 40rem; margin-bottom: 2rem; }
+.sec-head p { margin-top: .75rem; color: var(--text-secondary); }
+
+/* steps */
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); counter-reset: s; }
+.steps li { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; counter-increment: s; }
+.steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--surface-2); color: var(--text-primary); font-weight: 650; margin-bottom: .9rem; }
+.steps h3 { margin-bottom: .4rem; }
+.steps p { color: var(--text-secondary); }
+
+/* runway */
+.runway { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: calc(var(--gap) * 2); align-items: start; }
+.panel { color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.75rem; }
+.field { display: grid; gap: .35rem; margin-bottom: 1.1rem; }
+.field label { font-size: var(--step--1); color: var(--text-secondary); font-weight: 600; }
+.field input {
+  font: inherit; font-size: var(--step-1); width: 100%; min-height: 3rem; padding: .5rem .9rem;
+  background: var(--page-plane); color: var(--text-primary); border: 2px solid var(--baseline); border-radius: var(--radius-md);
+}
+.field input:hover { border-color: var(--text-muted); }
+.field input:focus-visible { border-color: var(--accent); outline-offset: 2px; }
+.field .hint { font-size: var(--step--1); color: var(--text-muted); }
+.result { margin-top: .5rem; }
+.result .big { font-size: var(--step-3); font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.result .sub { margin-top: .4rem; color: var(--text-secondary); }
+.bar { margin-top: 1rem; height: .9rem; border-radius: 999px; background: var(--surface-2); overflow: clip; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(.25); transition: transform .3s ease; }
+.bar-scale { display: flex; justify-content: space-between; font-size: var(--step--1); color: var(--text-muted); margin-top: .35rem; }
+.note { margin-top: 1rem; font-size: var(--step--1); color: var(--text-muted); }
+.err { color: var(--warn); font-weight: 600; }
+.runway-copy ul { margin: 1rem 0 0; padding-left: 1.2rem; color: var(--text-secondary); }
+.runway-copy li { margin-bottom: .5rem; }
+
+/* lhdn table */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+table { width: 100%; border-collapse: collapse; min-width: 34rem; }
+th, td { text-align: left; padding: .9rem 1.1rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: var(--step--1); color: var(--text-muted); font-weight: 600; background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tbl-note { margin-top: .9rem; font-size: var(--step--1); color: var(--text-muted); max-width: 44rem; }
+
+/* two column */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.two .panel ul { margin: .8rem 0 0; padding-left: 1.2rem; color: var(--text-secondary); }
+.two .panel li { margin-bottom: .45rem; }
+
+footer { border-top: 1px solid var(--baseline); padding: 2.5rem 0 3rem; color: var(--text-secondary); }
+footer .row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: flex-start; }
+footer p { max-width: 38rem; font-size: var(--step--1); }
+
+@media (max-width: 52rem) {
+  .steps, .runway, .two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 30rem) {
+  .nav { flex-wrap: wrap; }
+  .btn { width: 100%; }
+  .panel { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="ms">Terus ke kandungan</span></a>
+
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="#top">Financial Tracker</a>
+    <div class="nav-right">
+      <a class="plain" href="https://github.com/brodyn-dev/financial-tracker-template">GitHub</a>
+      <div class="lang" role="group" aria-label="Language / Bahasa">
+        <button type="button" data-set="en" aria-pressed="true">EN</button>
+        <button type="button" data-set="ms" aria-pressed="false">BM</button>
+      </div>
+    </div>
+  </header>
+</div>
+
+<main id="main">
+  <div class="wrap">
+    <div class="hero" id="top">
+      <h1><span lang="en">Many statements, no real picture?</span><span lang="ms">Banyak penyata, tiada gambaran sebenar?</span></h1>
+      <p class="lede"><span lang="en">Local-first, LHDN-ready, and it tells you how long your cash lasts.</span><span lang="ms">Data kekal dalam PC, ikut kategori LHDN, dan beritahu berapa lama duit anda tahan.</span></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/brodyn-dev/financial-tracker-template"><span lang="en">Get it on GitHub</span><span lang="ms">Dapatkan di GitHub</span></a>
+        <a class="btn btn-ghost" href="#runway"><span lang="en">Try the runway</span><span lang="ms">Cuba runway</span></a>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2><span lang="en">Drop in files, get one ledger</span><span lang="ms">Letak fail, dapat satu ledger</span></h2>
+        <p><span lang="en">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP and Shopee receipts all end up in one CSV.</span><span lang="ms">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP dan resit Shopee masuk dalam satu CSV.</span></p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3><span lang="en">Drop statements</span><span lang="ms">Letak penyata</span></h3>
+          <p><span lang="en">PDF, CSV or a screenshot goes into <code>statements/raw/</code>, or use the Upload page.</span><span lang="ms">PDF, CSV atau tangkapan skrin masuk <code>statements/raw/</code>, atau guna page Upload.</span></p>
+        </li>
+        <li>
+          <h3><span lang="en">Claude reads and checks</span><span lang="ms">Claude baca dan semak</span></h3>
+          <p><span lang="en">It categorises, removes duplicates across sources, and rejects any file whose balance does not tally.</span><span lang="ms">Dia kategorikan, buang duplicate merentas sumber, dan tolak fail yang bakinya tak tally.</span></p>
+        </li>
+        <li>
+          <h3><span lang="en">Open the dashboard</span><span lang="ms">Buka dashboard</span></h3>
+          <p><span lang="en">Overview, Monthly, Yearly, Net Worth, Tax and Upload pages, in English and Bahasa Melayu.</span><span lang="ms">Page Overview, Monthly, Yearly, Net Worth, Tax dan Upload, dalam BM dan Inggeris.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="runway">
+    <div class="wrap runway">
+      <div class="runway-copy">
+        <h2><span lang="en">How many months can you last?</span><span lang="ms">Berapa bulan awak boleh tahan?</span></h2>
+        <p style="margin-top:.75rem;color:var(--text-secondary)"><span lang="en">Runway is cash you can reach, divided by what you spend each month. Handy when income stops.</span><span lang="ms">Runway ialah tunai yang boleh dicapai, dibahagi belanja bulanan. Berguna bila pendapatan terhenti.</span></p>
+        <ul>
+          <li><span lang="en">The real page subtracts short-term debt first, such as credit cards and SPayLater.</span><span lang="ms">Page sebenar tolak hutang jangka pendek dulu, macam kad kredit dan SPayLater.</span></li>
+          <li><span lang="en">It shows a base figure and an actual one, so you see both.</span><span lang="ms">Dia tunjuk angka asas dan angka sebenar, supaya nampak kedua-duanya.</span></li>
+        </ul>
+      </div>
+      <div class="panel" aria-labelledby="rw-title">
+        <h3 id="rw-title" style="margin-bottom:1.1rem"><span lang="en">Try it with your numbers</span><span lang="ms">Cuba dengan nombor anda</span></h3>
+        <div class="field">
+          <label for="cash"><span lang="en">Cash you can reach (RM)</span><span lang="ms">Tunai yang boleh dicapai (RM)</span></label>
+          <input id="cash" type="number" inputmode="decimal" min="0" step="any" value="12000" aria-describedby="cash-hint">
+          <span class="hint" id="cash-hint"><span lang="en">Savings and current accounts, after debt.</span><span lang="ms">Akaun simpanan dan semasa, selepas tolak hutang.</span></span>
+        </div>
+        <div class="field">
+          <label for="spend"><span lang="en">Monthly spending (RM)</span><span lang="ms">Belanja bulanan (RM)</span></label>
+          <input id="spend" type="number" inputmode="decimal" min="0" step="any" value="2000">
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="big" id="months">6.0</div>
+          <div class="sub" id="months-sub"></div>
+          <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+          <div class="bar-scale" aria-hidden="true"><span>0</span><span>24+</span></div>
+        </div>
+        <p class="note"><span lang="en">Example values only. Nothing you type leaves this page.</span><span lang="ms">Nilai contoh sahaja. Apa yang anda taip tak keluar dari page ni.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="lhdn">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2><span lang="en">Categories that follow LHDN</span><span lang="ms">Kategori ikut LHDN</span></h2>
+        <p><span lang="en">Each category carries its relief tag, so tax season starts from your own records.</span><span lang="ms">Setiap kategori ada tag pelepasan, jadi musim cukai bermula dari rekod sendiri.</span></p>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span lang="en">Category</span><span lang="ms">Kategori</span></th>
+              <th scope="col"><span lang="en">Relief it maps to</span><span lang="ms">Pelepasan berkaitan</span></th>
+              <th scope="col"><span lang="en">Cap (YA 2025)</span><span lang="ms">Had (YA 2025)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Beli-belah, Langganan</td><td><span lang="en">Lifestyle (gadgets, books, courses)</span><span lang="ms">Gaya hidup (gajet, buku, kursus)</span></td><td class="num">RM2,500</td></tr>
+            <tr><td>Sukan &amp; Larian</td><td><span lang="en">Lifestyle: sports</span><span lang="ms">Gaya hidup: sukan</span></td><td class="num">RM1,000</td></tr>
+            <tr><td>Kesihatan</td><td><span lang="en">Medical, dental, vaccination, health tests</span><span lang="ms">Perubatan, pergigian, vaksin, ujian kesihatan</span></td><td class="num">RM10,000</td></tr>
+            <tr><td>SSPN</td><td><span lang="en">Net deposit into SSPN</span><span lang="ms">Deposit bersih SSPN</span></td><td class="num">RM8,000</td></tr>
+            <tr><td>Zakat</td><td><span lang="en">Rebate, deducted straight from tax</span><span lang="ms">Rebat, ditolak terus dari cukai</span></td><td class="num">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note"><span lang="en">Caps are the ones in the template’s categories file and can change by year. Not tax advice: confirm with LHDN or a licensed tax agent.</span><span lang="ms">Had diambil dari fail kategori templat dan boleh berubah ikut tahun. Bukan nasihat cukai: sahkan dengan LHDN atau ejen cukai berlesen.</span></p>
+    </div>
+  </section>
+
+  <section id="trust">
+    <div class="wrap two">
+      <div class="panel">
+        <h2 style="font-size:var(--step-1)"><span lang="en">Your data stays with you</span><span lang="ms">Data kekal dengan anda</span></h2>
+        <ul>
+          <li><span lang="en">Statements, ledger and tax papers are gitignored.</span><span lang="ms">Penyata, ledger dan dokumen cukai di-gitignore.</span></li>
+          <li><span lang="en">The dashboard serves on 127.0.0.1 only.</span><span lang="ms">Dashboard hanya dilayan pada 127.0.0.1.</span></li>
+          <li><span lang="en">Phone access via a tunnel needs email login first.</span><span lang="ms">Akses fon melalui tunnel perlu login emel dulu.</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2 style="font-size:var(--step-1)"><span lang="en">What it is not</span><span lang="ms">Apa yang ia bukan</span></h2>
+        <ul>
+          <li><span lang="en">It needs Claude Code: it reads statements and writes parsers for your bank.</span><span lang="ms">Ia perlukan Claude Code: dia baca penyata dan tulis parser untuk bank anda.</span></li>
+          <li><span lang="en">Your bank is probably not supported yet, and that is normal.</span><span lang="ms">Bank anda mungkin belum disokong, dan itu biasa.</span></li>
+          <li><span lang="en">It is a record-keeping guide, not tax or financial advice.</span><span lang="ms">Ia panduan rekod, bukan nasihat cukai atau kewangan.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <p><span lang="en">Open source under the MIT licence. Built for Malaysian households, with LHDN categories first.</span><span lang="ms">Sumber terbuka lesen MIT. Dibina untuk rakyat Malaysia, kategori LHDN diutamakan.</span></p>
+    <a href="https://github.com/brodyn-dev/financial-tracker-template"><span lang="en">View the repository</span><span lang="ms">Lihat repositori</span></a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function setLang(l) {
+    root.setAttribute('data-lang', l);
+    root.setAttribute('lang', l);
+    var bs = document.querySelectorAll('.lang button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-set') === l ? 'true' : 'false');
+    try { localStorage.setItem('ft-landing-lang', l); } catch (e) {}
+    calc();
+  }
+  var bs = document.querySelectorAll('.lang button');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { setLang(this.getAttribute('data-set')); });
+
+  var cash = document.getElementById('cash'), spend = document.getElementById('spend');
+  var out = document.getElementById('months'), sub = document.getElementById('months-sub'), bar = document.getElementById('bar');
+  function calc() {
+    var ms = root.getAttribute('data-lang') === 'ms';
+    var c = parseFloat(cash.value), s = parseFloat(spend.value);
+    if (isNaN(c) || c < 0 || isNaN(s) || s <= 0) {
+      out.textContent = '-';
+      sub.className = 'sub err';
+      sub.textContent = ms ? 'Masukkan tunai (0 atau lebih) dan belanja bulanan lebih dari RM0.' : 'Enter cash (0 or more) and monthly spending above RM0.';
+      bar.style.transform = 'scaleX(0)';
+      return;
+    }
+    var m = c / s;
+    out.textContent = m.toFixed(1);
+    sub.className = 'sub';
+    sub.textContent = ms ? 'bulan sebelum tunai habis, pada kadar belanja ini.' : 'months until the cash runs out, at this spending rate.';
+    bar.style.transform = 'scaleX(' + Math.min(m / 24, 1) + ')';
+  }
+  cash.addEventListener('input', calc);
+  spend.addEventListener('input', calc);
+  var saved = null;
+  try { saved = localStorage.getItem('ft-landing-lang'); } catch (e) {}
+  if (saved === 'ms' || saved === 'en') setLang(saved); else calc();
+})();
+</script>
+</body>
+</html>
