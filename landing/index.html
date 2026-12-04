@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Financial Tracker: local-first, LHDN-ready, with a cash runway</title>
-<meta name="description" content="A local-first personal finance tracker for Malaysians. Categories follow LHDN reliefs, and a runway shows how many months your cash lasts.">
+<title>Financial Tracker: tax-ready records from your receipts, plus a cash runway</title>
+<meta name="description" content="A local-first personal finance tracker for Malaysians. Categories follow LHDN reliefs, receipts are attached to each claim, and a runway shows how many months your cash lasts.">
 <style>
-/* Hallmark · v2.0.0 · theme: Sandstone (by request, existing system from scripts/viz_common.py) · genre: modern-minimal · shape: Workbench · signature: the runway calculator · posture: restrained · surface: absolute · hero: left-aligned headline, no picture · nav: wordmark left, GitHub and language toggle right · footer: one line and one link */
+/* Hallmark · v2.0.0 · theme: Sandstone (by request, existing system from scripts/viz_common.py) · genre: modern-minimal · shape: Workbench · signature: the receipt-backed Filing Pack steps, then the runway calculator · posture: restrained · surface: absolute · hero: left-aligned headline, no picture · nav: wordmark left, GitHub and language toggle right · footer: one line and one link */
 /* critique: a finance page that opens with a problem and one control to try, not a dashboard screenshot of someone's real money */
 :root {
   color-scheme: light dark;
@@ -105,8 +105,11 @@ p { margin: 0; }
 
 /* hero */
 .hero { padding: clamp(2.5rem, 8vw, 5.5rem) 0 clamp(2.5rem, 7vw, 4.5rem); }
-.hero h1 { max-width: 14ch; }
+.hero h1 { max-width: 18ch; }
 .hero .lede { margin-top: 1.25rem; max-width: 36rem; font-size: var(--step-1); color: var(--text-secondary); }
+.chips { list-style: none; padding: 0; margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.chips li { background: var(--surface-1); border: 1px solid var(--baseline); border-radius: 999px; padding: .4rem 1rem; font-size: var(--step--1); color: var(--text-primary); font-weight: 600; }
+.tbl-title { margin: 2.5rem 0 1rem; font-size: var(--step-1); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
 
 section { padding: clamp(2.5rem, 6vw, 4rem) 0; border-top: 1px solid var(--baseline); }
@@ -194,42 +197,67 @@ footer p { max-width: 38rem; font-size: var(--step--1); }
 <main id="main">
   <div class="wrap">
     <div class="hero" id="top">
-      <h1><span lang="en">Many statements, no real picture?</span><span lang="ms">Banyak penyata, tiada gambaran sebenar?</span></h1>
-      <p class="lede"><span lang="en">Local-first, LHDN-ready, and it tells you how long your cash lasts.</span><span lang="ms">Data kekal dalam PC, ikut kategori LHDN, dan beritahu berapa lama duit anda tahan.</span></p>
+      <h1><span lang="en">Tax season, ready from your receipts.</span><span lang="ms">Musim cukai, siap dari resit anda.</span></h1>
+      <p class="lede"><span lang="en">Your statements become one ledger with LHDN relief tags and the receipt for every claim. It also tells you how many months your cash lasts.</span><span lang="ms">Penyata anda jadi satu ledger dengan tag pelepasan LHDN dan resit untuk setiap tuntutan. Ia juga beritahu berapa bulan duit anda tahan.</span></p>
+      <ul class="chips">
+        <li><span lang="en">LHDN reliefs with receipts</span><span lang="ms">Pelepasan LHDN dengan resit</span></li>
+        <li><span lang="en">Cash runway</span><span lang="ms">Runway tunai</span></li>
+        <li><span lang="en">Local-first</span><span lang="ms">Data dalam PC sendiri</span></li>
+      </ul>
       <div class="actions">
         <a class="btn btn-primary" href="https://github.com/brodyn-dev/financial-tracker-template"><span lang="en">Get it on GitHub</span><span lang="ms">Dapatkan di GitHub</span></a>
-        <a class="btn btn-ghost" href="#runway"><span lang="en">Try the runway</span><span lang="ms">Cuba runway</span></a>
+        <a class="btn btn-ghost" href="#tax"><span lang="en">See the tax pack</span><span lang="ms">Lihat pek cukai</span></a>
       </div>
     </div>
   </div>
 
-  <section id="how">
+  <section id="tax">
     <div class="wrap">
       <div class="sec-head">
-        <h2><span lang="en">Drop in files, get one ledger</span><span lang="ms">Letak fail, dapat satu ledger</span></h2>
-        <p><span lang="en">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP and Shopee receipts all end up in one CSV.</span><span lang="ms">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP dan resit Shopee masuk dalam satu CSV.</span></p>
+        <h2><span lang="en">Easy tax filing, with the paperwork attached</span><span lang="ms">Isi cukai senang, dokumen sekali dilampirkan</span></h2>
+        <p><span lang="en">Every category carries its LHDN relief tag. Come filing time, the Tax page lists what you can claim and which claims already have a receipt.</span><span lang="ms">Setiap kategori ada tag pelepasan LHDN. Bila tiba masa isi borang, page Tax senaraikan apa yang boleh dituntut dan tuntutan mana dah ada resit.</span></p>
       </div>
       <ol class="steps">
         <li>
-          <h3><span lang="en">Drop statements</span><span lang="ms">Letak penyata</span></h3>
-          <p><span lang="en">PDF, CSV or a screenshot goes into <code>statements/raw/</code>, or use the Upload page.</span><span lang="ms">PDF, CSV atau tangkapan skrin masuk <code>statements/raw/</code>, atau guna page Upload.</span></p>
+          <h3><span lang="en">Tagged as you spend</span><span lang="ms">Ditag semasa belanja</span></h3>
+          <p><span lang="en">Medical, sports, books, gadgets and SSPN land in the right relief. Accessories and repairs are left out by keyword.</span><span lang="ms">Perubatan, sukan, buku, gajet dan SSPN masuk pelepasan yang betul. Aksesori dan baiki ditinggalkan ikut kata kunci.</span></p>
         </li>
         <li>
-          <h3><span lang="en">Claude reads and checks</span><span lang="ms">Claude baca dan semak</span></h3>
-          <p><span lang="en">It categorises, removes duplicates across sources, and rejects any file whose balance does not tally.</span><span lang="ms">Dia kategorikan, buang duplicate merentas sumber, dan tolak fail yang bakinya tak tally.</span></p>
+          <h3><span lang="en">Receipt on every claim</span><span lang="ms">Resit pada setiap tuntutan</span></h3>
+          <p><span lang="en">Tick the receipts you hold. A bar shows the amount claimed with receipts against the amount still possible.</span><span lang="ms">Tanda resit yang anda ada. Bar tunjuk jumlah dituntut dengan resit berbanding jumlah yang masih boleh dituntut.</span></p>
         </li>
         <li>
-          <h3><span lang="en">Open the dashboard</span><span lang="ms">Buka dashboard</span></h3>
-          <p><span lang="en">Overview, Monthly, Yearly, Net Worth, Tax and Upload pages, in English and Bahasa Melayu.</span><span lang="ms">Page Overview, Monthly, Yearly, Net Worth, Tax dan Upload, dalam BM dan Inggeris.</span></p>
+          <h3><span lang="en">Export the Filing Pack</span><span lang="ms">Eksport Filing Pack</span></h3>
+          <p><span lang="en">Download a CSV or print a clean list per relief, capped at the yearly limit, ready to copy into your return.</span><span lang="ms">Muat turun CSV atau cetak senarai kemas setiap pelepasan, dihadkan ikut had tahunan, sedia untuk salin ke borang.</span></p>
         </li>
       </ol>
+      <h3 class="tbl-title"><span lang="en">Sample of the relief map</span><span lang="ms">Contoh peta pelepasan</span></h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span lang="en">Category</span><span lang="ms">Kategori</span></th>
+              <th scope="col"><span lang="en">Relief it maps to</span><span lang="ms">Pelepasan berkaitan</span></th>
+              <th scope="col"><span lang="en">Cap (YA 2025)</span><span lang="ms">Had (YA 2025)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Beli-belah, Langganan</td><td><span lang="en">Lifestyle (gadgets, books, courses)</span><span lang="ms">Gaya hidup (gajet, buku, kursus)</span></td><td class="num">RM2,500</td></tr>
+            <tr><td>Sukan &amp; Larian</td><td><span lang="en">Lifestyle: sports</span><span lang="ms">Gaya hidup: sukan</span></td><td class="num">RM1,000</td></tr>
+            <tr><td>Kesihatan</td><td><span lang="en">Medical, dental, vaccination, health tests</span><span lang="ms">Perubatan, pergigian, vaksin, ujian kesihatan</span></td><td class="num">RM10,000</td></tr>
+            <tr><td>SSPN</td><td><span lang="en">Net deposit into SSPN</span><span lang="ms">Deposit bersih SSPN</span></td><td class="num">RM8,000</td></tr>
+            <tr><td>Zakat</td><td><span lang="en">Rebate, deducted straight from tax</span><span lang="ms">Rebat, ditolak terus dari cukai</span></td><td class="num">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note"><span lang="en">Caps are the ones in the template’s categories file and can change by year. Not tax advice: confirm with LHDN or a licensed tax agent.</span><span lang="ms">Had diambil dari fail kategori templat dan boleh berubah ikut tahun. Bukan nasihat cukai: sahkan dengan LHDN atau ejen cukai berlesen.</span></p>
     </div>
   </section>
 
   <section id="runway">
     <div class="wrap runway">
       <div class="runway-copy">
-        <h2><span lang="en">How many months can you last?</span><span lang="ms">Berapa bulan awak boleh tahan?</span></h2>
+        <h2><span lang="en">Then see how long your cash keeps you going</span><span lang="ms">Kemudian tengok berapa lama tunai anda tahan</span></h2>
         <p style="margin-top:.75rem;color:var(--text-secondary)"><span lang="en">Runway is cash you can reach, divided by what you spend each month. Handy when income stops.</span><span lang="ms">Runway ialah tunai yang boleh dicapai, dibahagi belanja bulanan. Berguna bila pendapatan terhenti.</span></p>
         <ul>
           <li><span lang="en">The real page subtracts short-term debt first, such as credit cards and SPayLater.</span><span lang="ms">Page sebenar tolak hutang jangka pendek dulu, macam kad kredit dan SPayLater.</span></li>
@@ -258,31 +286,26 @@ footer p { max-width: 38rem; font-size: var(--step--1); }
     </div>
   </section>
 
-  <section id="lhdn">
+  <section id="how">
     <div class="wrap">
       <div class="sec-head">
-        <h2><span lang="en">Categories that follow LHDN</span><span lang="ms">Kategori ikut LHDN</span></h2>
-        <p><span lang="en">Each category carries its relief tag, so tax season starts from your own records.</span><span lang="ms">Setiap kategori ada tag pelepasan, jadi musim cukai bermula dari rekod sendiri.</span></p>
+        <h2><span lang="en">How the ledger is built</span><span lang="ms">Bagaimana ledger dibina</span></h2>
+        <p><span lang="en">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP and Shopee receipts all end up in one CSV.</span><span lang="ms">Maybank, CIMB, BSN, Touch 'n Go, ASNB, KWSP dan resit Shopee masuk dalam satu CSV.</span></p>
       </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col"><span lang="en">Category</span><span lang="ms">Kategori</span></th>
-              <th scope="col"><span lang="en">Relief it maps to</span><span lang="ms">Pelepasan berkaitan</span></th>
-              <th scope="col"><span lang="en">Cap (YA 2025)</span><span lang="ms">Had (YA 2025)</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Beli-belah, Langganan</td><td><span lang="en">Lifestyle (gadgets, books, courses)</span><span lang="ms">Gaya hidup (gajet, buku, kursus)</span></td><td class="num">RM2,500</td></tr>
-            <tr><td>Sukan &amp; Larian</td><td><span lang="en">Lifestyle: sports</span><span lang="ms">Gaya hidup: sukan</span></td><td class="num">RM1,000</td></tr>
-            <tr><td>Kesihatan</td><td><span lang="en">Medical, dental, vaccination, health tests</span><span lang="ms">Perubatan, pergigian, vaksin, ujian kesihatan</span></td><td class="num">RM10,000</td></tr>
-            <tr><td>SSPN</td><td><span lang="en">Net deposit into SSPN</span><span lang="ms">Deposit bersih SSPN</span></td><td class="num">RM8,000</td></tr>
-            <tr><td>Zakat</td><td><span lang="en">Rebate, deducted straight from tax</span><span lang="ms">Rebat, ditolak terus dari cukai</span></td><td class="num">-</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="tbl-note"><span lang="en">Caps are the ones in the template’s categories file and can change by year. Not tax advice: confirm with LHDN or a licensed tax agent.</span><span lang="ms">Had diambil dari fail kategori templat dan boleh berubah ikut tahun. Bukan nasihat cukai: sahkan dengan LHDN atau ejen cukai berlesen.</span></p>
+      <ol class="steps">
+        <li>
+          <h3><span lang="en">Drop statements</span><span lang="ms">Letak penyata</span></h3>
+          <p><span lang="en">PDF, CSV or a screenshot goes into <code>statements/raw/</code>, or use the Upload page.</span><span lang="ms">PDF, CSV atau tangkapan skrin masuk <code>statements/raw/</code>, atau guna page Upload.</span></p>
+        </li>
+        <li>
+          <h3><span lang="en">Claude reads and checks</span><span lang="ms">Claude baca dan semak</span></h3>
+          <p><span lang="en">It categorises, removes duplicates across sources, and rejects any file whose balance does not tally.</span><span lang="ms">Dia kategorikan, buang duplicate merentas sumber, dan tolak fail yang bakinya tak tally.</span></p>
+        </li>
+        <li>
+          <h3><span lang="en">Open the dashboard</span><span lang="ms">Buka dashboard</span></h3>
+          <p><span lang="en">Overview, Monthly, Yearly, Net Worth, Tax and Upload pages, in English and Bahasa Melayu.</span><span lang="ms">Page Overview, Monthly, Yearly, Net Worth, Tax dan Upload, dalam BM dan Inggeris.</span></p>
+        </li>
+      </ol>
     </div>
   </section>
 
