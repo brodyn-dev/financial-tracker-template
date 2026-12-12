@@ -1,7 +1,9 @@
 """Sandaran data kewangan yg TIDAK ada dlm git (gitignored): ledger, net worth, tax history, tanda resit, payslip.
 Salin ke backups/<tarikh-masa>/, simpan 10 terbaru sahaja. Dipanggil di AWAL process_statements.main()
-(= keadaan sebelum sebarang perubahan). Boleh jalan sendiri: .venv/Scripts/python.exe scripts/backup_data.py"""
+(= keadaan sebelum sebarang perubahan). Boleh jalan sendiri: python scripts/backup_data.py"""
+import os
 import shutil
+import stat
 from datetime import datetime
 from pathlib import Path
 
@@ -26,8 +28,20 @@ def backup_data(root=ROOT):
             copied += 1
     old = sorted(p for p in (root / "backups").glob("*") if p.is_dir())
     for p in old[:-KEEP]:
-        shutil.rmtree(p, ignore_errors=True)
+        _padam(p)
     return dest, copied
+
+
+def _padam(p):
+    """Padam folder sandaran lama. Windows/OneDrive sering tolak (atribut baca-sahaja): chmod + cuba semula.
+    Jangan ignore_errors senyap (pernah 200+ sandaran terkumpul sebab gagal senyap) - lapor kalau masih gagal."""
+    def _fix(func, path, _exc):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+    try:
+        shutil.rmtree(p, onexc=_fix)
+    except Exception as e:  # noqa: BLE001
+        print(f"AMARAN sandaran lama tak dapat dipadam: {p.name} ({type(e).__name__}: {e})")
 
 
 if __name__ == "__main__":

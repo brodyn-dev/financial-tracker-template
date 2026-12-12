@@ -2,9 +2,10 @@
 
 Output: receipts/index.json  = {txn_id: [relpath, ...]}  (dibaca process_statements utk pautan dlm page Tax)
 Padanan: (1) baris ledger yg source_file = nama fail resit; (2) resit redundant -> parse tarikh+amaun, cari baris bank
-sepadan (tarikh <=4 hari, amaun <= RM0.05). (3) receipts/manual_links.json = {nama_fail: [txn_id,...]} utk resit gabungan (1 resit -> banyak baris / bil SPayLater).
+sepadan (tarikh <=4 hari, amaun <= RM0.05). (3) receipts/manual_links.json = {nama_fail: [txn_id,...]} utk resit gabungan (1 resit -> banyak baris / bil SPayLater);
+kunci "receipts/<tahun>/<fail>" = pautkan terus salinan dlm receipts/ yg fail asal parsed/-nya sudah dipadam.
 Yang tak padan disalin ke receipts/_belum-dipadan/ (bukan diteka).
-Jalan: .venv/Scripts/python.exe scripts/organize_receipts.py
+Jalan: python scripts/organize_receipts.py  (WAJIB sebelum process_statements.py)
 """
 import json
 import re
@@ -64,7 +65,7 @@ def main():
     for r in master.values():
         by_source.setdefault(r["source_file"], []).append(r)
     files = sorted(p for p in P.PARSED_DIR.iterdir()
-                   if re.search(r"receipt|invoice|invois|resit|shopee-order|shopee_\d{8}_order", p.name, re.I) and not p.name.startswith("INFO_"))
+                   if re.search(r"receipt|invoice|invois|resit|shopee-order|shopee_\d{8}_order|(^|_)(googleplay|larian)_", p.name, re.I) and not p.name.startswith("INFO_"))
     INDEX.clear()
     index, matched, unmatched, notes = INDEX, [], [], []
     mlp = OUT / "manual_links.json"
@@ -96,6 +97,15 @@ def main():
             continue
         rel = place(f, row, mrows)
         matched.append((f.name, rel, how))
+    # Bukti yg fail asalnya dlm parsed/ sudah dipadam (cth REDUNDANT_ dibuang) tapi salinannya kekal dlm receipts/:
+    # manual_links.json kunci "receipts/<tahun>/<fail>" -> pautan terus (tanpa fail dlm parsed/).
+    for k, ids in manual.items():
+        if k.startswith("receipts/") and (ROOT / k).is_file():
+            rel = Path(k).relative_to("receipts").as_posix()
+            for t in ids:
+                if t in master and rel not in index.setdefault(t, []):
+                    index[t].append(rel)
+                    matched.append((Path(k).name, rel, "pautan terus receipts/ (manual_links.json)"))
     # Baris Zakat yg dibina drpd dokumen rasmi (penyata zakat dlm statements/tax/, slip gaji) ATAU potongan zakat automatik ASNB
     # (penyata ASNB = bukti): pautkan fail sumber.
     for r in master.values():
@@ -105,6 +115,15 @@ def main():
         src = next((c for c in (ROOT / "statements" / "tax" / sf, P.PARSED_DIR / sf) if sf and c.is_file()), None)
         if src:
             matched.append((src.name, place(src, r), "dokumen sumber (zakat)"))
+    # Caruman sukarela i-Simpan KWSP (baris `Resit: KWSP (penyata)`): penyata ahli KWSP (fail INFO_) = bukti. Sama ada LHDN terima
+    # penyata KWSP sbg bukti pelepasan belum disahkan rasmi.
+    for r in master.values():
+        if r["bank_source"] != "Resit: KWSP (penyata)" or r["category"] != "Simpanan & Pelaburan" or r["txn_id"] in index:
+            continue
+        src = P.PARSED_DIR / r["source_file"].split(" (")[0]
+        if src.is_file():
+            matched.append((src.name, place(src, r), "dokumen sumber (i-Simpan KWSP)"))
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"Dipadan: {len(matched)} fail -> {len(index)} baris ledger. Tak dipadan: {len(unmatched)}.")
     for m in matched:

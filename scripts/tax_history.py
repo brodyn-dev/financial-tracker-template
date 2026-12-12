@@ -8,7 +8,7 @@ Versi *_BE-draf.pdf & salinan -2 diabaikan. Output: tax_history.json (gitignored
 Semakan integriti: jumlah pelepasan yg diekstrak MESTI sama dgn "Jumlah pelepasan" dlm borang -
 kalau tak sama, tahun tu ditandakan check_ok = false (jangan percaya baris pelepasan tahun tu).
 
-Run: .venv/Scripts/python.exe scripts/tax_history.py"""
+Run: python scripts/tax_history.py"""
 import json
 import os
 import re

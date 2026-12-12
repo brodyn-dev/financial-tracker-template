@@ -1,6 +1,6 @@
 """Parse statements in statements/raw/, categorize, append to master ledger, generate dashboard.
 
-Usage: .venv/Scripts/python.exe scripts/process_statements.py
+Usage: python scripts/process_statements.py
 """
 import csv
 import hashlib
