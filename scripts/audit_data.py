@@ -48,6 +48,18 @@ def main():
     err(f"txn_id duplikat: {n}") if n else ok("txn_id unik")
     n = ((d.amount_signed_f - (d.money_in_f - d.money_out_f)).abs() > 0.011).sum()
     err(f"amount_signed tak sepadan in-out: {n}") if n else ok("amount_signed = in - out")
+    # Ketepatan wang: lebih 2 perpuluhan hanya dijangka utk faedah sub-sen TNG GO+ (sumber sebenar 4 d.p.); selain itu = ralat parse.
+    sub = d[["money_in", "money_out"]].apply(lambda c: c.str.contains(r"[.]\d{3,}", regex=True)).any(axis=1)
+    odd = d[sub & ~d.bank_source.str.contains("TNG", na=False)]
+    warn(f"{len(odd)} baris bukan-TNG ada wang >2 perpuluhan (cth {odd.date.iloc[0]})") if len(odd) else \
+        ok(f"ketepatan wang: {int(sub.sum())} baris sub-sen semuanya TNG GO+ (selisih amount_signed {float((d.money_in_f - d.money_out_f - d.amount_signed_f)[sub].sum()):.2f} RM, diketahui)")
+    # Pendua merentas fail: baris sama (tarikh+jumlah+BAKI+akaun) datang dari >1 fail sumber (cth CSV vs PDF; txn_id ikut teks
+    # jadi tak sedar). Baki bukan-kosong = cap jari kukuh; dompet TNG dikecualikan (baki berulang sah).
+    bal = d[(d.balance != "") & ~d.bank_source.str.contains("TNG|Resit", na=False)]
+    grp = bal.groupby(["date", "money_in", "money_out", "balance", "bank_source"]).source_file.nunique()
+    n = int((grp > 1).sum())
+    warn(f"{n} kumpulan baris sama (tarikh+jumlah+baki+akaun) dari >1 fail sumber - kemungkinan pendua") if n else \
+        ok("tiada pendua merentas fail (tarikh+jumlah+baki)")
     n = pd.to_datetime(d.date, errors="coerce").isna().sum()
     err(f"tarikh tak sah: {n}") if n else ok("semua tarikh sah")
     n = ((d.money_in_f > 0) & (d.money_out_f > 0)).sum()
@@ -64,6 +76,7 @@ def main():
     unk = {k: v for k, v in Counter(d.category).items() if k not in known}
     err(f"kategori ledger tiada dlm categories.json: {unk}") if unk else ok("semua kategori ledger wujud dlm categories.json")
     vz = (ROOT / "scripts" / "viz_common.py").read_text(encoding="utf-8")
+    vz += "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "scripts" / "assets").glob("*")))   # JS/CSS dipecah ke assets/
     m = re.search(r"FT_CATEGORY_EN = \{(.*?)\}", vz, re.S)
     en = set(re.findall(r'"([^"]+)":', m.group(1))) if m else set()
     noen = sorted(k for k in set(d.category) if k not in en)
@@ -84,10 +97,14 @@ def main():
     parsed = {p.name for p in files(ROOT / "statements" / "parsed")}
     tax = {p.name for p in files(ROOT / "statements" / "tax")}
     sf = Counter(d.source_file)
-    miss = {k: v for k, v in sf.items() if k and k.split(" (")[0] not in parsed | tax}
-    warn(f"source_file tiada dlm parsed/ atau tax/: {list(miss)}") if miss else ok("semua source_file wujud")
+    def _ada(k):
+        # satu atau beberapa fail dipisah ' + ', nota selepas ' (' diabaikan; laluan receipts/ = relatif dari akar
+        return all((ROOT / n).is_file() if n.startswith("receipts/") else n in parsed | tax
+                   for n in k.split(" (")[0].split(" + "))
+    miss = {k: v for k, v in sf.items() if k and k != "demo" and not _ada(k)}   # TEMPLATE: baris demo ("demo") dikecualikan; data sebenar WAJIB rujuk fail dokumen
+    err(f"source_file tiada dlm parsed/, tax/ atau receipts/: {list(miss)}") if miss else ok("semua source_file wujud")
     es = int((d.source_file == "").sum())
-    ok(f"{es} baris tanpa source_file (anggaran/tuntutan - sah)") if es else None
+    err(f"{es} baris TANPA source_file (setiap baris mesti ada sumber rujukan dokumen)") if es else ok("setiap baris ada source_file")
 
     print("== Resit ==")
     idx = jload(ROOT / "receipts" / "index.json")

@@ -86,7 +86,7 @@ def main():
             except Exception as e:  # satu fail rosak jangan henti semua
                 rec, notes.append(f"{f.name}: gagal parse ({e})")
             if rec:
-                row = P.find_near_duplicate(master, rec["date"], rec["amount"], tol_days=4, tol_amt=0.05)
+                row = P.find_near_duplicate(master, rec["date"], rec["amount"], tol_days=4, tol_amt=0.05, desc=rec.get("description", ""), category=rec.get("category"))
                 how = f"padan tarikh+amaun ({rec['date']}, RM{rec['amount']:.2f})"
         if row is None:
             dest = OUT / "_belum-dipadan" / f.name

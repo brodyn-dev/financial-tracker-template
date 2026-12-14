@@ -1,0 +1,1041 @@
+"""Penjana dashboard HTML + net worth/runway/recurring (dipecah dari process_statements.py)."""
+import csv
+import json
+import os
+import re
+from pathlib import Path
+
+import pdfplumber
+
+from ft_core import DASHBOARD_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
+from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
+
+def _income_tax_map():
+    """{kategori pendapatan: {status, note, note_en, source}} dari categories.json.
+    Status: taxable / exempt / mixed / review. Paparan sahaja (page Tax)."""
+    _, categories = load_categories()
+    return {k: v["income_tax"] for k, v in categories.items() if isinstance(v, dict) and v.get("income_tax")}
+
+
+def _tax_relief_map():
+    """{kategori: [tag tax_relief]} dari categories.json - cuma kategori yg ada tag.
+    Metadata paparan sahaja (Yearly Expenses), tak mempengaruhi categorize()."""
+    _, categories = load_categories()
+    return {k: v["tax_relief"] for k, v in categories.items() if isinstance(v, dict) and v.get("tax_relief")}
+
+
+def _tax_rules():
+    """tax_rules.json -> peraturan pelepasan LHDN ikut YA (siling, kumpulan, tetingkap tarikh). {} kalau fail tiada."""
+    p = ROOT / "tax_rules.json"
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+
+
+def _payslip_deductions():
+    """Potongan gaji drpd payslip dlm statements/parsed/: KWSP pekerja, PERKESO pekerja,
+    zakat potongan gaji. Gaji dalam ledger ialah gaji BERSIH, jadi potongan ni TAK ada dalam
+    transaksi - tapi relevan utk pelepasan/rebat cukai. Nyahduplikasi ikut no. payslip
+    (PY-PY-xxxx; fail bonus/INFO_ boleh jadi salinan sama). Tulis payslip_deductions.csv (gitignored)
+    + return {tahun: {kwsp, perkeso, zakat, payslips}}."""
+    import glob
+    seen, rows = set(), []
+    paths = sorted(set(glob.glob(str(PARSED_DIR / "*payslip.pdf"))))
+    num = r"([\d,]+\.\d{2})"
+    for p in paths:
+        try:
+            with pdfplumber.open(p) as pdf:
+                text = pdf.pages[0].extract_text() or ""
+        except Exception as exc:  # fail rosak/berkunci tanpa password - jangan crash seluruh dashboard
+            print(f"Payslip {Path(p).name}: tak boleh dibaca utk potongan ({type(exc).__name__}) - dilangkau.")
+            continue
+        sn = re.search(r"PY-PY-\d+", text)
+        d = re.search(r"PAYMENT DATE\s*:\s*(\d{2})/(\d{2})/(\d{4})", text)
+        if not sn or not d or sn.group(0) in seen:
+            continue
+        seen.add(sn.group(0))
+        def pick(pattern):
+            m = re.search(pattern, text)
+            return float(m.group(1).replace(",", "")) if m else 0.0
+        rows.append({
+            "payslip_no": sn.group(0), "payment_date": f"{d.group(3)}-{d.group(2)}-{d.group(1)}",
+            "kwsp_employee": pick(r"KWSP PEKERJA\s+" + num),
+            "perkeso_employee": pick(r"CARUMAN PERKESO AKTA 4-PEKERJA\s+" + num),
+            "zakat_salary": pick(r"PUSAT PUNGUTAN ZAKAT\s+" + num),
+            "pcb": pick(r"CUKAI PENDAPATAN-PCB\s+" + num),
+            "source_file": Path(p).name,
+        })
+    # Payslip SCAN (imej, tiada teks) tak boleh dibaca skrip - nilai ditranskrip manual dlm
+    # payslip_deductions_manual.csv (gitignored, ruj. sama format) dan digabung di sini.
+    if PAYSLIP_MANUAL_PATH.exists():
+        with open(PAYSLIP_MANUAL_PATH, encoding="utf-8") as mf:
+            for r in csv.DictReader(mf):
+                if r["payslip_no"] in seen:
+                    continue
+                seen.add(r["payslip_no"])
+                rows.append({k: (float(v) if k in ("kwsp_employee", "perkeso_employee", "zakat_salary", "pcb") else v) for k, v in r.items()})
+    rows.sort(key=lambda r: r["payment_date"])
+    with open(PAYSLIP_DEDUCTIONS_PATH, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["payslip_no", "payment_date", "kwsp_employee", "perkeso_employee", "zakat_salary", "pcb", "source_file"])
+        w.writeheader()
+        w.writerows(rows)
+    by_year = {}
+    for r in rows:
+        y = by_year.setdefault(r["payment_date"][:4], {"kwsp": 0.0, "perkeso": 0.0, "zakat": 0.0, "pcb": 0.0, "payslips": 0})
+        y["kwsp"] += r["kwsp_employee"]; y["perkeso"] += r["perkeso_employee"]
+        y["zakat"] += r["zakat_salary"]; y["pcb"] += r["pcb"]; y["payslips"] += 1
+    return {y: {k: round(v, 2) for k, v in d.items()} for y, d in by_year.items()}
+
+
+
+
+def _receipt_links(rows):
+    """receipts/index.json (dijana scripts/organize_receipts.py) = {txn_id: [fail,...]}. Tukar ke
+    {kunci: [laluan]} - kunci SAMA dgn kunci tanda resit dlm JS: tarikh|deskripsi|amaun. Fail tiada -> {}."""
+    idx_path = ROOT / "receipts" / "index.json"
+    if not idx_path.exists():
+        return {}
+    idx = json.loads(idx_path.read_text(encoding="utf-8"))
+    out = {}
+    for r in rows:
+        files = idx.get(r["txn_id"])
+        if files:
+            key = f'{r["date"]}|{r["description_clean"]}|{float(r["money_out"]):.2f}'
+            out[key] = [f"receipts/{p}" for p in files]
+    return out
+
+
+def _tax_history_payload():
+    """Ringkasan drpd tax_history.json (dijana scripts/tax_history.py) utk paparan Yearly Expenses.
+    Cuma medan angka + nama pelepasan - TIADA IC/TIN/maklumat pasangan. Kosong kalau fail tiada."""
+    if not TAX_HISTORY_PATH.exists():
+        return {}
+    data = json.loads(TAX_HISTORY_PATH.read_text(encoding="utf-8"))
+    out = {}
+    for ta, y in data.items():
+        entry = {}
+        be = y.get("be")
+        if be:
+            entry["be"] = {
+                "income": be.get("jumlah_pendapatan"), "chargeable": be.get("pendapatan_bercukai"),
+                "tax_before": be.get("jumlah_cukai_pendapatan"), "zakat_rebate": be.get("zakat_rebat"),
+                "payable": be.get("cukai_kena_dibayar"), "reliefs_total": be.get("jumlah_pelepasan"),
+                "check_ok": be.get("check_ok"),
+                "reliefs": [{"ms": r["ms"], "en": r["en"], "claimed": r["claimed"]}
+                            for r in be.get("reliefs", {}).values() if r["claimed"]],
+            }
+        ec = y.get("ec")
+        if ec:
+            entry["ec"] = {k: ec.get(k) for k in ("pendapatan_boleh_dicukai", "kwsp_pekerja", "perkeso_pekerja", "zakat_potongan_gaji", "pcb")}
+        zk = y.get("zakat")
+        if zk:
+            entry["zakat"] = {"salary": zk.get("salary"), "other": zk.get("other"), "total": zk.get("total")}
+        if entry:
+            out[ta] = entry
+    return out
+
+
+def _txn_data_js(rows, extra=None):
+    # Positional arrays, bukan objek {key: value} - elak ulang nama field
+    # ribuan kali dalam JSON (~2000+ baris), supaya fail HTML kekal bawah had
+    # saiz pane preview (data: URL tool ni gagal muat fail besar - diuji ~500KB+).
+    # Urutan: [tarikh, kategori, masuk, keluar, deskripsi, pindahan_sendiri]
+    txn_payload = [[
+        r["date"], r["category"], round(float(r["money_in"]), 4), round(float(r["money_out"]), 4),
+        r["description_clean"], r["is_self_transfer"] in (True, "True"),
+    ] for r in rows]
+    return (
+        "window.APP_DATA = "
+        + to_json({
+            "transactions": txn_payload,
+            "incomeCategories": sorted(INCOME_CATEGORIES),
+            "receiptLinks": _receipt_links(rows),
+            **(extra or {}),
+        })
+        + ";\n"
+    )
+
+
+from viz_common import _asset  # aset HTML/CSS/JS statik di scripts/assets/
+
+
+_KPI_ROW_HTML = _asset("kpi_row.html")
+
+_TXN_TABLE_HEADER_HTML = _asset("txn_table_header.html")
+
+_LAIN_LAIN_HTML = f"""
+  <h2 id="lain-lain-heading" class="warn" style="display:none"></h2>
+  <div class="note warn" id="lain-lain-note" style="display:none" data-i18n
+       data-en="These transactions fall under 'Other' because they did not match any keyword. Review them and tell Claude the correct category so categories.json can be updated."
+       data-ms="Transaksi ni masuk 'Lain-lain' sebab tak match keyword apa-apa. Semak dan bagitau Claude kategori yang betul supaya categories.json boleh dikemaskini.">
+    These transactions fall under 'Other' because they did not match any keyword. Review them and tell Claude the correct category so categories.json can be updated.
+  </div>
+  <div class="table-wrap" id="lain-lain-wrap" style="display:none; margin-bottom:24px">
+    <table data-table="lain"><thead>{_TXN_TABLE_HEADER_HTML}</thead>
+    <tbody id="lain-lain-body"></tbody></table>
+  </div>
+"""
+
+
+def _txn_table_html(heading_en, heading_ms):
+    return f"""
+  <h2 data-i18n data-en="{esc(heading_en)}" data-ms="{esc(heading_ms)}">{esc(heading_en)}</h2>
+  <div class="search-row"><input type="text" id="f-search" data-i18n data-i18n-target="placeholder"
+    data-en="Search description…" data-ms="Cari deskripsi…" placeholder="Search description…"></div>
+  <div class="table-wrap">
+    <table data-table="all"><thead>{_TXN_TABLE_HEADER_HTML}</thead>
+    <tbody id="all-txn-body"></tbody></table>
+  </div>
+"""
+
+
+def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_title):
+    """Susun atur kongsi Overview/Yearly/Monthly: kiri = senarai kategori belanja + pendapatan (klik = tapis),
+    kanan = trend (sticky), bawah = jadual transaksi. Setiap argumen teks ialah (en, ms).
+    ids = (select, bars_wrap, chart, line_wrap, stat, svg)."""
+    sel, bars, chart, linew, stat, svg = ids
+    def t(pair):
+        return f'data-i18n data-en="{pair[0]}" data-ms="{pair[1]}"'
+    return f"""
+  <button type="button" class="lain-badge" id="lain-badge" hidden></button>
+  <div class="mo-grid">
+    <div class="mo-main">
+      <div id="cat-view">
+      <section>
+        <h2><span {t(exp_h)}>{exp_h[0]}</span><span id="cat-section-period"></span></h2>
+        <div class="note" {t(exp_note)}>{exp_note[0]}</div>
+        <div class="cat-list" id="expense-cat-list"></div>
+      </section>
+      <section style="margin-top:28px">
+        <h2><span {t(inc_h)}>{inc_h[0]}</span><span id="income-cat-section-period"></span></h2>
+        <div class="cat-list" id="income-cat-list"></div>
+      </section>
+      </div>
+      <div id="txn-slot" hidden>
+        <div class="txn-back">
+          <button type="button" class="fp-btn" id="txn-back"><span aria-hidden="true">&lsaquo;</span> <span data-i18n data-en="All categories" data-ms="Semua kategori">All categories</span></button>
+          <span class="tx-pill" id="txn-cat-pill"></span>
+        </div>
+      </div>
+    </div>
+    <div class="mo-side">
+      <h2 {t(trend_h)}>{trend_h[0]}</h2>
+      <div class="note" {t(trend_note)}>{trend_note[0]}</div>
+      <select id="{sel}" class="inline-select" style="margin-top:10px"></select>
+      <div id="{bars}" style="margin-top:12px">
+        <div class="legend">
+          <span class="key"><span class="swatch" style="background:var(--series-1)"></span><span data-i18n data-en="Income" data-ms="Masuk">Income</span></span>
+          <span class="key"><span class="swatch" style="background:var(--series-2)"></span><span data-i18n data-en="Expense" data-ms="Belanja">Expense</span></span>
+        </div>
+        <div class="month-chart" id="{chart}" style="margin-top:12px"></div>
+      </div>
+      <div id="{linew}" style="margin-top:12px; display:none">
+        <div class="note" id="{stat}"></div>
+        <div class="trend-chart-wrap"><svg id="{svg}" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="txn-home" style="margin-top:32px">
+  <div id="txn-block">
+  {_txn_table_html(txn_title[0], txn_title[1])}
+  {_LAIN_LAIN_HTML}
+  </div>
+  </div>
+"""
+
+
+_FRESH_ACCT_RE = re.compile(r"^(Maybank|CIMB|BSN|Bank Rakyat|TNG eWallet|Setel)")
+_FRESH_FILE_RE = re.compile(r"^(maybank|cimb|bsn|bankrakyat|tng|setel)_(\d{8})_")
+
+
+def _statement_freshness(rows):
+    """Tarikh penyata terakhir per akaun bulanan (dari tarikh dlm nama fail parsed/). Akaun yg penyata terakhirnya >180 hari
+    sebelum penyata terbaru dlm data dianggap dorman (cth kad ditutup) dan tak disenaraikan. Dipakai kad 'kesegaran data' di Overview."""
+    import datetime
+    last = {}
+    for r in rows:
+        src = r["bank_source"]
+        if not _FRESH_ACCT_RE.match(src):
+            continue
+        m = _FRESH_FILE_RE.match(r["source_file"])
+        if not m:
+            continue
+        d = m.group(2)
+        iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+        if iso > last.get(src, ""):
+            last[src] = iso
+    if not last:
+        return []
+    newest = max(last.values())
+    cutoff = (datetime.date.fromisoformat(newest) - datetime.timedelta(days=180)).isoformat()
+    return [{"name": mask_acct(k), "last": v} for k, v in sorted(last.items()) if v >= cutoff]
+
+
+def generate_overview(records_by_id):
+    """Data KESELURUHAN (semua tempoh, tiada filter bulan/tahun) - KPI,
+    trend sejarah penuh, kategori, corak hari, jadual penuh boleh search.
+    Drill ke satu bulan tertentu ada di page Monthly Expenses (monthly.html)."""
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    data_js_content = _txn_data_js(rows, {"freshness": _statement_freshness(rows)})
+
+    body_html = f"""
+  <div class="chip-row" id="ov-range" role="group" aria-label="Period"></div>
+  <div class="narrative" id="narrative"></div>
+  {_KPI_ROW_HTML}
+  <details class="fresh" id="freshness" hidden>
+    <summary id="fresh-sum"></summary>
+    <div class="fresh-list" id="fresh-list"></div>
+    <a class="fresh-up" href="upload.html" data-i18n data-en="Upload a statement" data-ms="Muat naik penyata">Upload a statement</a>
+  </details>
+
+  {_split_layout_html(
+      ("Expenses by category", "Duit keluar ikut kategori"),
+      ("For the selected period, ranked by amount. Click a row to see its transactions beside the trend.",
+       "Untuk tempoh dipilih, disusun ikut amaun. Klik baris untuk tengok transaksinya di sebelah trend."),
+      ("Income by category", "Duit masuk ikut kategori"),
+      ("Monthly Trend", "Trend Bulanan"),
+      ("All Categories: full history, income vs expenses by month. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: sejarah penuh, masuk vs belanja tiap bulan. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select", "trend-bars-wrap", "month-chart", "trend-line-wrap", "cat-trend-stat", "cat-trend-chart"),
+      ("All Transactions", "Semua Transaksi"))}
+
+  <script>
+  {data_js_content}
+  {DASHBOARD_JS}
+  </script>
+"""
+    html_out = app_shell(
+        "overview", ("Overview", "Ringkasan"),
+        (
+            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            "Self-transfers are not counted as expenses.",
+            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            "Pindahan akaun sendiri tak dikira dalam belanja.",
+        ),
+        body_html,
+    )
+    DASHBOARD_PATH.parent.mkdir(exist_ok=True)
+    with open(DASHBOARD_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+def generate_yearly(records_by_id):
+    """Perbelanjaan ikut SATU tahun je (default tahun terkini dalam data) -
+    tiada mod "semua tempoh" (tu kat Overview), tiada mod "satu bulan" (tu
+    kat Monthly Expenses). Design/struktur sama dgn Monthly Expenses (kad
+    atas, graf tengah, senarai bawah - rujuk PROGRESS.md Round 20) - cuma
+    filter-bar cuma f-year (tiada f-month), dan "trend" dia ikut BULAN
+    dalam tahun tu (bukan hari dalam bulan)."""
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload()})
+
+    body_html = f"""
+  <div class="chip-row" id="quick-filters"></div>
+  <div class="filter-bar">
+    <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Previous year" data-ms="Tahun sebelum" aria-label="Previous year">&lsaquo;</button>
+    <select id="f-year"></select>
+    <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Next year" data-ms="Tahun selepas" aria-label="Next year">&rsaquo;</button>
+    <span class="filter-note" id="f-note"></span>
+  </div>
+
+  <div class="narrative" id="narrative"></div>
+  {_KPI_ROW_HTML}
+
+  {_split_layout_html(
+      ("Expenses by category", "Duit keluar ikut kategori"),
+      ("This year, ranked by amount. Click a row to see its transactions beside the trend.",
+       "Tahun ni, disusun ikut amaun. Klik baris untuk tengok transaksinya di sebelah trend."),
+      ("Income by category", "Duit masuk ikut kategori"),
+      ("Monthly Trend", "Trend Bulanan"),
+      ("All Categories: income vs expenses by month, this year. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: masuk vs belanja tiap bulan, tahun ni. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select-yearly", "trend-bars-wrap-yearly", "year-month-chart", "trend-line-wrap-yearly", "cat-trend-stat-yearly", "cat-trend-chart-yearly"),
+      ("This Year's Transactions", "Transaksi Tahun Ni"))}
+
+  <script>
+  {data_js_content}
+  {DASHBOARD_JS}
+  </script>
+"""
+    html_out = app_shell(
+        "yearly", ("Yearly Expenses", "Perbelanjaan Tahunan"),
+        (
+            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            "Defaults to the latest year in the data - navigate with the dropdown or ‹/›.",
+            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            "Default tahun terkini dalam data - navigasi guna dropdown atau ‹/›.",
+        ),
+        body_html,
+    )
+    YEARLY_PATH.parent.mkdir(exist_ok=True)
+    with open(YEARLY_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+def generate_tax(records_by_id):
+    """Page Cukai (LHDN): apa yg dah di-file (BE/EC), meter claim RM6,000, dan
+    petunjuk pelepasan ikut belanja. Satu tahun terpilih (default terkini).
+    Semua render logic dlm DASHBOARD_JS (renderTaxFiled/renderClaimCap/
+    renderTaxRelief) - page ni cuma sediakan elemen + filter tahun."""
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "receiptLinks": _receipt_links(rows), "incomeTax": _income_tax_map()})
+
+    body_html = f"""
+  <div id="tax-page-marker" hidden></div>
+  <div class="tax-page">
+  <details class="tax-disc">
+    <summary data-i18n data-en="Not tax advice. Guide built from your own documents. Sources and limits" data-ms="Bukan nasihat cukai. Panduan daripada dokumen kau sendiri. Sumber dan had">Not tax advice. Guide built from your own documents. Sources and limits</summary>
+    <div class="tax-disc-body">
+    <p style="margin:0 0 8px;font-size:13px" data-i18n
+       data-en="This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps and relief groups follow LHDN's table for each year of assessment (YA 2019 to 2025 checked on hasil.gov.my on 4 Dec 2026 and kept in tax_rules.json); a year not recorded yet, such as YA 2026, uses the latest recorded year. Some YA rules, such as the extra RM2,500 for a PC, smartphone or tablet in YA 2021, should be confirmed in that year's Form BE notes. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing)."
+       data-ms="Page ni panduan rekod peribadi yang dijana auto daripada dokumen kau sendiri. Ia BUKAN nasihat cukai dan BUKAN pengiraan rasmi LHDN. Had dan kumpulan pelepasan ikut jadual LHDN bagi setiap tahun taksiran (YA 2019 hingga 2025 disemak di hasil.gov.my pada 4 Dis 2026 dan disimpan dalam tax_rules.json); tahun yang belum direkod, seperti YA 2026, guna tahun terkini yang direkod. Sesetengah peraturan YA, seperti tambahan RM2,500 untuk PC, telefon pintar atau tablet YA 2021, patut disahkan dalam nota Borang BE tahun itu. Item baru YA 2026 (fi masuk pelancongan, CCTV / mesin rincih sisa makanan, pusat jagaan harian dan transit, vaksin NPRA) ikut Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026); perubahan YA 2026 lain belum disahkan. Padanan kategori kepada pelepasan hanya cadangan: bukan semua item layak dan resit rasmi diperlukan. Angka rasmi kau ialah Borang EC (majikan) dan penilaian LHDN. Sahkan dengan LHDN atau ejen cukai berlesen sebelum failkan di MyTax (e-Filing).">This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps and relief groups follow LHDN's table for each year of assessment (YA 2019 to 2025 checked on hasil.gov.my on 4 Dec 2026 and kept in tax_rules.json); a year not recorded yet, such as YA 2026, uses the latest recorded year. Some YA rules, such as the extra RM2,500 for a PC, smartphone or tablet in YA 2021, should be confirmed in that year's Form BE notes. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing).</p>
+
+    <div style="font-size:13px;font-weight:600;margin:8px 0 4px" data-i18n data-en="Sources (Lembaga Hasil Dalam Negeri Malaysia)" data-ms="Sumber (Lembaga Hasil Dalam Negeri Malaysia)">Sources (Lembaga Hasil Dalam Negeri Malaysia)</div>
+    <ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.6">
+      <li><a href="https://www.hasil.gov.my/en/individu/pelepasan-cukai/" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN: Individual tax reliefs (tables by year of assessment, rebates, zakat and donations)" data-ms="LHDN: Pelepasan cukai individu (jadual ikut tahun taksiran, rebat, zakat dan derma)">LHDN: Individual tax reliefs (tables by year of assessment, rebates, zakat and donations)</a></li>
+      <li><a href="https://www.hasil.gov.my/wp-content/uploads/20261104-PR-5_Taxation-Of-A-Resident-Individualpart-I-Gifts-Or-Contributions-And-Allowable-Deductions.pdf" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes" data-ms="Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026): pelepasan individu pemastautin, perubahan YA 2026">LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes</a></li>
+      <li><a href="https://www.hasil.gov.my/en/individu/" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN: Individual portal (exempt income, filing guides)" data-ms="LHDN: Portal individu (pendapatan dikecualikan, panduan pemfailan)">LHDN: Individual portal (exempt income, filing guides)</a></li>
+      <li data-i18n data-en="LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my" data-ms="Ketetapan Umum LHDN No. 5/2019 (pendapatan pekerjaan: perjalanan/petrol/tol, parkir dan elaun makan) - cari 'Public Ruling 5/2019' di hasil.gov.my">LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my</li>
+      <li data-i18n data-en="Your own documents: Form EC (employer), Form BE and official zakat statements" data-ms="Dokumen kau sendiri: Borang EC (majikan), Borang BE dan penyata zakat rasmi">Your own documents: Form EC (employer), Form BE and official zakat statements</li>
+    </ul>
+    <div class="note" data-i18n data-en="Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my." data-ms="Pautan disemak 3 Dis 2026. LHDN mungkin ubah susunan laman web; kalau pautan berubah, cari tajuk di hasil.gov.my.">Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my.</div>
+    </div>
+  </details>
+  <div class="chip-row" id="quick-filters"></div>
+  <div class="filter-bar">
+    <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Previous year" data-ms="Tahun sebelum" aria-label="Previous year">&lsaquo;</button>
+    <select id="f-year" aria-label="Year"></select>
+    <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Next year" data-ms="Tahun selepas" aria-label="Next year">&rsaquo;</button>
+    <span class="filter-note" id="f-note"></span>
+  </div>
+
+  <div class="kpi-row tax-sum" id="tax-sum">
+    <div class="kpi"><div class="label" data-i18n data-en="Reliefs claimed in Form BE" data-ms="Pelepasan dituntut dalam Borang BE">Reliefs claimed in Form BE</div><div class="value" id="ts-filed">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Travel claim cap used" data-ms="Had claim perjalanan digunakan">Travel claim cap used</div><div class="value" id="ts-cap">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Receipts kept" data-ms="Resit disimpan">Receipts kept</div><div class="value" id="ts-rc">-</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Receipts still missing" data-ms="Resit belum ada">Receipts still missing</div><div class="value" id="ts-miss">-</div></div>
+  </div>
+  <section class="tx-card fp-card" id="filing-pack">
+    <h2 data-i18n data-en="Filing pack" data-ms="Filing pack">Filing pack</h2>
+    <div class="note" data-i18n
+         data-en="Your reliefs grouped the way LHDN caps them. The bar is what you can claim with receipts today; the tick is the potential if you find the missing ones. Spend is an upper limit: tick Qualifies only for items that meet LHDN rules. Guide only, not tax advice."
+         data-ms="Pelepasan awak dikumpul ikut had LHDN. Bar = yang boleh dituntut dgn resit hari ni; garis tanda = potensi kalau resit yang belum ada dijumpai. Belanja ialah siling: tanda Layak hanya untuk item yang menepati syarat LHDN. Panduan sahaja, bukan nasihat cukai.">Your reliefs grouped the way LHDN caps them. The bar is what you can claim with receipts today; the tick is the potential if you find the missing ones. Spend is an upper limit: tick Qualifies only for items that meet LHDN rules. Guide only, not tax advice.</div>
+    <div class="kpi-row" id="fp-kpis" style="margin-top:12px"></div>
+    <div class="fp-actions" id="fp-actions">
+      <button type="button" class="fp-btn" id="fp-csv" data-i18n data-en="Download CSV" data-ms="Muat turun CSV">Download CSV</button>
+      <button type="button" class="fp-btn" id="fp-print" data-i18n data-en="Print or save as PDF" data-ms="Cetak atau simpan PDF">Print or save as PDF</button>
+    </div>
+    <div id="fp-body"></div>
+  </section>
+  <div class="tx-grid">
+    <section class="tx-card" id="relief-card">
+      <h2 data-i18n data-en="Relief room" data-ms="Ruang pelepasan">Relief room</h2>
+      <div class="note" data-i18n
+           data-en="Spent in the whole category vs the yearly cap (tick). An upper limit only: not every item qualifies and receipts are needed. Tap a row for details."
+           data-ms="Belanja seluruh kategori vs had tahunan (garis tanda). Siling sahaja: bukan semua item layak dan resit diperlukan. Tekan baris untuk butiran.">
+        Spent in the whole category vs the yearly cap (tick). An upper limit only: not every item qualifies and receipts are needed. Tap a row for details.
+      </div>
+      <div class="tx-list" id="relief-room"></div>
+    </section>
+    <div class="tx-col">
+      <section class="tx-card">
+        <h2 id="claim-cap-title" data-i18n data-en="Travel claim cap" data-ms="Had claim perjalanan">Travel claim cap</h2>
+        <div class="note" id="claim-cap-note"></div>
+        <div id="claim-cap-bar" class="tx-track tx-track-lg" role="img" aria-label="Claim vs RM6,000 cap"><div id="claim-cap-fill" class="tx-fill"></div></div>
+        <div class="note" id="claim-cap-warn" style="margin-top:8px; font-weight:600"></div>
+        <details class="tx-more"><summary data-i18n data-en="How it is counted" data-ms="Cara dikira">How it is counted</summary>
+          <div class="note" data-i18n data-en="LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only."
+               data-ms="LHDN PR 5/2019. Kira mileage, petrol dan tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja.">LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only.</div>
+        </details>
+      </section>
+      <section class="tx-card">
+        <h2 id="zakat-title" data-i18n data-en="Zakat: paid vs claimed" data-ms="Zakat: dibayar vs dituntut">Zakat: paid vs claimed</h2>
+        <div class="note" data-i18n
+             data-en="Paid = official zakat statements. Claimed = Form BE. A difference only changes tax if tax is still payable after other rebates."
+             data-ms="Dibayar = penyata zakat rasmi. Dituntut = Borang BE. Beza hanya ubah cukai kalau masih ada cukai kena dibayar selepas rebat lain.">
+          Paid = official zakat statements. Claimed = Form BE. A difference only changes tax if tax is still payable after other rebates.
+        </div>
+        <div class="tx-list" id="zakat-bars"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="tx-card">
+    <h2 id="income-tax-title" data-i18n data-en="Income: taxable or exempt?" data-ms="Pendapatan: kena cukai atau dikecualikan?">Income: taxable or exempt?</h2>
+    <div class="note" data-i18n
+         data-en="Guide only (LHDN rulings, checked 3 Dec 2026). Amounts are what hit your bank this year; salary is NET. Refunds and your own money are excluded. Tap a row for the reason."
+         data-ms="Panduan sahaja (ketetapan LHDN, disemak 3 Dis 2026). Amaun ialah yang masuk bank tahun ni; gaji BERSIH. Refund dan duit sendiri dikecualikan. Tekan baris untuk sebab.">
+      Guide only (LHDN rulings, checked 3 Dec 2026). Amounts are what hit your bank this year; salary is NET. Refunds and your own money are excluded. Tap a row for the reason.
+    </div>
+    <div id="income-tax-viz"></div>
+  </section>
+
+  <details class="tx-card tx-filed">
+    <summary><h2 id="tax-filed-title" style="display:inline;margin:0" data-i18n data-en="What you filed with LHDN (Form BE / EC)" data-ms="Apa yang awak file dengan LHDN (Borang BE / EC)">What you filed with LHDN (Form BE / EC)</h2></summary>
+    <div class="note" id="tax-filed-note" style="margin-top:8px"></div>
+    <div class="kpi-row" id="tax-filed-kpis" style="margin-top:12px"></div>
+    <div class="table-wrap" id="tax-filed-wrap" style="margin-top:12px; display:none">
+      <table><thead><tr>
+        <th data-i18n data-en="Relief claimed" data-ms="Pelepasan dituntut">Relief claimed</th>
+        <th data-i18n data-en="Claimed" data-ms="Dituntut">Claimed</th>
+      </tr></thead>
+      <tbody id="tax-filed-body"></tbody></table>
+    </div>
+  </details>
+
+  <section class="tx-card" id="receipt-section">
+    <h2 data-i18n data-en="Receipts to find" data-ms="Resit untuk dicari">Receipts to find</h2>
+    <div class="note" data-i18n
+         data-en="Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay."
+         data-ms="Calon sahaja: belanja dalam kategori yang mungkin layak pelepasan LHDN. Tandakan yang awak simpan resit (disimpan di komputer awak sendiri, tiada dihantar kepada pihak ketiga). Baris dari resit ditanda auto. Sewa disembunyikan; zakat dan derma kekal.">
+      Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay.
+    </div>
+    <div class="chip-row" style="margin-top:12px">
+      <button type="button" class="chip active" id="rc-missing">-</button>
+      <button type="button" class="chip" id="rc-all">-</button>
+      <select id="rc-relief" class="inline-select" aria-label="Relief type" data-i18n data-i18n-target="ariaLabel" data-en="Relief type" data-ms="Jenis pelepasan"></select>
+    </div>
+    <div class="note" id="rc-sync" role="status"></div>
+    <div class="note" id="rc-summary"></div>
+    <div id="rc-groups" style="margin-top:8px"></div>
+  </section>
+  </div>
+
+  <script>
+  {data_js_content}
+  {DASHBOARD_JS}
+  </script>
+"""
+    html_out = app_shell(
+        "tax", ("Tax", "Cukai"),
+        (
+            "LHDN tax view for one year: filed figures, claim cap meter and relief hints.",
+            "Paparan cukai LHDN untuk satu tahun: angka yang di-file, meter had claim dan petunjuk pelepasan.",
+        ),
+        body_html,
+    )
+    TAX_PATH.parent.mkdir(exist_ok=True)
+    with open(TAX_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+
+def generate_monthly(records_by_id):
+    """Perbelanjaan ikut SATU bulan je (default bulan terkini dalam data) -
+    tiada mod "semua tempoh" (tu kat Overview). Navigasi guna dropdown atau
+    </>/< ke bulan lain."""
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    data_js_content = _txn_data_js(rows)
+
+    body_html = f"""
+  <div class="chip-row" id="quick-filters"></div>
+  <div class="filter-bar">
+    <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Previous month" data-ms="Bulan sebelum" aria-label="Previous month">&lsaquo;</button>
+    <select id="f-year"></select>
+    <select id="f-month"></select>
+    <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
+      data-en="Next month" data-ms="Bulan selepas" aria-label="Next month">&rsaquo;</button>
+    <span class="filter-note" id="f-note"></span>
+  </div>
+
+  <div class="narrative" id="narrative"></div>
+  {_KPI_ROW_HTML}
+  <details class="fresh" id="budget" open>
+    <summary id="bg-sum"></summary>
+    <div class="bg-body">
+      <div class="bg-form">
+        <select id="bg-cat" class="inline-select" aria-label="Category"></select>
+        <input type="number" id="bg-amt" min="1" step="1" inputmode="numeric" data-i18n data-i18n-target="placeholder" data-en="Monthly limit (RM)" data-ms="Had bulanan (RM)" placeholder="Monthly limit (RM)" aria-label="Limit">
+        <button type="button" class="fp-btn" id="bg-set" data-i18n data-en="Set budget" data-ms="Tetapkan bajet">Set budget</button>
+      </div>
+      <div id="bg-list"></div>
+      <div class="note" data-i18n data-en="Limits are set by you and saved only in this browser. They are not part of the ledger." data-ms="Had ditetapkan oleh awak dan disimpan dalam pelayar ni sahaja. Bukan sebahagian ledger.">Limits are set by you and saved only in this browser. They are not part of the ledger.</div>
+    </div>
+  </details>
+
+  {_split_layout_html(
+      ("Where the money went", "Ke mana duit pergi"),
+      ("Ranked by amount, with the change from last month. Click a row to see its transactions beside the trend.",
+       "Disusun ikut amaun, dengan naik/turun drpd bulan lepas. Klik baris untuk tengok transaksinya di sebelah trend."),
+      ("Where it came from", "Dari mana datang"),
+      ("Daily Trend", "Trend Harian"),
+      ("All Categories: income vs expenses by day. Pick a category (or click a row) to see its own trend.",
+       "Semua Kategori: masuk vs belanja tiap hari. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri."),
+      ("trend-select-daily", "trend-bars-wrap-daily", "day-chart", "trend-line-wrap-daily", "cat-trend-stat-daily", "cat-trend-chart-daily"),
+      ("This Month's Transactions", "Transaksi Bulan Ni"))}
+
+  <script>
+  {data_js_content}
+  {DASHBOARD_JS}
+  </script>
+"""
+    html_out = app_shell(
+        "monthly", ("Monthly Expenses", "Perbelanjaan Bulanan"),
+        (
+            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            "Defaults to the latest month in the data - navigate with the dropdowns or ‹/›.",
+            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            "Default bulan terkini dalam data - navigasi guna dropdown atau ‹/›.",
+        ),
+        body_html,
+    )
+    MONTHLY_PATH.parent.mkdir(exist_ok=True)
+    with open(MONTHLY_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+def _label_pair(name):
+    """(en, ms) display label for an asset/liability name. Raw bank/account
+    source names (e.g. "CIMB Clicks (...1234)") are already language-neutral
+    proper nouns - identical in both. Only the handful of app-assigned
+    snapshot names (built here in Python, not raw statement text) carry a
+    Malay word that needs an English counterpart."""
+    if name.startswith("ASNB Pelaburan ("):
+        n_dana = name[len("ASNB Pelaburan ("):-len(" dana)")]
+        return f"ASNB Investment ({n_dana} funds)", name
+    return name, name
+
+
+# ---- Runway (berapa lama simpanan tahan bila tiada gaji) ----
+# Unit ASB yang dicagar untuk ASBF (Maybank). Pembiayaan RM10,240 ~ 10,000 unit (PROGRESS 2 Dis 2026).
+# BELUM disahkan dgn Maybank/ASNB - tukar nilai ni kalau berbeza.
+ASBF_PLEDGED_UNITS_RM = 0.0   # anggaran unit ASB yg dicagar utk pembiayaan ASBF (set ikut keadaan sendiri)
+RUNWAY_ESSENTIAL_CATS = {
+    "Sewa/Perumahan", "Pinjaman & Ansuran", "PTPTN", "Kos Faedah/Profit Pinjaman", "Insurans Motor", "Insurans Lain",
+    "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain",
+    "Barangan Runcit", "Makanan & Minuman", "Minyak/Petrol", "Tol", "Pengangkutan Lain", "Servis Kereta", "Kesihatan",
+}
+
+
+def _runway_html(rows, assets, liabilities, net_worth_data):
+    """Seksyen Runway untuk page Profile. Semua angka dikira auto drpd ledger + snapshot.
+    Belanja = purata 2 bulan penuh terakhir (sebelum bulan baris terkini) + ansuran ASBF (pindahan
+    akaun sendiri dlm ledger, tapi duit sebenar keluar). Panduan sahaja, bukan nasihat kewangan."""
+    if not rows:
+        return ""
+    latest_date = max(r["date"] for r in rows)
+    ly, lm = int(latest_date[:4]), int(latest_date[5:7])
+    months = []
+    for k in (1, 2):
+        m = lm - k; y = ly
+        while m <= 0:
+            m += 12; y -= 1
+        months.append(f"{y:04d}-{m:02d}")
+    ess = act = 0.0
+    for r in rows:
+        if r["date"][:7] not in months or r.get("is_self_transfer") in (True, "True"):
+            continue
+        if r["category"] in INCOME_CATEGORIES:
+            continue
+        # Bayaran bil SPayLater = hutang terhad (ansuran 3 bulan) - ditolak dari duit tersedia sbg liabiliti, bukan run-rate bulanan (elak kira dua kali).
+        if "spaylater" in (r.get("description_clean") or "").lower():
+            continue
+        net = float(r["money_out"] or 0) - float(r["money_in"] or 0)
+        act += net
+        if r["category"] in RUNWAY_ESSENTIAL_CATS:
+            ess += net
+    ess /= len(months); act /= len(months)
+    # ansuran ASBF: baris kredit terkini dlm akaun pembiayaan (bukan faedah)
+    asbf_rows = [r for r in rows if "ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0]
+    asbf_inst = float(max(asbf_rows, key=lambda r: r["date"])["money_in"]) if asbf_rows else 0.0
+    ess += asbf_inst; act += asbf_inst
+
+    cash_assets = [a for a in assets if "detail" not in a and "ASNB" not in a["name"]
+                   and not any(w in a["name"] for w in ("SSPN", "Kereta", "ASNB Ria"))]
+    cash = sum(a["value"] for a in cash_assets)
+    card = sum(l["value"] for l in liabilities if "credit card" in l["name"].lower())
+    spl = sum(l["value"] for l in liabilities if "spaylater" in l["name"].lower())
+    asbf_bal = sum(l["value"] for l in liabilities if "ASBF" in l["name"])
+    asnb_total = next((a["value"] for a in assets if a["name"].startswith("ASNB Pelaburan")), 0.0)
+    kwsp3 = 0.0
+    for a in assets:
+        if a["name"] == "KWSP":
+            kwsp3 = sum(f["value_rm"] for f in a.get("detail", []) if "Akaun 3" in f["fund"])
+    asnb_free = max(asnb_total - ASBF_PLEDGED_UNITS_RM, 0.0)
+    net_cash = cash - card - spl
+    stale = [a["name"] for a in cash_assets if (latest_date[:7] > a["as_at"][:7])]
+
+    def mo(pool, spend):
+        return f"{pool / spend:,.1f}" if spend > 0 else "-"
+    scen = [
+        ("Cash only (after credit card & SPayLater)", "Tunai sahaja (selepas kad kredit & SPayLater)", net_cash, 0.0),
+        ("+ free ASNB + EPF Account 3", "+ ASNB bebas + KWSP Akaun 3", net_cash + asnb_free + kwsp3, 0.0),
+        ("Settle ASBF, redeem all ASNB, + EPF Account 3", "Selesai ASBF, tebus semua ASNB, + KWSP Akaun 3",
+         net_cash + max(asnb_total - asbf_bal, 0.0) + kwsp3, asbf_inst),
+    ]
+    trs = ""
+    for en, ms, pool, drop in scen:
+        trs += (f"<tr><td><span data-i18n data-en=\"{esc(en)}\" data-ms=\"{esc(ms)}\">{esc(en)}</span></td>"
+                f"<td class='amt'>RM&nbsp;{pool:,.0f}</td>"
+                f"<td class='amt'>{mo(pool, ess - drop)}</td><td class='amt'>{mo(pool, act - drop)}</td></tr>")
+    stale_en = ("Stale balances (older than the latest month): " + ", ".join(mask_acct(s) for s in stale) + ".") if stale else ""
+    stale_ms = ("Baki lapuk (lebih lama drpd bulan terkini): " + ", ".join(mask_acct(s) for s in stale) + ".") if stale else ""
+    note_en = (f"Spending = average of {', '.join(months)} (excl. own-account transfers) plus the ASBF instalment "
+               f"(RM{asbf_inst:,.0f}); Shopee SPayLater repayments are excluded from the monthly run-rate because the unpaid balance (RM{spl:,.0f}) is deducted from money available instead. 'Essentials' = loans, insurance, bills, groceries, food, fuel, toll, transport, health. "
+               f"ASB units pledged for ASBF are assumed RM{ASBF_PLEDGED_UNITS_RM:,.0f} - confirm with Maybank/ASNB; they usually cannot be redeemed until the financing is settled. "
+               f"ASBF balance used: RM{asbf_bal:,.0f} (last statement). {stale_en} Guide only, not financial advice.")
+    note_ms = (f"Belanja = purata {', '.join(months)} (tolak pindahan akaun sendiri) tambah ansuran ASBF "
+               f"(RM{asbf_inst:,.0f}); bayaran Shopee SPayLater dikecualikan drpd purata bulanan kerana baki belum bayar (RM{spl:,.0f}) ditolak dari duit tersedia. 'Asas' = pinjaman, insurans, bil, runcit, makan, minyak, tol, pengangkutan, kesihatan. "
+               f"Unit ASB dicagar untuk ASBF dianggap RM{ASBF_PLEDGED_UNITS_RM:,.0f} - sahkan dgn Maybank/ASNB; biasanya tak boleh ditebus selagi pembiayaan belum selesai. "
+               f"Baki ASBF digunakan: RM{asbf_bal:,.0f} (statement terakhir). {stale_ms} Panduan sahaja, bukan nasihat kewangan.")
+    return f"""
+  <h2 data-i18n data-en="Runway (months without income)" data-ms="Runway (bulan tanpa pendapatan)">Runway (months without income)</h2>
+  <div class="kpi-row">
+    <div class="kpi"><div class="label" data-i18n data-en="Essential spending / month" data-ms="Belanja asas / bulan">Essential spending / month</div><div class="value">RM&nbsp;{ess:,.0f}</div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Actual spending / month" data-ms="Belanja sebenar / bulan">Actual spending / month</div><div class="value">RM&nbsp;{act:,.0f}</div></div>
+  </div>
+  <div class="table-wrap" style="margin-top:12px">
+    <table><thead><tr>
+      <th data-i18n data-en="Scenario" data-ms="Senario">Scenario</th>
+      <th data-i18n data-en="Money available" data-ms="Duit tersedia">Money available</th>
+      <th data-i18n data-en="Months (essentials)" data-ms="Bulan (asas)">Months (essentials)</th>
+      <th data-i18n data-en="Months (actual)" data-ms="Bulan (sebenar)">Months (actual)</th>
+    </tr></thead><tbody>{trs}</tbody></table>
+  </div>
+  <div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>
+"""
+
+
+def _record_net_worth_history(assets, liabilities):
+    """Rekod satu titik net worth per hari (hari yg sama ditimpa), supaya trend boleh dilukis. Tiada sejarah dicipta
+    semula: snapshot lama tak diketahui, jadi graf bermula dari hari pertama rekod. Tulis selamat (.tmp + os.replace)."""
+    import datetime
+    hist = []
+    if NET_WORTH_HISTORY_PATH.exists():
+        with open(NET_WORTH_HISTORY_PATH, encoding="utf-8") as f:
+            hist = json.load(f)
+    ta = round(sum(a["value"] for a in assets), 2)
+    tl = round(sum(l["value"] for l in liabilities), 2)
+    point = {"date": datetime.date.today().isoformat(), "assets": ta, "liabilities": tl, "net_worth": round(ta - tl, 2)}
+    hist = [h for h in hist if h["date"] != point["date"]] + [point]
+    hist.sort(key=lambda h: h["date"])
+    payload = json.dumps(hist, indent=2, ensure_ascii=False).encode("utf-8")
+    tmp = NET_WORTH_HISTORY_PATH.with_suffix(".tmp")
+    tmp.write_bytes(payload)
+    os.replace(tmp, NET_WORTH_HISTORY_PATH)
+    return hist
+
+
+def _net_worth_trend_html(hist):
+    """Graf garis net worth (SVG statik, warna ikut token tema). <2 titik = nota sahaja, bukan graf kosong."""
+    head = ('<h2 data-i18n data-en="Net worth trend" data-ms="Trend net worth">Net worth trend</h2>')
+    if len(hist) < 2:
+        return head + (
+            '<div class="note" data-i18n data-en="The trend starts building from today: each time the dashboard is regenerated on a new day, one point is saved. '
+            'The chart appears once there are two dates."'
+            ' data-ms="Trend mula direkod dari hari ni: setiap kali dashboard dijana pada hari baru, satu titik disimpan. Graf muncul bila ada dua tarikh.">'
+            'The trend starts building from today: each time the dashboard is regenerated on a new day, one point is saved. The chart appears once there are two dates.</div>')
+    W, H, padB, padT = 1000, 200, 22, 10
+    vals = [h["net_worth"] for h in hist]
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1.0
+    plot = H - padB - padT
+    n = len(hist)
+    xs = [(i / (n - 1)) * W for i in range(n)]
+    ys = [padT + plot - ((v - lo) / span) * plot for v in vals]
+    pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+    area = f"0,{H - padB} " + pts + f" {W},{H - padB}"
+    dots = "".join(
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" style="fill:var(--series-1)" data-tooltip="{esc(h["date"])}: RM {h["net_worth"]:,.2f}"></circle>'
+        for x, y, h in zip(xs, ys, hist))
+    first, last = hist[0], hist[-1]
+    labels = (f'<text x="0" y="{H - 6}" text-anchor="start" class="trend-month-label">{esc(first["date"])}</text>'
+              f'<text x="{W}" y="{H - 6}" text-anchor="end" class="trend-month-label">{esc(last["date"])}</text>')
+    delta = last["net_worth"] - first["net_worth"]
+    sign = "+" if delta >= 0 else "-"
+    stat_en = f"Change since {first['date']}: {sign}RM {abs(delta):,.2f}"
+    stat_ms = f"Perubahan sejak {first['date']}: {sign}RM {abs(delta):,.2f}"
+    return (head +
+        f'<div class="trend-chart-wrap"><div class="note" data-i18n data-en="{esc(stat_en)}" data-ms="{esc(stat_ms)}">{esc(stat_en)}</div>'
+        f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Net worth trend">'
+        f'<polygon points="{area}" style="fill:var(--series-1);opacity:0.12"></polygon>'
+        f'<polyline points="{pts}" class="trend-line" style="stroke:var(--series-1)"></polyline>{dots}{labels}</svg></div>')
+
+
+_RECUR_VARIABLE_CATS = {"Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "U Mobile", "Unifi", "Langganan & Perisian"}
+# Komitmen = KEWAJIPAN tetap (ansuran, insurans, bil, langganan, simpanan berjadual, nafkah). BUKAN belanja pilihan yg kebetulan kerap
+# (petrol, makan, runcit, beli-belah...) - user tegur 14 Dis 2026: petrol bayar tiap bulan tapi bukan komitmen.
+# Bil satu penyedia per kategori: bayaran sama muncul dgn deskripsi berbeza ikut sumber (FPX Maybank, kad BSN, resit) -> kumpul ikut KATEGORI
+# (bukan deskripsi) supaya Unifi / Bil Air dikesan; amaun = purata 3 bayaran terkini (bil lama/yuran awal tak menyimpang).
+# Langganan baru (cth Claude Pro mula Okt 2026) cukup 2 bulan berturut untuk dikira komitmen; kategori lain 3 bulan.
+_RECUR_MIN_MONTHS = {"Perniagaan": 2, "Langganan & Perisian": 2}
+_RECUR_BY_CAT = {"Unifi", "Bil Air", "Bil Elektrik", "U Mobile"}
+_RECUR_COMMIT_CATS = {"Pinjaman & Ansuran", "PTPTN", "Kos Faedah/Profit Pinjaman", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful",
+                      "Insurans Perubatan/Pendidikan", "SSPN", "Simpanan & Pelaburan", "Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Unifi",
+                      "U Mobile", "Bil & Utiliti Lain", "Langganan & Perisian", "Perniagaan", "Nafkah Isteri", "Yuran Perniagaan/Kerajaan"}
+
+
+def _detect_recurring(rows):
+    """Komitmen berulang dari ledger (belanja sahaja, pindahan sendiri dibuang). Satu 'bil' = penerima yg sama (deskripsi dinormalkan)
+    muncul >=3 bulan dlm 12 bulan akhir, ~1 transaksi/bulan, aktif (bulan terakhir <=2 bulan dari data terbaru), amaun purata >= RM5.
+    Amaun mesti stabil (<=15% beza) kecuali kategori bil/telco (purata). Hanya kategori kewajipan tetap (_RECUR_COMMIT_CATS), bukan belanja pilihan spt petrol. Heuristik: panduan, bukan jadual rasmi."""
+    import datetime
+    import statistics
+    live = [r for r in rows if r["is_self_transfer"] not in (True, "True") and float(r["money_out"] or 0) > 0]
+    if not live:
+        return []
+    latest = max(r["date"] for r in live)[:7]
+    def mi(ym):
+        return int(ym[:4]) * 12 + int(ym[5:7])
+    groups = {}
+    for r in live:
+        if mi(latest) - mi(r["date"][:7]) > 11 or r["category"] not in _RECUR_COMMIT_CATS:
+            continue
+        key = (r["category"], "" if r["category"] in _RECUR_BY_CAT else " ".join(re.sub(r"[^a-z# ]", " ", re.sub(r"\d+", "#", r["description_clean"].lower())).split())[:28])
+        groups.setdefault(key, []).append(r)
+    out = []
+    for (cat, _), rs in groups.items():
+        if cat in _RECUR_BY_CAT:   # satu bil sebulan: bayaran sama dilihat >1 sumber (resit + penyata) -> ambil yg terkini tiap bulan
+            rs = list({r["date"][:7]: r for r in sorted(rs, key=lambda r: r["date"])}.values())
+        months = sorted({r["date"][:7] for r in rs})
+        if len(months) < _RECUR_MIN_MONTHS.get(cat, 3) or len(rs) > len(months) * 1.3 or mi(latest) - mi(months[-1]) > 2:
+            continue
+        amts = [float(r["money_out"]) for r in (sorted(rs, key=lambda r: r["date"])[-3:] if cat in _RECUR_BY_CAT else rs)]
+        avg = statistics.mean(amts)
+        if avg < 5:
+            continue
+        stable = max(amts) <= min(amts) * 1.15
+        if not stable and cat not in _RECUR_VARIABLE_CATS:
+            continue
+        last = max(rs, key=lambda r: r["date"])
+        y, m = int(last["date"][:4]), int(last["date"][5:7])
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        day = min(int(last["date"][8:10]), 28)
+        out.append({"name": re.sub(r"\s*\|\s*", " ", re.sub(r"\b[A-Za-z]*\d{6,}\w*", "", last["description_clean"])).strip()[:60] or last["description_clean"][:30], "category": cat, "amount": round(float(last["money_out"]) if stable else avg, 2),
+                    "variable": not stable, "months": len(months), "last": last["date"], "next": f"{y}-{m:02d}-{day:02d}"})
+    # Ansuran ASBF (RM106/bulan): dicatat sbg pindahan akaun sendiri, jadi tapisan belanja di atas tak nampak. Tetap KOMITMEN hutang (macam PTPTN).
+    # Dua sumber: debit `ESIPYMTDEBIT ... 6538` dlm penyata simpanan Maybank (lebih terkini) + kredit dlm akaun pembiayaan ASBF (penyata lapuk).
+    asbf = sorted((r for r in rows if r["is_self_transfer"] in (True, "True") and (
+        ("ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0) or
+        ("ESIPYMTDEBIT" in r["description_raw"] and r["description_raw"].rstrip().endswith("6538") and float(r["money_out"] or 0) > 0))),
+        key=lambda r: r["date"])
+    if len({r["date"][:7] for r in asbf}) >= 3:
+        last = asbf[-1]
+        y, m = int(last["date"][:4]), int(last["date"][5:7])
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        out.append({"name": "Ansuran pembiayaan ASBF (Maybank Islamic)", "category": "Pinjaman & Ansuran",
+                    "amount": round(float(last["money_in"] or 0) or float(last["money_out"]), 2),
+                    "variable": False, "months": len({r["date"][:7] for r in asbf}), "last": last["date"], "next": f"{y}-{m:02d}-{last['date'][8:10]}"})
+    # Bayaran sama dilihat dua cara (cth resit + penyata bank): kategori & amaun sama, bukan berubah-ubah -> satu sahaja (yg lebih banyak bulan).
+    merged = []
+    for o in sorted(out, key=lambda o: -o["months"]):
+        if any(not o["variable"] and not m["variable"] and m["category"] == o["category"] and abs(m["amount"] - o["amount"]) < 0.5 for m in merged):
+            continue
+        merged.append(o)
+    return sorted(merged, key=lambda o: -o["amount"])
+
+
+def _recurring_html(rows):
+    import datetime
+    today = datetime.date.today().isoformat()
+    items = _detect_recurring(rows)
+    head = '<h2 data-i18n data-en="Recurring commitments" data-ms="Komitmen berulang">Recurring commitments</h2>'
+    if not items:
+        return head + '<div class="note" data-i18n data-en="No recurring payments detected yet." data-ms="Tiada bayaran berulang dikesan lagi.">No recurring payments detected yet.</div>'
+    total = sum(i["amount"] for i in items)
+    fixed_total = sum(i["amount"] for i in items if not i["variable"])
+    var_total = total - fixed_total
+    note_en = ("Detected from the last 12 months of the ledger (paid in 3+ months, about once a month; new subscriptions count after 2 months). "
+               "A guide only: variable bills show their average, and a payment can be missing if it stopped or the statement is not processed yet.")
+    note_ms = ("Dikesan dari 12 bulan terkini ledger (dibayar 3+ bulan, lebih kurang sekali sebulan; langganan baru dikira selepas 2 bulan). "
+               "Panduan sahaja: bil berubah-ubah papar purata, dan bayaran boleh tiada kalau dah berhenti atau penyata belum diproses.")
+    rows_html = "".join(
+        f"<div class='fund-row'><span>{esc(i['name'])}<br><small class='acct-date'>{esc(i['category'])} · {i['months']}x · {esc(i['last'])}"
+        f"{(' → ≈' + esc(i['next'])) if i['next'] >= today else ''}</small></span>"
+        f"<span>RM {i['amount']:,.2f}{' ~' if i['variable'] else ''}</span></div>"
+        for i in items)
+    # Gaya sama dgn ASNB/KWSP: <details> tertutup, "Details: ..." (bukan senarai terbuka panjang).
+    n = len(items)
+    det = (f'<details class="tax-disc" style="margin-top:16px"><summary><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
+           f'<span data-i18n data-en="Recurring commitments ({n} payments)" data-ms="Komitmen berulang ({n} bayaran)">Recurring commitments ({n} payments)</span></summary>'
+           f"<div class='tax-disc-body'><div class='acct'>{rows_html}</div></div></details>")
+    sub_en = f"Fixed RM {fixed_total:,.2f} + variable bills (average) RM {var_total:,.2f}"
+    sub_ms = f"Tetap RM {fixed_total:,.2f} + bil berubah-ubah (purata) RM {var_total:,.2f}"
+    total_row = (f"<div class='fund-row'><span><b data-i18n data-en='Monthly commitment (total)' data-ms='Jumlah komitmen bulanan'>Monthly commitment (total)</b>"
+                 f"<br><small class='acct-date' data-i18n data-en=\"{esc(sub_en)}\" data-ms=\"{esc(sub_ms)}\">{esc(sub_en)}</small></span>"
+                 f"<span style='font-size:18px;font-weight:600'>RM {total:,.2f}</span></div>")
+    return (head + f"<div class='acct'>{total_row}</div>" + f'<div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>' + det)
+
+
+def generate_profile(records_by_id):
+    rows = list(records_by_id.values())
+
+    # Baki terkini setiap akaun bank/wallet - row bertarikh paling baru yang
+    # ada 'balance' bukan kosong, per bank_source.
+    latest_by_source = {}
+    for r in rows:
+        if not r.get("balance") or r["balance"] in ("", None):
+            continue
+        src = r["bank_source"]
+        if src not in latest_by_source or r["date"] > latest_by_source[src]["date"]:
+            latest_by_source[src] = r
+
+    assets, liabilities = [], []
+    for src, r in sorted(latest_by_source.items()):
+        bal = float(r["balance"])
+        is_liability = any(h in src.lower() for h in LIABILITY_SOURCE_HINTS)
+        (liabilities if is_liability else assets).append({"name": src, "value": bal, "as_at": r["date"]})
+
+    net_worth_data = {}
+    if NET_WORTH_PATH.exists():
+        with open(NET_WORTH_PATH, encoding="utf-8") as f:
+            net_worth_data = json.load(f)
+    asnb = net_worth_data.get("asnb_holdings")
+    if asnb:
+        assets.append({
+            "name": f"ASNB Pelaburan ({len(asnb['funds'])} dana)",
+            "value": asnb["total_value_rm"],
+            "as_at": asnb["as_at"],
+            "detail": asnb["funds"],
+        })
+    kwsp = net_worth_data.get("kwsp_holdings")
+    if kwsp:
+        assets.append({
+            "name": "KWSP",
+            "value": kwsp["total_value_rm"],
+            "as_at": kwsp["as_at"],
+            "detail": kwsp["funds"],
+        })
+    # Snapshot generik lain (contoh PTPTN, SSPN) - masuk dari fail PDF scan
+    # (tiada lapisan teks, dibaca manual via vision) atau sumber lain yang
+    # bukan dari transactions_master.csv. "type" tentukan asset vs liability.
+    for key, snap in net_worth_data.items():
+        if key in ("asnb_holdings", "kwsp_holdings") or "type" not in snap:
+            continue
+        entry = {"name": snap["name"], "value": snap["total_value_rm"], "as_at": snap["as_at"]}
+        (liabilities if snap["type"] == "liability" else assets).append(entry)
+
+    total_assets = sum(a["value"] for a in assets)
+    total_liabilities = sum(l["value"] for l in liabilities)
+    net_worth = total_assets - total_liabilities
+
+    asset_bar_items = [(*_label_pair(a["name"]), a["value"], a["as_at"]) for a in assets]
+    liability_bar_items = [(*_label_pair(l["name"]), l["value"], l["as_at"]) for l in liabilities]
+
+    fund_detail_html = ""
+    for a in assets:
+        if "detail" in a:
+            rows_html = "".join(
+                f"<div class='fund-row'><span>{esc(smart_title(f['fund']))}</span><span>RM {f['value_rm']:,.2f}</span></div>"
+                for f in sorted(a["detail"], key=lambda d: d["value_rm"], reverse=True)
+            )
+            name_en, name_ms = _label_pair(a["name"])
+            fund_detail_html += (
+                f'<details class="tax-disc" style="margin-top:16px"><summary><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
+                f'<span data-i18n data-en="{esc(name_en)}" data-ms="{esc(name_ms)}">{esc(name_en)}</span></summary>'
+                f"<div class='tax-disc-body'><div class='acct'>{rows_html}</div></div></details>"
+            )
+
+    runway_html = _runway_html(rows, assets, liabilities, net_worth_data)
+    recurring_html = _recurring_html(rows)
+    trend_html = _net_worth_trend_html(_record_net_worth_history(assets, liabilities))
+
+    narrative_bits_en, narrative_bits_ms = [], []
+    if total_assets and total_liabilities:
+        ratio = total_assets / total_liabilities
+        narrative_bits_en.append(f"Your assets are <b>{ratio:,.1f}x</b> larger than your liabilities.")
+        narrative_bits_ms.append(f"Aset anda <b>{ratio:,.1f}x</b> ganda lebih besar drpd hutang.")
+    elif total_assets and not total_liabilities:
+        narrative_bits_en.append("No liabilities recorded yet - every balance below is an asset.")
+        narrative_bits_ms.append("Tiada hutang direkod buat masa ni - semua baki di bawah ialah aset.")
+    if assets:
+        biggest = max(assets, key=lambda a: a["value"])
+        share = (biggest["value"] / total_assets * 100) if total_assets else 0
+        biggest_en, biggest_ms = _label_pair(mask_acct(biggest["name"]))
+        narrative_bits_en.append(
+            f"Your biggest asset is <b>{esc(biggest_en)}</b> ({share:,.0f}% of total assets)."
+        )
+        narrative_bits_ms.append(
+            f"Komponen terbesar aset ialah <b>{esc(biggest_ms)}</b> ({share:,.0f}% drpd jumlah aset)."
+        )
+    narrative_text_en = " ".join(narrative_bits_en)
+    narrative_text_ms = " ".join(narrative_bits_ms)
+    narrative_html = (
+        f'<div class="narrative"><p data-i18n data-i18n-html="1" '
+        f'data-en="{esc(narrative_text_en)}" data-ms="{esc(narrative_text_ms)}">{narrative_text_en}</p></div>'
+        if narrative_bits_en else ""
+    )
+
+    body_html = f"""
+  {narrative_html}
+  <div class="kpi-row kpi-grid">
+    <div class="kpi pos"><div class="label" data-i18n data-en="Total Assets" data-ms="Jumlah Aset">Total Assets</div><div class="value">RM&nbsp;{total_assets:,.2f}</div></div>
+    <div class="kpi neg"><div class="label" data-i18n data-en="Total Liabilities" data-ms="Jumlah Hutang">Total Liabilities</div><div class="value">RM&nbsp;{total_liabilities:,.2f}</div></div>
+    <div class="kpi good"><div class="label" data-i18n data-en="Net Worth" data-ms="Net Worth">Net Worth</div><div class="value">RM&nbsp;{net_worth:,.2f}</div></div>
+  </div>
+
+  {trend_html}
+
+  <h2 data-i18n data-en="Assets" data-ms="Aset">Assets</h2>
+  {ranked_bars(asset_bar_items)}
+
+  <h2 data-i18n data-en="Liabilities" data-ms="Hutang">Liabilities</h2>
+  {ranked_bars(liability_bar_items, negative=True) if liability_bar_items else
+    '<div class=\'note\' data-i18n data-en="No liabilities recorded." data-ms="Tiada hutang direkod.">No liabilities recorded.</div>'}
+
+  {runway_html}
+
+  {recurring_html}
+
+  {fund_detail_html}
+
+  <div class="note" style="margin-top:24px" data-i18n data-i18n-html="1"
+       data-en="{esc('Note: these balances follow the latest statement date processed so far for each account - not real-time. If an account has not had a statement processed in a while, the balance shown here will be stale too.')}"
+       data-ms="{esc('Nota: baki ni ikut tarikh statement TERKINI yang diproses setakat ni untuk setiap akaun - bukan real-time. Kalau ada akaun yang statement dia dah lama tak di-update, baki yang ditunjuk di sini pun lama.')}">
+    Note: these balances follow the latest statement date processed so far for each account - not real-time.
+    If an account has not had a statement processed in a while, the balance shown here will be stale too.
+  </div>
+"""
+    html_out = app_shell(
+        "profile", ("Net Worth Profile", "Profil Net Worth"),
+        (
+            "The latest balance for every account/source found in the statements processed so far.",
+            "Baki terkini setiap akaun/sumber yang ada dalam statement diproses.",
+        ),
+        body_html,
+    )
+    PROFILE_PATH.parent.mkdir(exist_ok=True)
+    with open(PROFILE_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+UPLOAD_BODY = _asset("upload_body.html")
+
+
+TXN_PAGE_BODY = _asset("txn_page_body.html")
+
+
+def generate_transactions(records_by_id):
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    body = f"<script>{_txn_data_js(rows, {'ids': [r['txn_id'] for r in rows]})}</script>" + TXN_PAGE_BODY
+    html_out = app_shell(
+        "transactions", ("Transactions", "Transaksi"),
+        ("Search and filter every transaction in the ledger.", "Cari dan tapis setiap transaksi dalam ledger."),
+        body,
+    )
+    TRANSACTIONS_PATH.parent.mkdir(exist_ok=True)
+    tmp = TRANSACTIONS_PATH.with_suffix(".tmp")
+    tmp.write_bytes(html_out.encode("utf-8"))
+    os.replace(tmp, TRANSACTIONS_PATH)
+
+
+def generate_upload():
+    html_out = app_shell(
+        "upload", ("Upload documents", "Muat naik dokumen"),
+        ("Send statements, receipts and tax documents to the raw folder from any device.",
+         "Hantar penyata, resit dan dokumen cukai ke folder raw dari mana-mana peranti."),
+        UPLOAD_BODY,
+    )
+    UPLOAD_PATH.parent.mkdir(exist_ok=True)
+    tmp = UPLOAD_PATH.with_suffix(".tmp")
+    data = html_out.encode("utf-8")
+    tmp.write_bytes(data)
+    os.replace(tmp, UPLOAD_PATH)

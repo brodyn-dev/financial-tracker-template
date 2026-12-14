@@ -1,0 +1,31 @@
+<script>
+// Lajur nombor (td.amt): tengahkan header DAN isi supaya selari (dulu header kiri, nombor kanan - senget).
+(function () {
+  function fix(t) {
+    var head = t.tHead && t.tHead.rows[0]; var body = t.tBodies[0];
+    if (!head || !body) return;
+    var idx = {}, r, c, i;
+    for (r = 0; r < body.rows.length; r++) {
+      if (body.rows[r].cells.length !== head.cells.length) continue;
+      for (c = 0; c < body.rows[r].cells.length; c++) if (body.rows[r].cells[c].classList.contains('amt')) idx[c] = true;
+    }
+    Object.keys(idx).forEach(function (k) {
+      i = +k; head.cells[i].style.textAlign = 'center';
+      for (r = 0; r < body.rows.length; r++) {
+        if (body.rows[r].cells.length === head.cells.length) body.rows[r].cells[i].style.textAlign = 'center';
+      }
+    });
+  }
+  function run() {
+    var ts = document.querySelectorAll('table');
+    for (var n = 0; n < ts.length; n++) {
+      fix(ts[n]);
+      if (!ts[n].getAttribute('data-ctr') && window.MutationObserver) {
+        ts[n].setAttribute('data-ctr', '1');
+        (function (t) { new MutationObserver(function () { fix(t); }).observe(t, { childList: true, subtree: true }); })(ts[n]);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+</script>

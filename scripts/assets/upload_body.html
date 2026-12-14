@@ -1,0 +1,48 @@
+
+  <div class="card" style="padding:20px">
+    <div id="up-zone" style="border:2px dashed var(--gridline);border-radius:12px;padding:32px;text-align:center">
+      <p style="margin:0 0 12px" data-i18n data-en="Drag files here, or choose files from this device." data-ms="Seret fail ke sini, atau pilih fail dari peranti ni.">Drag files here, or choose files from this device.</p>
+      <input id="up-file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.csv,.xlsx,.heic,.webp" style="position:absolute;left:-9999px">
+      <label for="up-file" class="filter-btn" style="display:inline-block;padding:10px 18px;border:1px solid var(--gridline);border-radius:8px;cursor:pointer;font-weight:600" data-i18n data-en="Choose files" data-ms="Pilih fail">Choose files</label>
+    </div>
+    <ul id="up-list" aria-live="polite" style="list-style:none;padding:0;margin:16px 0 0"></ul>
+  </div>
+  <div class="note" data-i18n data-en="Files go straight into statements/raw on your PC (nothing is sent to any third party). They are NOT processed automatically: after uploading, tell Claude 'check raw' and it will read, rename and add them to the ledger. Allowed: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, up to 25 MB each. Uploaded files cannot be read back through this page."
+       data-ms="Fail masuk terus ke statements/raw dalam PC kau (tiada dihantar ke pihak ketiga). Fail TAK diproses automatik: lepas upload, bagitahu Claude 'cek raw' dan dia akan baca, namakan semula dan masukkan ke ledger. Dibenarkan: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, maks 25 MB setiap satu. Fail yang dimuat naik tak boleh dibaca balik melalui page ni.">Files go straight into statements/raw on your PC (nothing is sent to any third party). They are NOT processed automatically: after uploading, tell Claude 'check raw' and it will read, rename and add them to the ledger. Allowed: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, up to 25 MB each. Uploaded files cannot be read back through this page.</div>
+<script>
+(function () {
+  var MAX = 25 * 1024 * 1024, OK = ['pdf', 'jpg', 'jpeg', 'png', 'csv', 'xlsx', 'heic', 'webp'];
+  var items = [], list = document.getElementById('up-list'), zone = document.getElementById('up-zone'), input = document.getElementById('up-file');
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp() { var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
+  function render() {
+    list.innerHTML = '';
+    items.forEach(function (it) {
+      var li = document.createElement('li');
+      li.style.cssText = 'padding:8px 0;border-top:1px solid var(--gridline);display:flex;gap:12px;justify-content:space-between';
+      var a = document.createElement('span'); a.textContent = it.name;
+      var b = document.createElement('strong'); b.textContent = window.ftT(it.key);
+      b.style.color = it.key === 'upDone' ? 'var(--good)' : (it.key === 'upSending' ? 'inherit' : 'var(--series-neg)');
+      li.appendChild(a); li.appendChild(b); list.appendChild(li);
+    });
+  }
+  window.ftOnLangChange = render;
+  function send(file) {
+    var dot = file.name.lastIndexOf('.'), ext = dot >= 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+    var base = (dot >= 0 ? file.name.slice(0, dot) : file.name).replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80) || 'file';
+    var it = { name: file.name, key: 'upSending' }; items.push(it); render();
+    if (OK.indexOf(ext) < 0) { it.key = 'upBadType'; render(); return; }
+    if (file.size > MAX) { it.key = 'upTooBig'; render(); return; }
+    if (location.protocol === 'file:') { it.key = 'upNoServer'; render(); return; }
+    var url = 'api/upload/up-' + stamp() + '_' + base + '.' + ext;
+    fetch(url, { method: 'PUT', headers: { 'X-FT': '1', 'Content-Type': 'application/octet-stream' }, body: file })
+      .then(function (r) { it.key = r.ok ? 'upDone' : 'upFail'; render(); })
+      .catch(function () { it.key = 'upFail'; render(); });
+  }
+  function handle(files) { Array.prototype.forEach.call(files, send); }
+  input.addEventListener('change', function () { handle(input.files); input.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (e) { zone.addEventListener(e, function (ev) { ev.preventDefault(); zone.style.background = 'var(--gridline)'; }); });
+  ['dragleave', 'drop'].forEach(function (e) { zone.addEventListener(e, function (ev) { ev.preventDefault(); zone.style.background = ''; }); });
+  zone.addEventListener('drop', function (ev) { handle(ev.dataTransfer.files); });
+})();
+</script>

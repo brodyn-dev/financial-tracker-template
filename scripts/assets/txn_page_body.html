@@ -1,0 +1,177 @@
+
+  <div class="tx-filters" role="search">
+    <input type="text" id="tx-q" data-i18n data-i18n-target="placeholder" data-en="Search description or category…" data-ms="Cari deskripsi atau kategori…" placeholder="Search description or category…" aria-label="Search">
+    <select id="tx-cat" class="inline-select" aria-label="Category"></select>
+    <select id="tx-type" class="inline-select" aria-label="Type"></select>
+    <select id="tx-rc" class="inline-select" aria-label="Receipt"></select>
+    <label><span data-i18n data-en="From" data-ms="Dari">From</span> <input type="date" id="tx-from"></label>
+    <label><span data-i18n data-en="To" data-ms="Hingga">To</span> <input type="date" id="tx-to"></label>
+    <label><input type="checkbox" id="tx-nst"> <span data-i18n data-en="Hide self-transfers" data-ms="Sorok pindahan sendiri">Hide self-transfers</span></label>
+  </div>
+  <div class="tx-summary" id="tx-summary" aria-live="polite"></div>
+  <div class="table-wrap">
+    <table data-table="tx"><thead><tr>
+      <th data-sort-key="date"><span data-i18n data-en="Date" data-ms="Tarikh">Date</span><span class="sort-arrow"></span></th>
+      <th data-sort-key="description"><span data-i18n data-en="Description" data-ms="Deskripsi">Description</span><span class="sort-arrow"></span></th>
+      <th data-sort-key="category"><span data-i18n data-en="Category" data-ms="Kategori">Category</span><span class="sort-arrow"></span></th>
+      <th data-sort-key="receipt"><span data-i18n data-en="Receipt" data-ms="Resit">Receipt</span><span class="sort-arrow"></span></th>
+      <th data-sort-key="amount"><span data-i18n data-en="Amount" data-ms="Amaun">Amount</span><span class="sort-arrow"></span></th>
+    </tr></thead><tbody id="tx-body"></tbody></table>
+  </div>
+  <button type="button" class="fp-btn tx-more" id="tx-more" hidden></button>
+  <dialog id="tx-dlg" aria-labelledby="sg-title">
+    <h2 id="sg-title"></h2>
+    <div class="sg-row"><span id="sg-l-for"></span><span class="sg-val" id="sg-desc"></span></div>
+    <div class="sg-row"><span id="sg-l-cur"></span><span class="sg-val" id="sg-cur"></span></div>
+    <label class="sg-row"><span id="sg-l-new"></span><select id="sg-cat"></select></label>
+    <label class="sg-row"><span id="sg-l-note"></span><input type="text" id="sg-note" maxlength="200"></label>
+    <div id="sg-status" role="status" aria-live="polite"></div>
+    <div class="sg-actions"><button type="button" class="fp-btn" id="sg-cancel"></button><button type="button" class="fp-btn" id="sg-send"></button></div>
+  </dialog>
+<script>
+(function () {
+  var DATA = window.APP_DATA, STEP = 200, limit = STEP, sort = { col: 'date', dir: 'desc' };
+  var rows = DATA.transactions.map(function (a, i) {
+    return { id: DATA.ids[i], date: a[0], category: a[1], money_in: a[2], money_out: a[3], description: a[4], self: a[5] };
+  });
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function amountOf(r) { return r.money_out > 0 ? -r.money_out : r.money_in; }
+  function buildSelects() {
+    var cat = $('tx-cat'), type = $('tx-type'), cv = cat.value, tv = type.value, rcs = $('tx-rc'), rv = rcs.value;
+    rcs.innerHTML = '';
+    [['', 'txRcAny'], ['has', 'txRcHas'], ['none', 'txRcNone']].forEach(function (d) {
+      var x = document.createElement('option'); x.value = d[0]; x.textContent = window.ftT(d[1]); rcs.appendChild(x);
+    });
+    rcs.value = rv;
+    var cats = {}; rows.forEach(function (r) { cats[r.category] = 1; });
+    cat.innerHTML = '';
+    var o = document.createElement('option'); o.value = ''; o.textContent = window.ftT('txAllCats'); cat.appendChild(o);
+    Object.keys(cats).sort(function (a, b) { return window.ftCatLabel(a) < window.ftCatLabel(b) ? -1 : 1; }).forEach(function (c) {
+      var x = document.createElement('option'); x.value = c; x.textContent = window.ftCatLabel(c); cat.appendChild(x);
+    });
+    cat.value = cv;
+    type.innerHTML = '';
+    [['', 'txAny'], ['out', 'txOut'], ['in', 'txIn']].forEach(function (d) {
+      var x = document.createElement('option'); x.value = d[0]; x.textContent = window.ftT(d[1]); type.appendChild(x);
+    });
+    type.value = tv;
+  }
+  function filtered() {
+    var q = $('tx-q').value.trim().toLowerCase(), c = $('tx-cat').value, t = $('tx-type').value, rc = $('tx-rc').value;
+    var from = $('tx-from').value, to = $('tx-to').value, nst = $('tx-nst').checked;
+    return rows.filter(function (r) {
+      if (c && r.category !== c) return false;
+      if (t === 'out' && !(r.money_out > 0)) return false;
+      if (t === 'in' && !(r.money_in > 0 && !(r.money_out > 0))) return false;
+      if (from && r.date < from) return false;
+      if (to && r.date > to) return false;
+      if (nst && r.self) return false;
+      if (rc) { var has = window.ftReceiptList(r.date, r.description, r.money_out).length > 0; if ((rc === 'has') !== has) return false; }
+      if (q && r.description.toLowerCase().indexOf(q) === -1 && r.category.toLowerCase().indexOf(q) === -1
+          && window.ftCatLabel(r.category).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+  function keyOf(r) {
+    if (sort.col === 'date') return r.date;
+    if (sort.col === 'description') return r.description.toLowerCase();
+    if (sort.col === 'category') return window.ftCatLabel(r.category).toLowerCase();
+    if (sort.col === 'receipt') return window.ftReceiptSortKey(r.date, r.description, r.money_out);
+    return amountOf(r);
+  }
+  function render() {
+    var list = filtered();
+    list.sort(function (a, b) { var x = keyOf(a), y = keyOf(b); return x < y ? -1 : (x > y ? 1 : 0); });
+    if (sort.dir === 'desc') list.reverse();
+    var inn = 0, out = 0;
+    list.forEach(function (r) { if (!r.self) { inn += r.money_in; out += r.money_out; } });
+    var body = $('tx-body'); body.innerHTML = '';
+    list.slice(0, limit).forEach(function (r) {
+      var tr = document.createElement('tr'); if (r.self) tr.className = 'self-transfer';
+      var d = document.createElement('td'); d.textContent = r.date;
+      var s = document.createElement('td'); s.textContent = r.description;
+      var k = document.createElement('td');
+      var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tx-catbtn';
+      cb.textContent = window.ftCatLabel(r.category) + ' ✎'; cb.setAttribute('aria-label', window.ftT('sgTitle') + ': ' + r.description.slice(0, 40));
+      cb.addEventListener('click', function () { openSuggest(r); });
+      k.appendChild(cb);
+      var sg = loadSug()[r.id];
+      if (sg) { var pill = document.createElement('span'); pill.className = 'tx-sg'; pill.textContent = '→ ' + window.ftCatLabel(sg) + ' (' + window.ftT('sgPending') + ')'; k.appendChild(pill); }
+      var rcTd = document.createElement('td'); window.ftReceiptChips(rcTd, r.date, r.description, r.money_out);
+      var a = document.createElement('td'); a.className = 'amt';
+      var isOut = r.money_out > 0; a.textContent = (isOut ? '-' : '+') + fmt(isOut ? r.money_out : r.money_in);
+      tr.appendChild(d); tr.appendChild(s); tr.appendChild(k); tr.appendChild(rcTd); tr.appendChild(a); body.appendChild(tr);
+    });
+    if (!list.length) {
+      var tr0 = document.createElement('tr'), td0 = document.createElement('td'); td0.colSpan = 5; td0.textContent = window.ftT('txNone');
+      tr0.appendChild(td0); body.appendChild(tr0);
+    }
+    var sum = $('tx-summary'); sum.innerHTML = '';
+    sum.appendChild(document.createTextNode(window.ftFmt('txShown', [Math.min(limit, list.length), list.length]) + ' · '));
+    var sp = document.createElement('span'); sp.className = 'amt-blur'; sp.textContent = window.ftFmt('txTotals', [fmt(inn), fmt(out)]);
+    sum.appendChild(sp);
+    var more = $('tx-more'); more.hidden = list.length <= limit; more.textContent = window.ftT('txMore');
+    document.querySelectorAll('table[data-table="tx"] th[data-sort-key]').forEach(function (th) {
+      var on = th.dataset.sortKey === sort.col;
+      th.setAttribute('aria-sort', on ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+      var ar = th.querySelector('.sort-arrow'); if (ar) ar.textContent = on ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : '';
+    });
+  }
+  // Cadang kategori: hantar fail kecil ke peti cadangan (nginx PUT). Ledger TAK disentuh; Claude semak + terap melalui apply_suggestions.py.
+  function loadSug() { try { return JSON.parse(localStorage.getItem('ftSuggested') || '{}') || {}; } catch (e) { return {}; } }
+  var cur = null, dlg = $('tx-dlg');
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp() { var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
+  function rand() { var s = '', c = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (var i = 0; i < 6; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+  function dlgText() {
+    $('sg-title').textContent = window.ftT('sgTitle'); $('sg-l-for').textContent = window.ftT('sgFor'); $('sg-l-cur').textContent = window.ftT('sgCurrent');
+    $('sg-l-new').textContent = window.ftT('sgNew'); $('sg-l-note').textContent = window.ftT('sgNote');
+    $('sg-send').textContent = window.ftT('sgSend'); $('sg-cancel').textContent = window.ftT('sgCancel');
+  }
+  function openSuggest(r) {
+    cur = r; dlgText(); $('sg-desc').textContent = r.date + ' · ' + r.description + ' · ' + (r.money_out > 0 ? '-' : '+') + fmt(r.money_out > 0 ? r.money_out : r.money_in);
+    $('sg-cur').textContent = window.ftCatLabel(r.category); $('sg-note').value = ''; $('sg-status').textContent = '';
+    var sel = $('sg-cat'); sel.innerHTML = '';
+    Array.prototype.forEach.call($('tx-cat').options, function (o) { if (o.value) { var x = document.createElement('option'); x.value = o.value; x.textContent = o.textContent; sel.appendChild(x); } });
+    sel.value = r.category; $('sg-send').disabled = false;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  $('sg-cancel').addEventListener('click', function () { dlg.close(); });
+  $('sg-send').addEventListener('click', function () {
+    var to = $('sg-cat').value, st = $('sg-status');
+    if (!cur || to === cur.category) { st.textContent = window.ftT('sgSame'); return; }
+    if (location.protocol === 'file:') { st.textContent = window.ftT('sgNoServer'); return; }
+    var body = JSON.stringify({ txn_id: cur.id, to: to, note: $('sg-note').value.trim().slice(0, 200) });
+    $('sg-send').disabled = true;
+    fetch('api/suggest/sg-' + stamp() + '-' + rand() + '.json', { method: 'PUT', headers: { 'X-FT': '1', 'Content-Type': 'application/json' }, body: body })
+      .then(function (res) {
+        if (!res.ok) throw new Error('http');
+        var s = loadSug(); s[cur.id] = to; try { localStorage.setItem('ftSuggested', JSON.stringify(s)); } catch (e) {}
+        st.textContent = window.ftT('sgSent'); render();
+        setTimeout(function () { dlg.close(); }, 1200);
+      })
+      .catch(function () { st.textContent = window.ftT('sgFail'); $('sg-send').disabled = false; });
+  });
+  function reset() { limit = STEP; render(); }
+  ['tx-q', 'tx-cat', 'tx-type', 'tx-rc', 'tx-from', 'tx-to', 'tx-nst'].forEach(function (id) {
+    $(id).addEventListener(id === 'tx-q' ? 'input' : 'change', reset);
+  });
+  $('tx-more').addEventListener('click', function () { limit += STEP; render(); });
+  document.querySelectorAll('table[data-table="tx"] th[data-sort-key]').forEach(function (th) {
+    th.tabIndex = 0;
+    function go() { var c = th.dataset.sortKey; sort = (sort.col === c) ? { col: c, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { col: c, dir: c === 'date' || c === 'amount' ? 'desc' : 'asc' }; limit = STEP; render(); }
+    th.addEventListener('click', go);
+    th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  window.ftOnLangChange = function () { buildSelects(); render(); };
+  buildSelects();
+  // Pautan dalam: transactions.html?cat=<kategori>&q=<teks> (cth lencana Unidentified di Overview).
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('q')) $('tx-q').value = qs.get('q');
+    if (qs.get('cat')) { $('tx-cat').value = qs.get('cat'); if ($('tx-cat').value !== qs.get('cat')) $('tx-cat').value = ''; }
+  } catch (e) {}
+  render();
+})();
+</script>

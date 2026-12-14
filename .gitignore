@@ -41,3 +41,10 @@ backups/
 
 # Draf pengkelasan cukai (ada jumlah kewangan)
 tax_classification_DRAFT.md
+net_worth_history.json
+suggestions/
+.pdf_passwords
+semakan_amaun.csv
+ledger_changes.csv
+ocr_cache/
+golden.json

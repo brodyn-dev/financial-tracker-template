@@ -2,6 +2,9 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (14 Dec 2026): engineering sync from the private repo
+- Added: atomic ingest, scored one-to-one receipt matching (`reconcile.py`), `ledger_edit.py` (journal), unit tests (31), `check.py`, `golden.py`, offsite zip backup + restore, cross-file duplicate audit, strict `source_file` rule, split into `ft_*` modules, dashboard assets in `scripts/assets/`. Personal details were re-sanitised (names, account digits, employer-specific parsers/keywords). Demo data unaffected.
+
 ## 1. Current status
 
 | Item | State |

@@ -1,0 +1,98 @@
+"""Padanan resit <-> baris bank BERSKOR (gantikan 'padanan pertama menang').
+Calon dinilai (jumlah, jarak hari, pedagang/kategori) -> ambil yg TERBAIK; calon yg gagal pintu semakan ditolak.
+Fungsi tulen (tiada I/O) supaya mudah diuji."""
+import re
+from datetime import date as _date
+
+GENERIC_CATS = {"Lain-lain", "Beli-belah"}   # kategori lalai: tak bercanggah dgn apa-apa resit
+_STOP = {"the", "and", "sdn", "bhd", "payment", "resit", "receipt", "via", "dan", "bayaran", "transfer", "fpx",
+         "online", "ibg", "debit", "credit", "card", "pos", "purchase", "order", "app", "wallet", "duitnow"}
+
+
+def tokens(*texts):
+    """Token pedagang bermakna (>=4 aksara, bukan perkataan umum/nombor)."""
+    out = set()
+    for t in texts:
+        for w in re.findall(r"[a-z]{4,}", (t or "").lower()):
+            if w not in _STOP:
+                out.add(w)
+    return out
+
+
+def _days(a, b):
+    try:
+        return abs((_date.fromisoformat(a) - _date.fromisoformat(b)).days)
+    except ValueError:
+        return None
+
+
+def match_score(receipt, bank, tol_days=3, tol_amt=0.05):
+    """Skor padanan (lebih tinggi = lebih baik) atau None jika ditolak.
+    Pintu: jumlah dlm tol_amt, tarikh dlm tol_days, DAN (kongsi token pedagang ATAU kategori serasi).
+    Kategori serasi = sama, atau baris bank masih generik (Lain-lain/Beli-belah).
+    Inilah pencegah kes SSPN RM50 vs Setel RM50: kategori beza + tiada token sama = ditolak."""
+    amt_r, amt_b = float(receipt["money_out"] or 0), float(bank["money_out"] or 0)
+    if amt_b <= 0 or abs(amt_r - amt_b) >= tol_amt:
+        return None
+    d = _days(receipt["date"], bank["date"])
+    if d is None or d > tol_days:
+        return None
+    shared = tokens(receipt["description_raw"], receipt["description_clean"]) & \
+        tokens(bank["description_raw"], bank["description_clean"])
+    compatible = receipt["category"] == bank["category"] or bank["category"] in GENERIC_CATS
+    if not shared and not compatible:
+        return None
+    return round(10 - d * 2 + (3 if shared else 0) + (1 if receipt["category"] == bank["category"] else 0)
+                 - abs(amt_r - amt_b) * 10, 3)
+
+
+def best_receipt(master, bank, tol_days=3, tol_amt=0.05):
+    """Pulang (txn_id, baris) resit 'Resit:' terbaik utk baris bank, atau None. Seri -> tarikh terdekat, kemudian id (tentu)."""
+    best, best_key = None, None
+    for tid, r in master.items():
+        if not r["bank_source"].startswith("Resit:"):
+            continue
+        s = match_score(r, bank, tol_days, tol_amt)
+        if s is None:
+            continue
+        key = (s, tid)
+        if best_key is None or key > best_key:
+            best, best_key = (tid, r), key
+    return best
+
+
+def to_cents(x):
+    """Wang -> sen integer (elak ralat apungan). Terima float/str/int."""
+    return int(round(float(str(x).replace(",", "") or 0) * 100))
+
+
+def find_duplicate(master, date_str, amount, tol_days=4, tol_amt=1.5, field="money_out", desc="", category=None):
+    """Cari baris ledger yg SAMA dgn dokumen baru (resit/payslip/baris Setel). Pulang calon TERBAIK atau None.
+    Jumlah dlm tol_amt & tarikh dlm tol_days. Jika `desc`/`category` diberi, calon mesti kongsi token pedagang ATAU
+    kategori serasi (sama / salah satu generik) - sama pintu dgn match_score. Tanpa kedua-duanya = tiada pintu pedagang
+    (cth payslip). Calon terbaik = kongsi pedagang > tarikh terdekat > selisih jumlah terkecil > id (tentu)."""
+    try:
+        target = _date.fromisoformat(date_str)
+    except ValueError:
+        return None
+    want = tokens(desc)
+    gated = bool(want) or category is not None
+    best, best_key = None, None
+    for tid, r in master.items():
+        try:
+            d = abs((_date.fromisoformat(r["date"]) - target).days)
+        except ValueError:
+            continue
+        diff = abs(float(r[field] or 0) - amount)
+        if d > tol_days or diff >= tol_amt:
+            continue
+        shared = bool(want & tokens(r["description_raw"], r["description_clean"]))
+        if gated and not shared:
+            compat = category is not None and (r["category"] == category or r["category"] in GENERIC_CATS
+                                               or category in GENERIC_CATS)
+            if not compat:
+                continue
+        key = (shared, -d, -diff, tid)
+        if best_key is None or key > best_key:
+            best, best_key = r, key
+    return best

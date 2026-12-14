@@ -4,14 +4,16 @@ Salin ke backups/<tarikh-masa>/, simpan 10 terbaru sahaja. Dipanggil di AWAL pro
 import os
 import shutil
 import stat
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = [
-    "transactions_master.csv", "net_worth_snapshot.json", "tax_history.json",
+    "transactions_master.csv", "net_worth_snapshot.json", "net_worth_history.json", "tax_history.json",
     "payslip_deductions.csv", "payslip_deductions_manual.csv",
-    "receipt_data/receipts.json", "receipts/index.json", "receipts/manual_links.json", "categories.json",
+    "receipt_data/receipts.json", "receipts/index.json", "receipts/manual_links.json", "receipts/verified_manual.json",
+    "categories.json", "ledger_changes.csv",
 ]
 KEEP = 10
 
@@ -29,7 +31,53 @@ def backup_data(root=ROOT):
     old = sorted(p for p in (root / "backups").glob("*") if p.is_dir())
     for p in old[:-KEEP]:
         _padam(p)
+    try:   # sandaran KEDUA di luar folder projek (zip) - selamatkan dari kesilapan yg merebak melalui OneDrive/sync
+        offsite_backup(root, dest.name)
+    except Exception as e:  # noqa: BLE001  (gagal sandar luar tak patut henti kerja; lapor jelas)
+        print(f"AMARAN sandaran luar gagal: {type(e).__name__}: {e}")
     return dest, copied
+
+
+def offsite_dir():
+    """Folder sandaran luar: env FT_OFFSITE_DIR, atau ~/FinancialTracker-backups (di luar projek & OneDrive projek)."""
+    return Path(os.environ.get("FT_OFFSITE_DIR") or Path.home() / "FinancialTracker-backups")
+
+
+def offsite_backup(root, stamp):
+    """Zip fail data (FILES) ke offsite_dir()/<stamp>.zip, simpan KEEP terkini. Tulis ke .tmp dulu kemudian os.replace.
+    Data kekal LOKAL (mesin ini sahaja), tiada muat naik."""
+    out = offsite_dir()
+    out.mkdir(parents=True, exist_ok=True)
+    target, tmp = out / f"{stamp}.zip", out / f"{stamp}.zip.tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel in FILES:
+            src = root / rel
+            if src.is_file() and src.stat().st_size > 0:
+                z.write(src, rel)
+    with zipfile.ZipFile(tmp) as z:       # sahkan zip boleh dibaca sebelum dikira sandaran
+        bad = z.testzip()
+        if bad:
+            raise OSError(f"zip rosak: {bad}")
+    os.replace(tmp, target)
+    for p in sorted(out.glob("[0-9]*-[0-9]*.zip"))[:-KEEP]:   # hanya sandaran bertarikh; arkib lain (redundant-*.zip) tak disentuh
+        p.unlink()
+    return target
+
+
+def restore_from_zip(zip_path, root=ROOT, only=None):
+    """Pulihkan fail dari zip ke root (tulis selamat .tmp + os.replace). `only` = senarai laluan relatif (lalai semua).
+    Sandar keadaan semasa dulu (backup_data) - jangan terus timpa."""
+    backup_data(root)
+    done = []
+    with zipfile.ZipFile(zip_path) as z:
+        for rel in (only or z.namelist()):
+            dest = root / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + ".tmp")
+            tmp.write_bytes(z.read(rel))
+            os.replace(tmp, dest)
+            done.append(rel)
+    return done
 
 
 def _padam(p):
@@ -45,5 +93,9 @@ def _padam(p):
 
 
 if __name__ == "__main__":
-    d, n = backup_data()
-    print(f"Sandaran: {n} fail -> {d}")
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "restore":   # python scripts/backup_data.py restore <zip> [laluan ...]
+        print("Dipulihkan:", restore_from_zip(Path(sys.argv[2]), only=sys.argv[3:] or None))
+    else:
+        d, n = backup_data()
+        print(f"Sandaran: {n} fail -> {d}; sandaran luar: {offsite_dir()}")

@@ -1,0 +1,2088 @@
+(function () {
+  var DATA = window.APP_DATA;
+  // transactions ship as positional arrays (smaller JSON - no repeated key
+  // names across ~2000+ rows); expand to objects once, up front.
+  DATA.transactions = DATA.transactions.map(function (t) {
+    return { date: t[0], category: t[1], money_in: t[2], money_out: t[3], description: t[4], is_self_transfer: t[5] };
+  });
+  var INCOME_CATS = new Set(DATA.incomeCategories);
+  // Aliran bersih ikut jenis kategori (selaras kad kategori): income = masuk tolak keluar dlm kategori
+  // pendapatan; belanja = keluar tolak masuk dlm kategori lain (refund/bayar balik KURANGKAN belanja,
+  // bukan jadi pendapatan). Jumlah (income - belanja) sama spt kaedah kasar lama - cuma refund tak lagi
+  // menggemukkan kad "Masuk" tanpa kad kategori untuk ditapis.
+  function incOf(r) { return INCOME_CATS.has(r.category) ? (r.money_in - r.money_out) : 0; }
+  function expOf(r) { return INCOME_CATS.has(r.category) ? 0 : (r.money_out - r.money_in); }
+  var MONTH_NAMES_EN = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun',
+    '07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'};
+  var MONTH_NAMES_MS = {'01':'Jan','02':'Feb','03':'Mac','04':'Apr','05':'Mei','06':'Jun',
+    '07':'Jul','08':'Ogo','09':'Sep','10':'Okt','11':'Nov','12':'Dis'};
+  function monthNames() { return window.FT_LANG === 'ms' ? MONTH_NAMES_MS : MONTH_NAMES_EN; }
+
+  function yearOf(d) { return d.slice(0, 4); }
+  function fmtRM(v) {
+    // NBSP antara "RM" dan angka - elak ia terbelah 2 baris kat kad sempit (mobile).
+    return 'RM ' + Math.abs(v).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+  var KEEP_UPPER = ['tng', 'cimb', 'bsn', 'asnb', 'asb', 'kwsp', 'epf', 'ptptn', 'sspn', 'tnb', 'fpx', 'gst', 'sst', 'rm'];
+  function smartTitle(s) {
+    // Nama merchant dari bank raw ALL CAPS - sentence-case utk senang baca
+    // (bukan ubah data asal, display je - jadual "Semua Transaksi" kekal verbatim).
+    return s.replace(/[A-Za-z]+/g, function (w) {
+      if (w.length === 1 || KEEP_UPPER.indexOf(w.toLowerCase()) !== -1) return w.toUpperCase();
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    });
+  }
+
+  var state = { category: null };
+  var ovRange = '12m';   // Overview sahaja: '12m' (default) atau 'all'. Sejarah penuh bercampur bulan tanpa penyata = angka mengelirukan.
+  // Sort klik-header utk jadual ("all"/"lain" - rujuk data-table kat
+  // <table>). Tiada entri utk nama tabung tu = guna default order sedia
+  // ada (reverse-by-date utk "all", as-given utk "lain") - klik SATU kali
+  // je utk aktifkan sort explicit, klik sama column toggle asc/desc.
+  var tableSort = {};
+  // Tempoh "terkini" = bulan TERAKHIR yg ada aktiviti bermakna (>= RM1 masuk+keluar, bukan pindahan sendiri).
+  // Tanpa ni, 2 baris faedah RM0.01 pada 1-2 Dis jadikan Dis (kosong) bulan default di Monthly.
+  var monthActivity = {};
+  DATA.transactions.forEach(function (t) {
+    if (t.is_self_transfer) return;
+    var ym = t.date.slice(0, 7);
+    monthActivity[ym] = (monthActivity[ym] || 0) + (t.money_in || 0) + (t.money_out || 0);
+  });
+  var maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m && monthActivity[t.date.slice(0, 7)] >= 1 ? t.date : m; }, '0000-00-00');
+  if (maxDate === '0000-00-00') maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m ? t.date : m; }, '0000-00-00');
+  var LATEST_Y = maxDate.slice(0, 4), LATEST_M = maxDate.slice(5, 7);
+  var ALL_YEARS = Array.from(new Set(DATA.transactions.map(function (t) { return yearOf(t.date); }))).sort();
+  var MIN_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[0], 10) : parseInt(LATEST_Y, 10);
+  var MAX_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[ALL_YEARS.length - 1], 10) : parseInt(LATEST_Y, 10);
+
+  // Dipanggil kat page yang ada filter-bar - Monthly Expenses (f-year +
+  // f-month, SATU bulan terpilih) DAN Yearly Expenses (f-year je, SATU
+  // tahun terpilih, tiada f-month). Overview tiada filter-bar langsung
+  // (sentiasa keseluruhan). Default bila load: tempoh TERKINI dalam data.
+  function populateFilters() {
+    var yearSel = document.getElementById('f-year');
+    ALL_YEARS.forEach(function (y) {
+      var o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o);
+    });
+    yearSel.value = LATEST_Y;
+    var monthSel = document.getElementById('f-month');
+    if (monthSel) {
+      Object.keys(monthNames()).forEach(function (m) {
+        var o = document.createElement('option'); o.value = m; o.textContent = monthNames()[m]; monthSel.appendChild(o);
+      });
+      monthSel.value = LATEST_M;
+    }
+  }
+
+  function applyPeriod(y, m) {
+    document.getElementById('f-year').value = y;
+    var monthSel = document.getElementById('f-month');
+    if (monthSel) monthSel.value = m;
+    renderAll();
+  }
+
+  function renderChips() {
+    var row = document.getElementById('quick-filters');
+    if (!row) return;
+    row.innerHTML = '';
+    // Satu chip je - "kembali ke tempoh semasa" (bukan tukar skop macam
+    // dulu, sebab page ni sentiasa satu tempoh je, tiada mod "semua").
+    // Monthly Expenses (f-month wujud) -> chip "Bulan Semasa"; Yearly
+    // Expenses (f-month tiada) -> chip "Tahun Semasa" (m: 'all').
+    var hasMonth = !!document.getElementById('f-month');
+    var defs = hasMonth
+      ? [{ label: window.ftT('currentMonth') + ' (' + monthNames()[LATEST_M] + ' ' + LATEST_Y + ')', y: LATEST_Y, m: LATEST_M }]
+      : [{ label: window.ftT('currentYear') + ' (' + LATEST_Y + ')', y: LATEST_Y, m: 'all' }];
+    defs.forEach(function (d) {
+      var chip = document.createElement('button'); chip.type = 'button';
+      chip.className = 'chip'; chip.textContent = d.label;
+      chip.dataset.y = d.y; chip.dataset.m = d.m;
+      chip.addEventListener('click', function () { applyPeriod(d.y, d.m); });
+      row.appendChild(chip);
+    });
+  }
+
+  function updateChips(f) {
+    var row = document.getElementById('quick-filters');
+    if (!row) return;
+    row.querySelectorAll('.chip').forEach(function (chip) {
+      chip.classList.toggle('active', chip.dataset.y === f.y && chip.dataset.m === f.m);
+    });
+  }
+
+  function ovFrom() {
+    var y = parseInt(LATEST_Y, 10), m = parseInt(LATEST_M, 10) - 11;
+    if (m < 1) { m += 12; y -= 1; }
+    return y + '-' + (m < 10 ? '0' : '') + m + '-01';
+  }
+
+  // Penyata bank penuh bermula Nov 2025: tempoh yg ada tarikh lebih awal = belanja tak lengkap.
+  function isIncomplete(rows) { return rows.some(function (r) { return r.date < '2025-11'; }); }
+
+  function renderOvChips() {
+    var row = document.getElementById('ov-range');
+    if (!row) return;
+    row.innerHTML = '';
+    [['12m', 'ovLast12'], ['all', 'ovAll']].forEach(function (d) {
+      var chip = document.createElement('button'); chip.type = 'button';
+      chip.className = 'chip' + (ovRange === d[0] ? ' active' : ''); chip.textContent = window.ftT(d[1]);
+      chip.setAttribute('aria-pressed', ovRange === d[0] ? 'true' : 'false');
+      chip.addEventListener('click', function () { ovRange = d[0]; state.category = null; renderOvChips(); renderAll(); });
+      row.appendChild(chip);
+    });
+  }
+
+  function currentFilter() {
+    // Overview tiada filter-bar langsung (sentiasa keseluruhan). Monthly
+    // Expenses ada f-year+f-month. Yearly Expenses ada f-year je (m
+    // kekal 'all' - matchesFilter() so cuma check tahun, bukan bulan).
+    var yearSel = document.getElementById('f-year');
+    if (!yearSel) return { y: 'all', m: 'all', from: (document.getElementById('ov-range') && ovRange === '12m') ? ovFrom() : '' };
+    var monthSel = document.getElementById('f-month');
+    return { y: yearSel.value, m: monthSel ? monthSel.value : 'all' };
+  }
+
+  function matchesFilter(t, f) {
+    if (f.y !== 'all' && yearOf(t.date) !== f.y) return false;
+    if (f.m !== 'all' && t.date.slice(5, 7) !== f.m) return false;
+    if (f.from && t.date < f.from) return false;
+    return true;
+  }
+
+  function matchesCategory(t) {
+    return !state.category || t.category === state.category;
+  }
+
+  // Skrin sempit + banyak lajur: bagi setiap lajur lebar minimum & carta boleh skrol ke sisi
+  // (kalau tak, 85 bulan dimampat ke ~340px -> bar halus tak nampak). Skrol ke hujung (terkini).
+  function scrollifyChart(container) {
+    var narrow = window.matchMedia('(max-width: 60rem)').matches;
+    var n = container.querySelectorAll('.month-col').length;
+    var wrap = container.parentNode.classList.contains('chart-scroll') ? container.parentNode : null;
+    if (!narrow || n <= 12) { container.style.minWidth = ''; return; }
+    if (!wrap) {
+      wrap = document.createElement('div'); wrap.className = 'chart-scroll';
+      container.parentNode.insertBefore(wrap, container); wrap.appendChild(container);
+    }
+    container.style.minWidth = (n * 30 + 28) + 'px';
+    wrap.scrollLeft = wrap.scrollWidth;
+  }
+
+  function renderKPIs(rows) {
+    var income = 0, expense = 0;
+    rows.forEach(function (r) { income += incOf(r); expense += expOf(r); });
+    document.getElementById('kpi-income').textContent = fmtRM(income);
+    document.getElementById('kpi-expense').textContent = fmtRM(expense);
+    var net = income - expense;
+    var hideNet = isIncomplete(rows);   // tempoh ada bulan tanpa penyata penuh: Net/Kadar Simpanan terlebih, jadi sorok
+    var netEl = document.getElementById('kpi-net');
+    // fmtRM guna Math.abs - tanpa tanda, net negatif nampak macam untung. Letak "-" + warna merah.
+    netEl.textContent = hideNet ? '–' : (net < -0.005 ? '-' : '') + fmtRM(net);
+    netEl.title = hideNet ? window.ftT('hiddenIncomplete') : '';
+    var card = netEl.closest('.kpi');
+    if (card) { card.classList.toggle('neg', !hideNet && net < -0.005); card.classList.toggle('good', !hideNet && net >= -0.005); }
+    // Kadar simpanan = net / income, minimum 0%: negatif = belanja > pendapatan = tiada simpanan (papar 0%).
+    // "-" hanya bila tiada pendapatan DAN net tak negatif (tiada apa nak dikira).
+    var srEl = document.getElementById('kpi-savings');
+    if (srEl) {
+      var sr = income > 0.005 ? Math.max(0, Math.round(net / income * 100)) : (net < -0.005 ? 0 : null);
+      srEl.textContent = hideNet ? '–' : (sr === null ? '-' : sr + '%');
+      srEl.title = hideNet ? window.ftT('hiddenIncomplete') : ((sr === 0 && net < -0.005) ? window.ftT('srNone') : '');
+      var srCard = srEl.closest('.kpi');
+      if (srCard) { srCard.classList.toggle('neg', !hideNet && net < -0.005); srCard.classList.toggle('good', !hideNet && net >= -0.005); }
+      // Liputan data: penyata bank penuh bermula Nov 2025. Tempoh sebelum itu belanja tak lengkap -> Net/Kadar Simpanan disorok.
+      var incomplete = hideNet;
+      var covEl = document.getElementById('kpi-coverage');
+      if (!covEl && srCard && srCard.parentElement) {
+        covEl = document.createElement('div'); covEl.id = 'kpi-coverage'; covEl.className = 'note';
+        covEl.style.margin = '6px 0 0';
+        srCard.parentElement.insertAdjacentElement('afterend', covEl);
+      }
+      if (covEl) { covEl.textContent = incomplete ? window.ftT('covNote') : ''; covEl.style.display = incomplete ? '' : 'none'; }
+    }
+  }
+
+  // Overview + 'Semua sejarah' (10 tahun lebih): bar bulanan terlalu nipis, jadi trend kanan dipaparkan ikut TAHUN.
+  function yearlyTrend() {
+    return !!document.getElementById('ov-range') && ovRange === 'all';
+  }
+
+  function renderMonthChart(f) {
+    var byIncome = {}, byExpense = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer) return;
+      if (f.from && t.date.slice(0, 7) < f.from.slice(0, 7)) return;
+      var mk = yearlyTrend() ? t.date.slice(0, 4) : t.date.slice(0, 7);
+      byIncome[mk] = (byIncome[mk] || 0) + incOf(t);
+      byExpense[mk] = (byExpense[mk] || 0) + expOf(t);
+    });
+    var months = Object.keys(Object.assign({}, byIncome, byExpense)).sort();
+    var maxV = 1;
+    months.forEach(function (m) { maxV = Math.max(maxV, byIncome[m] || 0, byExpense[m] || 0); });
+    var container = document.getElementById('month-chart');
+    container.innerHTML = '';
+    [25, 50, 75, 100].forEach(function (p) {
+      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
+      container.appendChild(g);
+    });
+    var anyFilter = f.y !== 'all' || f.m !== 'all' || !!f.from;
+    // Lebih 8 bulan - label tiap kolum jadi padat/bertindih pada skrin
+    // sempit, jadi papar setiap-N label je (bar tetap render semua bulan).
+    var labelEvery = yearlyTrend() ? 1 : (months.length > 16 ? 3 : (months.length > 8 ? 2 : 1));
+    months.forEach(function (mk, idx) {
+      var yy = mk.slice(0, 4), mm = mk.slice(5, 7);
+      var selected = (f.y === 'all' || f.y === yy) && (f.m === 'all' || f.m === mm) && (!f.from || mk >= f.from.slice(0, 7));
+      var inc = Math.max(byIncome[mk] || 0, 0), exp = Math.max(byExpense[mk] || 0, 0);
+      var monthLabel = yearlyTrend() ? yy : monthNames()[mm] + ' ' + yy;
+      var col = document.createElement('div'); col.className = 'month-col';
+      var bars = document.createElement('div'); bars.className = 'month-bars';
+      var incBar = document.createElement('div');
+      incBar.className = 'mbar income' + (anyFilter && !selected ? ' dim' : '');
+      incBar.style.height = Math.max(inc / maxV * 100, inc ? 1 : 0) + '%';
+      incBar.setAttribute('data-tooltip', monthLabel + ' - ' + window.ftT('income') + ': ' + fmtRM(inc));
+      var expBar = document.createElement('div');
+      expBar.className = 'mbar expense' + (anyFilter && !selected ? ' dim' : '');
+      expBar.style.height = Math.max(exp / maxV * 100, exp ? 1 : 0) + '%';
+      expBar.setAttribute('data-tooltip', monthLabel + ' - ' + window.ftT('expense') + ': ' + fmtRM(exp));
+      bars.appendChild(incBar); bars.appendChild(expBar);
+      col.appendChild(bars);
+      var label = document.createElement('div');
+      label.className = 'month-label' + (selected && anyFilter ? ' selected' : '');
+      if (idx % labelEvery === 0 || (selected && anyFilter)) {
+        label.textContent = monthLabel;
+      }
+      col.appendChild(label);
+      container.appendChild(col);
+    });
+    scrollifyChart(container);
+    if (window.wireTooltips) window.wireTooltips(container);
+  }
+
+  // Warna kategori FLAT sengaja - satu hue utk semua kategori belanja
+  // (--series-2), satu hue utk semua kategori pendapatan (--series-1). Pernah
+  // cuba bagi setiap kategori hue sendiri (palette 7-slot) - terlalu banyak
+  // keputusan warna (custom hue order boleh jadi terlalu dekat secara
+  // perceptual - lihat PROGRESS.md Round 15) utk faedah yang kecil. Flat
+  // lagi senang "identify": expense = satu warna konsisten, income = satu
+  // warna konsisten, kategori dibezakan oleh LABEL bukan kaler.
+
+  function categoryTotals(rows) {
+    var byCat = {};
+    rows.forEach(function (r) {
+      if (INCOME_CATS.has(r.category)) return;
+      byCat[r.category] = (byCat[r.category] || 0) + (r.money_out - r.money_in);
+    });
+    return byCat;
+  }
+
+  // Bulan semasa belum habis: banding dgn bulan lepas HANYA setakat hari yg sama (hari terakhir ada data), bukan bulan penuh.
+  // Pulang '' (banding penuh) utk bulan lampau; kalau bulan dipilih = bulan kalendar semasa, pulang 'DD' hari data terakhir.
+  function partialCutoff(y, m) {
+    var now = new Date();
+    if (parseInt(y, 10) !== now.getFullYear() || parseInt(m, 10) !== now.getMonth() + 1) return '';
+    var ym = y + '-' + m, last = '';
+    DATA.transactions.forEach(function (t) { if (t.date.slice(0, 7) === ym && t.date > last) last = t.date; });
+    return last ? last.slice(8, 10) : '';
+  }
+
+  function prevYearMonth(y, m) {
+    var mNum = parseInt(m, 10) - 1, yNum = parseInt(y, 10);
+    if (mNum < 1) { mNum = 12; yNum -= 1; }
+    return yNum + '-' + (mNum < 10 ? '0' : '') + mNum;
+  }
+
+  function incomeCategoryTotals(rows) {
+    var byCat = {};
+    rows.forEach(function (r) {
+      if (!INCOME_CATS.has(r.category)) return;
+      byCat[r.category] = (byCat[r.category] || 0) + (r.money_in - r.money_out);
+    });
+    return byCat;
+  }
+
+  function renderCategoryBarChart(containerId, byCat, kind) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var items = Object.entries(byCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    container.innerHTML = '';
+    if (!items.length) {
+      var note = document.createElement('div'); note.className = 'note';
+      note.textContent = window.ftT('noData'); container.appendChild(note); return;
+    }
+    var maxV = items[0][1];
+    items.forEach(function (kv) {
+      var cat = kv[0], val = kv[1], label_text = window.ftCatLabel(cat);
+      var row =document.createElement('div'); row.className = 'bar-row';
+      var label = document.createElement('div'); label.className = 'bar-label'; label.title = label_text; label.textContent = label_text;
+      var track = document.createElement('div'); track.className = 'bar-track';
+      var fill = document.createElement('div'); fill.className = 'bar-fill';
+      if (kind === 'expense') fill.style.background = 'var(--series-2)';
+      fill.style.width = Math.max(val / maxV * 100, 1.5) + '%';
+      fill.setAttribute('data-tooltip', label_text + ': ' + fmtRM(val));
+      track.appendChild(fill);
+      var amount = document.createElement('div'); amount.className = 'bar-amount'; amount.textContent = fmtRM(val);
+      row.appendChild(label); row.appendChild(track); row.appendChild(amount);
+      container.appendChild(row);
+    });
+    if (window.wireTooltips) window.wireTooltips(container);
+  }
+
+  function buildCategoryCardGrid(containerId, byCat, prevByCat, isSingleMonth, kind) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var items = Object.entries(byCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    container.innerHTML = '';
+    if (!items.length) {
+      var note = document.createElement('div'); note.className = 'note';
+      note.textContent = window.ftT('noData'); container.appendChild(note); return;
+    }
+    var total = items.reduce(function (s, kv) { return s + kv[1]; }, 0);
+    var maxV = items[0][1];
+    var pctSuffix = kind === 'income' ? window.ftT('pctOfIncome') : window.ftT('pctOfExpense');
+    items.forEach(function (kv) {
+      var cat = kv[0], val = kv[1], label_text = window.ftCatLabel(cat);
+      var card = document.createElement('button'); card.type = 'button';
+      card.className = 'cat-card' + (kind === 'income' ? ' income' : '') + (state.category === cat ? ' active' : '');
+      var head = document.createElement('div'); head.className = 'head';
+      var avatar = document.createElement('div'); avatar.className = 'avatar sm'; avatar.textContent = label_text.charAt(0).toUpperCase();
+      var name = document.createElement('div'); name.className = 'cat-name'; name.textContent = label_text;
+      head.appendChild(avatar); head.appendChild(name);
+      var amt = document.createElement('div'); amt.className = 'amt'; amt.textContent = fmtRM(val);
+      var pct = document.createElement('div'); pct.className = 'pct';
+      pct.textContent = (total > 0 ? Math.round(val / total * 100) : 0) + pctSuffix;
+      card.appendChild(head); card.appendChild(amt); card.appendChild(pct);
+      if (isSingleMonth) {
+        var prevVal = prevByCat[cat] || 0;
+        if (prevVal > 0.01) {
+          var diffPct = Math.round((val - prevVal) / prevVal * 100);
+          var delta = document.createElement('div');
+          delta.className = 'delta ' + (diffPct > 0 ? 'up' : 'down');
+          delta.textContent = (diffPct > 0 ? '↑ ' : '↓ ') + window.ftT(diffPct > 0 ? 'up' : 'down')
+            + ' ' + Math.abs(diffPct) + '% ' + window.ftT('fromLastMonth');
+          card.appendChild(delta);
+        } else {
+          var delta2 = document.createElement('div'); delta2.className = 'delta';
+          delta2.textContent = window.ftT('noPriorMonth');
+          card.appendChild(delta2);
+        }
+      }
+      var track = document.createElement('div'); track.className = 'mini-track';
+      var fill = document.createElement('div'); fill.className = 'mini-fill'; fill.style.width = Math.max(val / maxV * 100, 2) + '%';
+      track.appendChild(fill);
+      card.appendChild(track);
+      card.addEventListener('click', function () {
+        state.category = (state.category === cat) ? null : cat;
+        renderAll();
+        if (state.category) {
+          var tsel = document.getElementById('trend-select') || document.getElementById('trend-select-daily') || document.getElementById('trend-select-yearly');
+          var th = tsel && tsel.previousElementSibling && tsel.previousElementSibling.previousElementSibling;
+          var target = (th && th.tagName === 'H2') ? th : tsel;
+          if (target && window.ftShowTabFor) window.ftShowTabFor(target);
+          if (target && target.scrollIntoView) {
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          }
+        }
+      });
+      container.appendChild(card);
+    });
+  }
+
+  // Senarai tersusun satu-baris (Monthly). Klik baris = tapis trend + jadual; klik lagi = nyahtapis.
+  function buildCategoryList(containerId, byCat, prevByCat, isSingleMonth, kind) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var items = Object.entries(byCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    container.innerHTML = '';
+    container.classList.toggle('no-delta', !isSingleMonth);
+    if (!items.length) {
+      var note = document.createElement('div'); note.className = 'note';
+      note.textContent = window.ftT('noData'); container.appendChild(note); return;
+    }
+    var total = items.reduce(function (s, kv) { return s + kv[1]; }, 0);
+    var maxV = items[0][1];
+    var pctSuffix = kind === 'income' ? window.ftT('pctOfIncome') : window.ftT('pctOfExpense');
+    items.forEach(function (kv) {
+      var cat = kv[0], val = kv[1], label_text = window.ftCatLabel(cat);
+      var pctNum = total > 0 ? Math.round(val / total * 100) : 0;
+      var row = document.createElement('button'); row.type = 'button';
+      row.className = 'cat-row' + (kind === 'income' ? ' income' : '') + (state.category === cat ? ' active' : '');
+      row.setAttribute('aria-pressed', state.category === cat ? 'true' : 'false');
+      var name = document.createElement('span'); name.className = 'cr-name'; name.textContent = label_text; name.title = label_text;
+      var track = document.createElement('span'); track.className = 'cr-track';
+      var fill = document.createElement('span'); fill.className = 'cr-fill'; fill.style.display = 'block';
+      fill.style.width = Math.max(val / maxV * 100, 2) + '%'; track.appendChild(fill);
+      var amt = document.createElement('span'); amt.className = 'cr-amt amt'; amt.textContent = fmtRM(val);
+      var pct = document.createElement('span'); pct.className = 'cr-pct'; pct.textContent = pctNum + '%'; pct.title = pctNum + pctSuffix;
+      var delta = document.createElement('span'); delta.className = 'cr-delta';
+      if (isSingleMonth) {
+        var prevVal = prevByCat[cat] || 0;
+        if (prevVal > 0.01) {
+          var diffPct = Math.round((val - prevVal) / prevVal * 100);
+          delta.className += diffPct > 0 ? ' up' : (diffPct < 0 ? ' down' : '');
+          delta.textContent = (diffPct > 0 ? '↑' : (diffPct < 0 ? '↓' : '=')) + Math.abs(diffPct) + '%';
+          delta.title = window.ftT(diffPct >= 0 ? 'up' : 'down') + ' ' + Math.abs(diffPct) + '% ' + window.ftT('fromLastMonth');
+        } else {
+          delta.textContent = '-'; delta.title = window.ftT('noPriorMonth');
+        }
+      }
+      row.appendChild(name); row.appendChild(track); row.appendChild(amt); row.appendChild(pct); row.appendChild(delta);
+      row.addEventListener('click', function () {
+        state.category = (state.category === cat) ? null : cat;
+        renderAll();
+      });
+      container.appendChild(row);
+    });
+    // Kategori belanja yg bersih NEGATIF (bayar balik/refund > belanja) tak muat dlm bar: tunjuk satu baris
+    // + jumlah, supaya senarai sentiasa padan dgn kad KPI.
+    var negSum = 0;
+    Object.keys(byCat).forEach(function (k) { if (byCat[k] < -0.01) negSum += byCat[k]; });
+    function sumRow(cls, label, value) {
+      var r = document.createElement('div'); r.className = 'cat-row cat-sum ' + cls;
+      var a = document.createElement('span'); a.className = 'cr-name'; a.textContent = label;
+      var b = document.createElement('span'); b.className = 'cr-track';
+      var c = document.createElement('span'); c.className = 'cr-amt amt'; c.textContent = (value < -0.005 ? '-' : '') + fmtRM(value);
+      r.appendChild(a); r.appendChild(b); r.appendChild(c);
+      container.appendChild(r);
+    }
+    if (kind === 'expense' && negSum < -0.01) sumRow('cat-neg', window.ftT('refundsNet'), negSum);
+    if (kind === 'expense') sumRow('cat-total', window.ftT('catTotal'), total + negSum);
+  }
+
+  function renderCategoryCards(rows, f) {
+    var byCat = categoryTotals(rows);
+    var heading = document.getElementById('cat-section-period');
+    var isSingleMonth = f.y !== 'all' && f.m !== 'all';
+    if (heading) heading.textContent = isSingleMonth ? ' — ' + monthNames()[f.m] + ' ' + f.y : (f.y !== 'all' ? ' — ' + f.y : '');
+    var prevByCat = {};
+    if (isSingleMonth) {
+      var prevYM = prevYearMonth(f.y, f.m), cut = partialCutoff(f.y, f.m);
+      DATA.transactions.forEach(function (t) {
+        if (t.is_self_transfer || INCOME_CATS.has(t.category) || t.date.slice(0, 7) !== prevYM || (cut && t.date.slice(8, 10) > cut)) return;
+        prevByCat[t.category] = (prevByCat[t.category] || 0) + (t.money_out - t.money_in);
+      });
+    }
+    if (document.getElementById('expense-cat-list')) {
+      buildCategoryList('expense-cat-list', byCat, prevByCat, isSingleMonth, 'expense');
+      return;
+    }
+    renderCategoryBarChart('expense-cat-chart', byCat, 'expense');
+    buildCategoryCardGrid('category-cards', byCat, prevByCat, isSingleMonth, 'expense');
+  }
+
+  function renderIncomeCategoryCards(rows, f) {
+    if (!document.getElementById('income-category-cards') && !document.getElementById('income-cat-list')) return;
+    var byCat = incomeCategoryTotals(rows);
+    var heading = document.getElementById('income-cat-section-period');
+    var isSingleMonth = f.y !== 'all' && f.m !== 'all';
+    if (heading) heading.textContent = isSingleMonth ? ' — ' + monthNames()[f.m] + ' ' + f.y : (f.y !== 'all' ? ' — ' + f.y : '');
+    var prevByCat = {};
+    if (isSingleMonth) {
+      var prevYM = prevYearMonth(f.y, f.m), cut = partialCutoff(f.y, f.m);
+      DATA.transactions.forEach(function (t) {
+        if (t.is_self_transfer || !INCOME_CATS.has(t.category) || t.date.slice(0, 7) !== prevYM || (cut && t.date.slice(8, 10) > cut)) return;
+        prevByCat[t.category] = (prevByCat[t.category] || 0) + (t.money_in - t.money_out);
+      });
+    }
+    if (document.getElementById('income-cat-list')) {
+      buildCategoryList('income-cat-list', byCat, prevByCat, isSingleMonth, 'income');
+      return;
+    }
+    renderCategoryBarChart('income-cat-chart', byCat, 'income');
+    buildCategoryCardGrid('income-category-cards', byCat, prevByCat, isSingleMonth, 'income');
+  }
+
+  function appendBold(parent, text, cls) {
+    var b = document.createElement('b');
+    if (cls) b.className = cls;
+    b.textContent = text;
+    parent.appendChild(b);
+  }
+
+  function renderNarrative(rows, f) {
+    var el = document.getElementById('narrative');
+    if (!el) return;
+    el.innerHTML = '';
+    var lang = window.FT_LANG;
+    var income = 0, expense = 0;
+    rows.forEach(function (r) { income += incOf(r); expense += expOf(r); });
+    var byCat = categoryTotals(rows);
+    var topCat = null, topVal = 0;
+    Object.keys(byCat).forEach(function (c) { if (byCat[c] > topVal) { topVal = byCat[c]; topCat = c; } });
+    var periodLabel = (f.m !== 'all' ? monthNames()[f.m] + ' ' : '') + (f.y !== 'all' ? f.y : window.ftT('allTime'));
+    // Semua tempoh: papar julat sebenar dari data (bulan paling awal - paling akhir ada aktiviti).
+    var spanFrom = '', spanTo = '';
+    if (f.y === 'all' && f.m === 'all') {
+      rows.forEach(function (r) {
+        if (incOf(r) + expOf(r) <= 0 || !r.date) return;
+        if (!spanFrom || r.date < spanFrom) spanFrom = r.date;
+        if (!spanTo || r.date > spanTo) spanTo = r.date;
+      });
+      if (spanFrom) {
+        var mn = monthNames();
+        periodLabel = mn[spanFrom.slice(5, 7)] + ' ' + spanFrom.slice(0, 4) +
+          (lang === 'ms' ? ' hingga ' : ' to ') +
+          mn[spanTo.slice(5, 7)] + ' ' + spanTo.slice(0, 4);
+      }
+    }
+
+    // Empty state: bulan tanpa aktiviti bermakna (< RM1) - jangan tunjuk "RM0.00 ... 100% lower".
+    if (f.m !== 'all' && income + expense < 1) {
+      var pe = document.createElement('p');
+      pe.textContent = lang === 'ms'
+        ? 'Belum ada transaksi bermakna untuk ' + periodLabel + '. Guna anak panah atau pilihan bulan untuk lihat bulan lain.'
+        : 'No meaningful transactions for ' + periodLabel + ' yet. Use the arrows or month picker to view another month.';
+      el.appendChild(pe);
+      return;
+    }
+
+    var p1 = document.createElement('p');
+    if (lang === 'ms') {
+      p1.appendChild(document.createTextNode((spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + ', anda masuk '));
+      appendBold(p1, fmtRM(income), 'hi-pos');
+      p1.appendChild(document.createTextNode(' dan belanja '));
+      appendBold(p1, fmtRM(expense), 'hi-neg');
+      if (!isIncomplete(rows)) {
+        p1.appendChild(document.createTextNode(', baki bersih '));
+        appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense), 'nw');
+      }
+      p1.appendChild(document.createTextNode('.'));
+    } else {
+      p1.appendChild(document.createTextNode((spanFrom ? 'From ' : 'In ') + periodLabel + ', you brought in '));
+      appendBold(p1, fmtRM(income), 'hi-pos');
+      p1.appendChild(document.createTextNode(' and spent '));
+      appendBold(p1, fmtRM(expense), 'hi-neg');
+      if (!isIncomplete(rows)) {
+        p1.appendChild(document.createTextNode(', for a net of '));
+        appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense), 'nw');
+      }
+      p1.appendChild(document.createTextNode('.'));
+    }
+    el.appendChild(p1);
+
+    if (topCat && topVal > 0.01) {
+      var pct = expense > 0 ? Math.round(topVal / expense * 100) : 0;
+      var p2 = document.createElement('p');
+      var topLabel = window.ftCatLabel(topCat);
+      if (lang === 'ms') {
+        p2.appendChild(document.createTextNode('Perbelanjaan terbesar ialah '));
+        appendBold(p2, topLabel);
+        p2.appendChild(document.createTextNode(' (' + fmtRM(topVal) + ', ' + pct + '% drpd belanja).'));
+      } else {
+        p2.appendChild(document.createTextNode('Your biggest expense was '));
+        appendBold(p2, topLabel);
+        p2.appendChild(document.createTextNode(' (' + fmtRM(topVal) + ', ' + pct + '% of spending).'));
+      }
+      el.appendChild(p2);
+    }
+
+    if (f.y !== 'all' && f.m !== 'all') {
+      var prevYM = prevYearMonth(f.y, f.m);
+      var prevExpense = 0, cutN = partialCutoff(f.y, f.m);
+      DATA.transactions.forEach(function (t) { if (!t.is_self_transfer && t.date.slice(0, 7) === prevYM && !(cutN && t.date.slice(8, 10) > cutN)) prevExpense += expOf(t); });
+      if (prevExpense > 1) {
+        var diffPct = Math.round((expense - prevExpense) / prevExpense * 100);
+        if (Math.abs(diffPct) >= 1) {
+          var p3 = document.createElement('p');
+          if (lang === 'ms') {
+            p3.appendChild(document.createTextNode('Ni '));
+            appendBold(p3, (diffPct > 0 ? 'naik ' : 'turun ') + Math.abs(diffPct) + '%', diffPct > 0 ? 'hi-neg' : 'hi-pos');
+            p3.appendChild(document.createTextNode(cutN ? ' berbanding hari yang sama (1-' + parseInt(cutN, 10) + ') bulan sebelumnya.' : ' berbanding bulan sebelumnya.'));
+          } else {
+            p3.appendChild(document.createTextNode("That's "));
+            appendBold(p3, Math.abs(diffPct) + '% ' + (diffPct > 0 ? 'higher' : 'lower'), diffPct > 0 ? 'hi-neg' : 'hi-pos');
+            p3.appendChild(document.createTextNode(cutN ? ' than the same days (1-' + parseInt(cutN, 10) + ') of the previous month.' : ' than the previous month.'));
+          }
+          el.appendChild(p3);
+        }
+      }
+    }
+  }
+
+  function categoryTrendList() {
+    // Expense DAN income category - dua-dua boleh dipilih utk trend garis
+    // (kad "Income by Category" pun klik-to-trend, bukan expense je).
+    var totalByCat = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer) return;
+      var isIncome = INCOME_CATS.has(t.category);
+      var v = isIncome ? (t.money_in - t.money_out) : (t.money_out - t.money_in);
+      totalByCat[t.category] = (totalByCat[t.category] || 0) + v;
+    });
+    return Object.entries(totalByCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; }).map(function (kv) { return kv[0]; });
+  }
+
+  // Satu seksyen, satu dropdown - gabung "Trend Bulanan" (masuk vs belanja,
+  // bar) dengan "Trend ikut Kategori" (satu kategori, garis) jadi SATU carta
+  // bertukar mod (bukan 2 carta bersebelahan macam sebelum ni). "" = Semua
+  // Kategori -> bar masuk/belanja (boleh klik bulan utk tapis terus). Pilih
+  // kategori -> garis+kawasan satu kategori tu sepanjang sejarah (bukan
+  // top-4+"Lain-lain" - kategori yang user nak lihat selalunya BUKAN top-4
+  // by total, jadi terlipat masuk "Lain-lain" dan "hilang" bila diklik - bug
+  // asal yang user komplen). Dropdown di sini DAN klik kad kategori bawah
+  // dua-dua sync kat `state.category`.
+  function renderTrendSection(f) {
+    var select = document.getElementById('trend-select');
+    var barsWrap = document.getElementById('trend-bars-wrap');
+    var lineWrap = document.getElementById('trend-line-wrap');
+    if (!select || !barsWrap || !lineWrap) return;
+    var cats = categoryTrendList();
+    var optionsKey = window.FT_LANG + '|' + cats.join('|');
+    if (select.dataset.built !== optionsKey) {
+      select.innerHTML = '';
+      var allOpt = document.createElement('option');
+      allOpt.value = ''; allOpt.textContent = window.ftT('allCategoriesOpt');
+      select.appendChild(allOpt);
+      cats.forEach(function (c) {
+        var o = document.createElement('option'); o.value = c; o.textContent = window.ftCatLabel(c); select.appendChild(o);
+      });
+      select.dataset.built = optionsKey;
+    }
+    var current = (state.category && cats.indexOf(state.category) !== -1) ? state.category : '';
+    select.value = current;
+
+    var side = barsWrap.parentNode, sideH = side && side.querySelector('h2'), sideN = side && side.querySelector('.note');
+    if (sideH && sideN) {
+      var yrly = yearlyTrend();
+      if (sideH.dataset.enMonthly === undefined) {
+        sideH.dataset.enMonthly = sideH.getAttribute('data-en'); sideH.dataset.msMonthly = sideH.getAttribute('data-ms');
+        sideN.dataset.enMonthly = sideN.getAttribute('data-en'); sideN.dataset.msMonthly = sideN.getAttribute('data-ms');
+      }
+      var en1 = yrly ? 'Yearly Trend' : sideH.dataset.enMonthly, ms1 = yrly ? 'Trend Tahunan' : sideH.dataset.msMonthly;
+      var en2 = (!yrly && f.from) ? 'All Categories: last 12 months, income vs expenses by month. Pick a category (or click a row) to see its own trend.' : yrly ? 'All Categories: full history, income vs expenses by year. Earlier years only have receipts and tax documents, so they look smaller. Pick a category (or click a row) to see its own yearly trend.' : sideN.dataset.enMonthly;
+      var ms2 = (!yrly && f.from) ? 'Semua Kategori: 12 bulan terkini, masuk vs belanja tiap bulan. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri.' : yrly ? 'Semua Kategori: sejarah penuh, masuk vs belanja tiap tahun. Tahun awal hanya ada resit dan dokumen cukai, jadi nampak kecil. Pilih kategori (atau klik baris) untuk tengok trend tahunannya.' : sideN.dataset.msMonthly;
+      sideH.setAttribute('data-en', en1); sideH.setAttribute('data-ms', ms1);
+      sideN.setAttribute('data-en', en2); sideN.setAttribute('data-ms', ms2);
+      sideH.textContent = window.FT_LANG === 'ms' ? ms1 : en1;
+      sideN.textContent = window.FT_LANG === 'ms' ? ms2 : en2;
+    }
+
+    if (current === '') {
+      barsWrap.style.display = ''; lineWrap.style.display = 'none';
+      renderMonthChart(f);
+      return;
+    }
+    barsWrap.style.display = 'none'; lineWrap.style.display = '';
+
+    var svg = document.getElementById('cat-trend-chart');
+    var statEl = document.getElementById('cat-trend-stat');
+    var yrlyCat = yearlyTrend();
+
+    var isIncome = INCOME_CATS.has(current);
+    var seriesColor = isIncome ? 'var(--series-1)' : 'var(--series-2)';
+    var byMonth = {};
+    var months = [];
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || t.category !== current) return;
+      if (f.from && t.date.slice(0, 7) < f.from.slice(0, 7)) return;
+      var mk = yrlyCat ? t.date.slice(0, 4) : t.date.slice(0, 7);
+      if (months.indexOf(mk) === -1) months.push(mk);
+      var v = isIncome ? (t.money_in - t.money_out) : (t.money_out - t.money_in);
+      byMonth[mk] = (byMonth[mk] || 0) + v;
+    });
+    months.sort();
+    var maxV = 1;
+    months.forEach(function (mk) { maxV = Math.max(maxV, byMonth[mk] || 0); });
+
+    if (statEl) {
+      if (months.length) {
+        var total = months.reduce(function (s, mk) { return s + (byMonth[mk] || 0); }, 0);
+        var peakMk = months.reduce(function (p, mk) { return (byMonth[mk] || 0) > (byMonth[p] || 0) ? mk : p; }, months[0]);
+        if (yrlyCat) {
+          statEl.textContent = window.FT_LANG === 'ms'
+            ? ('Purata ' + fmtRM(total / months.length) + ' setahun (' + months.length + ' tahun); tertinggi ' + peakMk + ': ' + fmtRM(byMonth[peakMk]))
+            : ('Average ' + fmtRM(total / months.length) + ' per year (' + months.length + ' years); peak ' + peakMk + ': ' + fmtRM(byMonth[peakMk]));
+        } else {
+          statEl.textContent = window.ftFmt('avgPerMonth', [fmtRM(total / months.length), months.length,
+            monthNames()[peakMk.slice(5, 7)] + ' ' + peakMk.slice(0, 4), fmtRM(byMonth[peakMk])]);
+        }
+      } else {
+        statEl.textContent = '';
+      }
+    }
+
+    var W = 1000, H = 200, padBottom = 22;
+    var plotH = H - padBottom;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    function xAt(i) { return months.length > 1 ? (i / (months.length - 1)) * W : W / 2; }
+    var pts = months.map(function (mk, i) { return [xAt(i), Math.min(plotH, plotH - ((byMonth[mk] || 0) / maxV) * plotH)]; });
+
+    if (pts.length) {
+      var areaPts = [[pts[0][0], plotH]].concat(pts).concat([[pts[pts.length - 1][0], plotH]]);
+      var area = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      area.setAttribute('points', areaPts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      area.setAttribute('style', 'fill:' + seriesColor + '; opacity:0.12');
+      svg.appendChild(area);
+
+      var line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      line.setAttribute('points', pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      line.setAttribute('class', 'trend-line');
+      line.setAttribute('style', 'stroke:' + seriesColor);
+      svg.appendChild(line);
+    }
+    pts.forEach(function (p, i) {
+      var mk = months[i], v = byMonth[mk] || 0;
+      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
+      dot.setAttribute('style', 'fill:' + seriesColor);
+      dot.setAttribute('data-tooltip', (yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4)) + ': ' + fmtRM(v));
+      svg.appendChild(dot);
+    });
+    var labelEvery = yrlyCat ? 1 : (months.length > 16 ? 3 : (months.length > 8 ? 2 : 1));
+    months.forEach(function (mk, i) {
+      if (i % labelEvery !== 0) return;
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
+      t.textContent = yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4);
+      svg.appendChild(t);
+    });
+    if (window.wireTooltips) window.wireTooltips(svg);
+  }
+
+  // Versi "dalam SATU tempoh terfilter" (Daily Trend kat Monthly Expenses,
+  // Yearly Trend kat Yearly Expenses - elemen masing2 tak wujud kat page
+  // lain, so fungsi ni no-op di situ) - konsep sama macam
+  // renderTrendSection/categoryTrendList di atas, cuma skop filter `f`
+  // (hari dalam SATU bulan, ATAU bulan dalam SATU tahun), bukan merentas
+  // sejarah penuh. Kongsi `state.category` yang sama dgn kad kategori +
+  // dropdown Monthly Trend - klik kad pun terus tukar carta ni.
+  function categoryTrendListPeriod(f) {
+    var totalByCat = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || !matchesFilter(t, f)) return;
+      var isIncome = INCOME_CATS.has(t.category);
+      var v = isIncome ? (t.money_in - t.money_out) : (t.money_out - t.money_in);
+      totalByCat[t.category] = (totalByCat[t.category] || 0) + v;
+    });
+    return Object.entries(totalByCat).filter(function (kv) { return kv[1] > 0.01; })
+      .sort(function (a, b) { return b[1] - a[1]; }).map(function (kv) { return kv[0]; });
+  }
+
+  function renderDayChart(f) {
+    var container = document.getElementById('day-chart');
+    if (!container) return;
+    var byIncome = {}, byExpense = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || !matchesFilter(t, f)) return;
+      byIncome[t.date] = (byIncome[t.date] || 0) + incOf(t);
+      byExpense[t.date] = (byExpense[t.date] || 0) + expOf(t);
+    });
+    var daysInMonth = new Date(parseInt(f.y, 10), parseInt(f.m, 10), 0).getDate();
+    var days = [];
+    for (var d = 1; d <= daysInMonth; d++) {
+      days.push(f.y + '-' + f.m + '-' + (d < 10 ? '0' : '') + d);
+    }
+    var maxV = 1;
+    days.forEach(function (dk) { maxV = Math.max(maxV, byIncome[dk] || 0, byExpense[dk] || 0); });
+    container.innerHTML = '';
+    [25, 50, 75, 100].forEach(function (p) {
+      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
+      container.appendChild(g);
+    });
+    var labelEvery = days.length > 20 ? 5 : (days.length > 10 ? 2 : 1);
+    days.forEach(function (dk, idx) {
+      var dayNum = parseInt(dk.slice(8, 10), 10);
+      var inc = Math.max(byIncome[dk] || 0, 0), exp = Math.max(byExpense[dk] || 0, 0);
+      var col = document.createElement('div'); col.className = 'month-col';
+      var bars = document.createElement('div'); bars.className = 'month-bars';
+      var incBar = document.createElement('div'); incBar.className = 'mbar income';
+      incBar.style.height = Math.max(inc / maxV * 100, inc ? 1 : 0) + '%';
+      incBar.setAttribute('data-tooltip', dk + ' - ' + window.ftT('income') + ': ' + fmtRM(inc));
+      var expBar = document.createElement('div'); expBar.className = 'mbar expense';
+      expBar.style.height = Math.max(exp / maxV * 100, exp ? 1 : 0) + '%';
+      expBar.setAttribute('data-tooltip', dk + ' - ' + window.ftT('expense') + ': ' + fmtRM(exp));
+      bars.appendChild(incBar); bars.appendChild(expBar);
+      col.appendChild(bars);
+      var label = document.createElement('div'); label.className = 'month-label';
+      if (idx % labelEvery === 0) label.textContent = String(dayNum);
+      col.appendChild(label);
+      container.appendChild(col);
+    });
+    scrollifyChart(container);
+    if (window.wireTooltips) window.wireTooltips(container);
+  }
+
+  function renderDailyTrendSection(f) {
+    var select = document.getElementById('trend-select-daily');
+    var barsWrap = document.getElementById('trend-bars-wrap-daily');
+    var lineWrap = document.getElementById('trend-line-wrap-daily');
+    if (!select || !barsWrap || !lineWrap) return;
+    var cats = categoryTrendListPeriod(f);
+    var optionsKey = window.FT_LANG + '|' + f.y + f.m + '|' + cats.join('|');
+    if (select.dataset.built !== optionsKey) {
+      select.innerHTML = '';
+      var allOpt = document.createElement('option');
+      allOpt.value = ''; allOpt.textContent = window.ftT('allCategoriesOpt');
+      select.appendChild(allOpt);
+      cats.forEach(function (c) {
+        var o = document.createElement('option'); o.value = c; o.textContent = window.ftCatLabel(c); select.appendChild(o);
+      });
+      select.dataset.built = optionsKey;
+    }
+    var current = (state.category && cats.indexOf(state.category) !== -1) ? state.category : '';
+    select.value = current;
+
+    if (current === '') {
+      barsWrap.style.display = ''; lineWrap.style.display = 'none';
+      renderDayChart(f);
+      return;
+    }
+    barsWrap.style.display = 'none'; lineWrap.style.display = '';
+
+    var svg = document.getElementById('cat-trend-chart-daily');
+    var statEl = document.getElementById('cat-trend-stat-daily');
+    var isIncome = INCOME_CATS.has(current);
+    var seriesColor = isIncome ? 'var(--series-1)' : 'var(--series-2)';
+
+    var byDay = {};
+    var days = [];
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || t.category !== current || !matchesFilter(t, f)) return;
+      if (days.indexOf(t.date) === -1) days.push(t.date);
+      var v = isIncome ? (t.money_in - t.money_out) : (t.money_out - t.money_in);
+      byDay[t.date] = (byDay[t.date] || 0) + v;
+    });
+    days.sort();
+    var maxV = 1;
+    days.forEach(function (dk) { maxV = Math.max(maxV, byDay[dk] || 0); });
+
+    if (statEl) {
+      if (days.length) {
+        var total = days.reduce(function (s, dk) { return s + (byDay[dk] || 0); }, 0);
+        var peakDk = days.reduce(function (p, dk) { return (byDay[dk] || 0) > (byDay[p] || 0) ? dk : p; }, days[0]);
+        var peakLabel = parseInt(peakDk.slice(8, 10), 10) + ' ' + monthNames()[peakDk.slice(5, 7)] + ' ' + peakDk.slice(0, 4);
+        statEl.textContent = window.ftFmt('avgPerDay', [fmtRM(total / days.length), days.length, peakLabel, fmtRM(byDay[peakDk])]);
+      } else {
+        statEl.textContent = '';
+      }
+    }
+
+    var W = 1000, H = 200, padBottom = 22;
+    var plotH = H - padBottom;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    function xAt(i) { return days.length > 1 ? (i / (days.length - 1)) * W : W / 2; }
+    var pts = days.map(function (dk, i) { return [xAt(i), Math.min(plotH, plotH - ((byDay[dk] || 0) / maxV) * plotH)]; });
+
+    if (pts.length) {
+      var areaPts = [[pts[0][0], plotH]].concat(pts).concat([[pts[pts.length - 1][0], plotH]]);
+      var area = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      area.setAttribute('points', areaPts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      area.setAttribute('style', 'fill:' + seriesColor + '; opacity:0.12');
+      svg.appendChild(area);
+
+      var line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      line.setAttribute('points', pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      line.setAttribute('class', 'trend-line');
+      line.setAttribute('style', 'stroke:' + seriesColor);
+      svg.appendChild(line);
+    }
+    pts.forEach(function (p, i) {
+      var dk = days[i], v = byDay[dk] || 0;
+      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
+      dot.setAttribute('style', 'fill:' + seriesColor);
+      dot.setAttribute('data-tooltip', dk + ': ' + fmtRM(v));
+      svg.appendChild(dot);
+    });
+    var labelEvery = days.length > 16 ? 3 : (days.length > 8 ? 2 : 1);
+    days.forEach(function (dk, i) {
+      if (i % labelEvery !== 0) return;
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
+      t.textContent = String(parseInt(dk.slice(8, 10), 10));
+      svg.appendChild(t);
+    });
+    if (window.wireTooltips) window.wireTooltips(svg);
+  }
+
+  // Versi "Yearly Trend" (page Yearly Expenses je) - sama struktur dgn
+  // renderDayChart/renderDailyTrendSection atas, cuma bucket BULAN dalam
+  // SATU tahun terpilih (f.y, f.m sentiasa 'all' kat page ni) bukan hari
+  // dalam SATU bulan. 12 bucket fixed (Jan..Dis tahun tu), bukan ikut
+  // transaksi sedia ada je - supaya bulan kosong pun nampak gap dlm carta.
+  function renderYearMonthChart(f) {
+    var container = document.getElementById('year-month-chart');
+    if (!container) return;
+    var byIncome = {}, byExpense = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || !matchesFilter(t, f)) return;
+      var mk = t.date.slice(0, 7);
+      byIncome[mk] = (byIncome[mk] || 0) + incOf(t);
+      byExpense[mk] = (byExpense[mk] || 0) + expOf(t);
+    });
+    var months = [];
+    for (var mm = 1; mm <= 12; mm++) { months.push(f.y + '-' + (mm < 10 ? '0' : '') + mm); }
+    var maxV = 1;
+    months.forEach(function (mk) { maxV = Math.max(maxV, byIncome[mk] || 0, byExpense[mk] || 0); });
+    container.innerHTML = '';
+    [25, 50, 75, 100].forEach(function (p) {
+      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
+      container.appendChild(g);
+    });
+    months.forEach(function (mk) {
+      var mmk = mk.slice(5, 7);
+      var inc = Math.max(byIncome[mk] || 0, 0), exp = Math.max(byExpense[mk] || 0, 0);
+      var col = document.createElement('div'); col.className = 'month-col';
+      var bars = document.createElement('div'); bars.className = 'month-bars';
+      var incBar = document.createElement('div'); incBar.className = 'mbar income';
+      incBar.style.height = Math.max(inc / maxV * 100, inc ? 1 : 0) + '%';
+      incBar.setAttribute('data-tooltip', monthNames()[mmk] + ' ' + f.y + ' - ' + window.ftT('income') + ': ' + fmtRM(inc));
+      var expBar = document.createElement('div'); expBar.className = 'mbar expense';
+      expBar.style.height = Math.max(exp / maxV * 100, exp ? 1 : 0) + '%';
+      expBar.setAttribute('data-tooltip', monthNames()[mmk] + ' ' + f.y + ' - ' + window.ftT('expense') + ': ' + fmtRM(exp));
+      bars.appendChild(incBar); bars.appendChild(expBar);
+      col.appendChild(bars);
+      var label = document.createElement('div'); label.className = 'month-label';
+      label.textContent = monthNames()[mmk];
+      col.appendChild(label);
+      container.appendChild(col);
+    });
+    if (window.wireTooltips) window.wireTooltips(container);
+  }
+
+  function renderYearlyTrendSection(f) {
+    var select = document.getElementById('trend-select-yearly');
+    var barsWrap = document.getElementById('trend-bars-wrap-yearly');
+    var lineWrap = document.getElementById('trend-line-wrap-yearly');
+    if (!select || !barsWrap || !lineWrap) return;
+    var cats = categoryTrendListPeriod(f);
+    var optionsKey = window.FT_LANG + '|' + f.y + '|' + cats.join('|');
+    if (select.dataset.built !== optionsKey) {
+      select.innerHTML = '';
+      var allOpt = document.createElement('option');
+      allOpt.value = ''; allOpt.textContent = window.ftT('allCategoriesOpt');
+      select.appendChild(allOpt);
+      cats.forEach(function (c) {
+        var o = document.createElement('option'); o.value = c; o.textContent = window.ftCatLabel(c); select.appendChild(o);
+      });
+      select.dataset.built = optionsKey;
+    }
+    var current = (state.category && cats.indexOf(state.category) !== -1) ? state.category : '';
+    select.value = current;
+
+    if (current === '') {
+      barsWrap.style.display = ''; lineWrap.style.display = 'none';
+      renderYearMonthChart(f);
+      return;
+    }
+    barsWrap.style.display = 'none'; lineWrap.style.display = '';
+
+    var svg = document.getElementById('cat-trend-chart-yearly');
+    var statEl = document.getElementById('cat-trend-stat-yearly');
+    var isIncome = INCOME_CATS.has(current);
+    var seriesColor = isIncome ? 'var(--series-1)' : 'var(--series-2)';
+
+    var months = [];
+    for (var mm = 1; mm <= 12; mm++) { months.push(f.y + '-' + (mm < 10 ? '0' : '') + mm); }
+    var byMonth = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || t.category !== current || !matchesFilter(t, f)) return;
+      var mk = t.date.slice(0, 7);
+      var v = isIncome ? (t.money_in - t.money_out) : (t.money_out - t.money_in);
+      byMonth[mk] = (byMonth[mk] || 0) + v;
+    });
+    var maxV = 1;
+    months.forEach(function (mk) { maxV = Math.max(maxV, byMonth[mk] || 0); });
+
+    if (statEl) {
+      var activeMonths = months.filter(function (mk) { return (byMonth[mk] || 0) > 0.01; });
+      if (activeMonths.length) {
+        var total = activeMonths.reduce(function (s, mk) { return s + (byMonth[mk] || 0); }, 0);
+        var peakMk = activeMonths.reduce(function (p, mk) { return (byMonth[mk] || 0) > (byMonth[p] || 0) ? mk : p; }, activeMonths[0]);
+        statEl.textContent = window.ftFmt('avgPerMonth', [fmtRM(total / activeMonths.length), activeMonths.length,
+          monthNames()[peakMk.slice(5, 7)] + ' ' + peakMk.slice(0, 4), fmtRM(byMonth[peakMk])]);
+      } else {
+        statEl.textContent = '';
+      }
+    }
+
+    var W = 1000, H = 200, padBottom = 22;
+    var plotH = H - padBottom;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    function xAt(i) { return (i / (months.length - 1)) * W; }
+    var pts = months.map(function (mk, i) { return [xAt(i), Math.min(plotH, plotH - ((byMonth[mk] || 0) / maxV) * plotH)]; });
+
+    var areaPts = [[pts[0][0], plotH]].concat(pts).concat([[pts[pts.length - 1][0], plotH]]);
+    var area = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    area.setAttribute('points', areaPts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+    area.setAttribute('style', 'fill:' + seriesColor + '; opacity:0.12');
+    svg.appendChild(area);
+
+    var line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('points', pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+    line.setAttribute('class', 'trend-line');
+    line.setAttribute('style', 'stroke:' + seriesColor);
+    svg.appendChild(line);
+
+    pts.forEach(function (p, i) {
+      var mk = months[i], v = byMonth[mk] || 0;
+      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
+      dot.setAttribute('style', 'fill:' + seriesColor);
+      dot.setAttribute('data-tooltip', monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4) + ': ' + fmtRM(v));
+      svg.appendChild(dot);
+    });
+    months.forEach(function (mk, i) {
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
+      t.textContent = monthNames()[mk.slice(5, 7)];
+      svg.appendChild(t);
+    });
+    if (window.wireTooltips) window.wireTooltips(svg);
+  }
+
+  function txnRow(r) {
+    var tr = document.createElement('tr');
+    if (r.is_self_transfer) tr.className = 'self-transfer';
+    // Pre-auth (tahanan kad/pam yg dilepaskan): keluar + masuk sama jumlah = bersih sifar. Pudarkan + label.
+    var isPre = r.description.indexOf('PRE-AUTH') === 0;
+    if (isPre) tr.className = (tr.className ? tr.className + ' ' : '') + 'preauth';
+    var tdDate = document.createElement('td'); tdDate.textContent = r.date;
+    var tdDesc = document.createElement('td'); tdDesc.textContent = (isPre ? window.ftT('preauthLbl') + ' - ' : '') + r.description;
+    var tdRc = document.createElement('td'); tdRc.className = 'rc-cell';
+    window.ftReceiptChips(tdRc, r.date, r.description, r.money_out);
+    var tdCat = document.createElement('td'); tdCat.textContent = window.ftCatLabel(r.category);
+    var tdAmt = document.createElement('td'); tdAmt.className = 'amt';
+    var out = r.money_out > 0;
+    tdAmt.textContent = (out ? '-' : '+') + fmtRM(out ? r.money_out : r.money_in);
+    tr.appendChild(tdDate); tr.appendChild(tdDesc); tr.appendChild(tdCat); tr.appendChild(tdRc); tr.appendChild(tdAmt);
+    return tr;
+  }
+
+  function sortKeyValue(r, col) {
+    if (col === 'date') return r.date;
+    if (col === 'description') return r.description.toLowerCase();
+    if (col === 'category') return window.ftCatLabel(r.category).toLowerCase();
+    if (col === 'receipt') return window.ftReceiptSortKey(r.date, r.description, r.money_out);
+    if (col === 'amount') return r.money_out > 0 ? -r.money_out : r.money_in;
+    return '';
+  }
+
+  // Pulangkan rows (copy) tersusun ikut klik header tersimpan dlm
+  // `tableSort[tableName]`. `fallback()` bagi order DEFAULT (sebelum user
+  // klik header apa-apa) - setiap jadual ada default order sendiri.
+  function sortRows(rows, tableName, fallback) {
+    var s = tableSort[tableName];
+    if (!s || !s.col) return fallback ? fallback(rows) : rows;
+    var sorted = rows.slice().sort(function (a, b) {
+      var av = sortKeyValue(a, s.col), bv = sortKeyValue(b, s.col);
+      if (av < bv) return -1;
+      if (av > bv) return 1;
+      return 0;
+    });
+    if (s.dir === 'desc') sorted.reverse();
+    return sorted;
+  }
+
+  function updateSortArrows(table, tableName) {
+    var s = tableSort[tableName];
+    table.querySelectorAll('th[data-sort-key]').forEach(function (th) {
+      var arrow = th.querySelector('.sort-arrow');
+      th.setAttribute('aria-sort', (s && s.col === th.dataset.sortKey) ? (s.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+      if (!arrow) return;
+      arrow.textContent = (s && s.col === th.dataset.sortKey) ? (s.dir === 'desc' ? ' ▼' : ' ▲') : '';
+    });
+  }
+
+  function setupSortableHeaders() {
+    document.querySelectorAll('table[data-table] th[data-sort-key]').forEach(function (th) {
+      th.tabIndex = 0; th.setAttribute('role', 'columnheader');
+      th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } });
+      th.addEventListener('click', function () {
+        var table = th.closest('table');
+        var tableName = table.dataset.table;
+        var col = th.dataset.sortKey;
+        var s = tableSort[tableName];
+        tableSort[tableName] = (s && s.col === col) ? { col: col, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { col: col, dir: 'asc' };
+        updateSortArrows(table, tableName);
+        renderAll();
+      });
+    });
+  }
+
+  function renderLainLain(rows) {
+    var body = document.getElementById('lain-lain-body');
+    body.innerHTML = '';
+    var items = rows.filter(function (r) { return r.category === 'Lain-lain'; });
+    var heading = document.getElementById('lain-lain-heading');
+    var note = document.getElementById('lain-lain-note');
+    var wrap = document.getElementById('lain-lain-wrap');
+    var badge = document.getElementById('lain-badge');
+    if (badge && !badge.dataset.bound) {
+      badge.dataset.bound = '1';
+      // Buka page Transaksi yg sudah ditapis ke 'Lain-lain' (tapis, susun dan carian tersedia di situ).
+      badge.addEventListener('click', function () { window.location.href = 'transactions.html?cat=' + encodeURIComponent('Lain-lain'); });
+    }
+    if (!items.length) {
+      heading.style.display = 'none'; note.style.display = 'none'; wrap.style.display = 'none';
+      if (badge) badge.hidden = true;
+      return;
+    }
+    if (badge) { badge.hidden = false; badge.textContent = window.ftT('unidentified') + ' (' + items.length + ')'; }
+    heading.textContent = window.ftT('unidentified') + ' (' + items.length + ')';
+    heading.style.display = ''; note.style.display = ''; wrap.style.display = '';
+    sortRows(items, 'lain').forEach(function (r) { body.appendChild(txnRow(r)); });
+  }
+
+  function renderTable(rows) {
+    var body = document.getElementById('all-txn-body');
+    var q = document.getElementById('f-search').value.trim().toLowerCase();
+    body.innerHTML = '';
+    var filtered = q ? rows.filter(function (r) {
+      return r.description.toLowerCase().indexOf(q) !== -1 || r.category.toLowerCase().indexOf(q) !== -1;
+    }) : rows;
+    sortRows(filtered, 'all', function (rs) { return rs.slice().reverse(); }).forEach(function (r) { body.appendChild(txnRow(r)); });
+  }
+
+  function updateNote(f) {
+    var note = document.getElementById('f-note');
+    if (!note) return;
+    var parts = [];
+    if (f.y !== 'all' || f.m !== 'all') {
+      parts.push((f.m !== 'all' ? monthNames()[f.m] + ' ' : '') + (f.y !== 'all' ? f.y : window.ftT('allYears')));
+    }
+    if (state.category) parts.push(window.ftT('category') + ': ' + window.ftCatLabel(state.category));
+    note.textContent = parts.length ? window.ftT('filtering') + ' ' + parts.join(' · ') : '';
+  }
+
+  function stepMonth(delta) {
+    var f = currentFilter();
+    var y = f.y === 'all' ? parseInt(LATEST_Y, 10) : parseInt(f.y, 10);
+    var m = f.m === 'all' ? parseInt(LATEST_M, 10) : parseInt(f.m, 10);
+    m += delta;
+    if (m < 1) { m = 12; y -= 1; } else if (m > 12) { m = 1; y += 1; }
+    // Clamp kat sempadan tahun yg ADA data - tanpa ni, "next" lepas bulan
+    // terakhir cuba set f-year ke tahun yg tiada <option> (contoh 2027 kalau
+    // data abis 2026), <select>.value jadi "" senyap (bug asal yg jumpa
+    // semasa test page Yearly - sama struktur, pre-existing kat Monthly jugak).
+    if (y < MIN_Y) { y = MIN_Y; m = 1; } else if (y > MAX_Y) { y = MAX_Y; m = 12; }
+    // Langkau tahun tanpa data (gap, contoh 2023) - tiada <option> utk tahun tu.
+    while (ALL_YEARS.indexOf(String(y)) === -1) {
+      y += delta < 0 ? -1 : 1;
+      m = delta < 0 ? 12 : 1;
+    }
+    applyPeriod(String(y), (m < 10 ? '0' : '') + m);
+  }
+
+  function stepYear(delta) {
+    var f = currentFilter();
+    // Langkah ikut senarai tahun yg BENAR2 ada data (ALL_YEARS), bukan y+delta -
+    // tahun tanpa data (contoh 2023, antara 2022 dan 2024) tiada <option>, jadi
+    // <select>.value jadi "" senyap -> page kosong & butang "next" terkunci (NaN).
+    var idx = ALL_YEARS.indexOf(f.y === 'all' ? String(LATEST_Y) : f.y);
+    if (idx === -1) idx = ALL_YEARS.length - 1;
+    idx = Math.max(0, Math.min(ALL_YEARS.length - 1, idx + delta));
+    applyPeriod(ALL_YEARS[idx], 'all');
+  }
+
+  // Petunjuk pelepasan cukai (page Tax): bar "ruang pelepasan" = belanja SELURUH kategori vs had (siling, bukan amaun layak).
+  // Sengaja TAK dijumlahkan (satu belanja boleh masuk >1 pelepasan). Baris tanpa had / bukan pelepasan dilipat.
+  function txRow(name, valText, fillPct, tickPct, color, detailFn) {
+    var row = document.createElement('div'); row.className = 'tx-item';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row';
+    btn.setAttribute('aria-expanded', 'false');
+    var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = name; n.title = name;
+    var tr = document.createElement('span'); tr.className = 'tx-track';
+    var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = Math.max(fillPct, fillPct > 0 ? 2 : 0) + '%'; fl.style.background = color;
+    tr.appendChild(fl);
+    if (tickPct !== null) { var tk = document.createElement('span'); tk.className = 'tx-tick'; tk.style.left = tickPct + '%'; tr.appendChild(tk); }
+    var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = valText;
+    btn.appendChild(n); btn.appendChild(tr); btn.appendChild(v);
+    row.appendChild(btn);
+    var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
+    detailFn(det);
+    row.appendChild(det);
+    btn.addEventListener('click', function () {
+      var open = det.hidden; det.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    return row;
+  }
+  function renderTaxRelief(rows, f) {
+    var box = document.getElementById('relief-room');
+    if (!box) return;
+    var tax = DATA.taxRelief || {};
+    var byCat = categoryTotals(rows);
+    var ms = window.FT_LANG === 'ms';
+    box.innerHTML = '';
+    var cats = Object.keys(tax).filter(function (c) { return !INCOME_CATS.has(c) && (byCat[c] || 0) > 0.01 && ftCatActive(c, f.y); })
+      .sort(function (a, b) { return (byCat[b] || 0) - (byCat[a] || 0); });
+    var items = [];
+    cats.forEach(function (c) {
+      tax[c].forEach(function (r, ri) {
+        var rl = ms ? r.relief : r.relief_en;
+        var nm = tax[c].length > 1 ? window.ftCatLabel(c) + ' - ' + rl.split(':')[0].split('/')[0].trim().slice(0, 30) : window.ftCatLabel(c);
+        items.push({ name: nm, spent: byCat[c], cap: ftCap(c, ri, r.ya2025_cap_rm, f.y),
+          relief: ms ? r.relief : r.relief_en, note: ms ? r.note : r.note_en, none: (r.relief_en || '').indexOf('NONE') === 0 });
+      });
+    });
+    // Potongan gaji drpd payslip (KWSP/PERKESO/PCB): gaji dlm ledger BERSIH, jadi ambil dr payslip_deductions.
+    var ps = (DATA.payslipDeductions || {})[f.y];
+    if (ps) {
+      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
+       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: ftCap('Gaji:SOCSO', 0, 350, f.y) },
+       { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Payslip: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
+      ].forEach(function (r) {
+        if (r.val > 0.01) items.push({ name: ms ? r.ms : r.en, spent: r.val, cap: r.cap, relief: ms ? r.rMs : r.rEn, note: '', none: false });
+      });
+    }
+    if (!items.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('noData'); box.appendChild(nd); return; }
+    var capped = items.filter(function (x) { return x.cap > 0 && !x.none; });
+    var rest = items.filter(function (x) { return !(x.cap > 0 && !x.none); });
+    function detail(x) {
+      return function (det) {
+        var p = document.createElement('div'); p.textContent = x.relief; det.appendChild(p);
+        if (x.note) { var s = document.createElement('div'); s.className = 'note'; s.textContent = x.note; det.appendChild(s); }
+        if (x.cap > 0) { var c = document.createElement('div'); c.className = 'note'; c.textContent = window.ftT('rrCap') + ' ' + fmtRM(x.cap); det.appendChild(c); }
+      };
+    }
+    capped.forEach(function (x) {
+      var scale = Math.max(x.spent, x.cap);
+      var over = x.spent > x.cap;
+      box.appendChild(txRow(x.name, fmtRM(x.spent) + ' / ' + fmtRM(x.cap), x.spent / scale * 100, x.cap / scale * 100,
+        over ? 'var(--warn)' : 'var(--series-1)', detail(x)));
+    });
+    if (rest.length) {
+      var dd = document.createElement('details'); dd.className = 'tx-more';
+      var sm = document.createElement('summary'); sm.textContent = window.ftFmt('rrNoCap', [rest.length]); dd.appendChild(sm);
+      rest.forEach(function (x) {
+        var line = document.createElement('div'); line.className = 'tx-plain';
+        var a = document.createElement('span'); a.className = 'tx-name'; a.textContent = x.name;
+        var b = document.createElement('span'); b.className = 'tx-val amt'; b.textContent = fmtRM(x.spent);
+        var c = document.createElement('div'); c.className = 'note'; c.textContent = x.relief;
+        line.appendChild(a); line.appendChild(b); line.appendChild(c); dd.appendChild(line);
+      });
+      box.appendChild(dd);
+    }
+  }
+
+  // Zakat dibayar (penyata rasmi) vs dituntut (Borang BE): dua bar mini setiap tahun (page Tax).
+  function renderZakat() {
+    var box = document.getElementById('zakat-bars');
+    if (!box) return;
+    var th = DATA.taxHistory || {};
+    var years = Object.keys(th).filter(function (y) { return th[y].zakat; }).sort().reverse();
+    box.innerHTML = '';
+    if (!years.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('noData'); box.appendChild(nd); return; }
+    years.forEach(function (y) {
+      var z = th[y].zakat, be = th[y].be;
+      var claimed = be ? (be.zakat_rebate || 0) : null;
+      var diff = claimed === null ? null : z.total - claimed;
+      var scale = Math.max(z.total, claimed || 0, 1);
+      var blk = document.createElement('div'); blk.className = 'tx-zk';
+      var head = document.createElement('div'); head.className = 'tx-zk-head';
+      var yy = document.createElement('b'); yy.textContent = y; head.appendChild(yy);
+      var dd = document.createElement('span'); dd.className = 'tx-pill';
+      if (diff === null) dd.textContent = window.ftT('zkNoBe');
+      else if (Math.abs(diff) < 0.005) { dd.textContent = '= 0'; dd.className += ' ok'; }
+      else { dd.textContent = (diff > 0 ? '+' : '-') + fmtRM(diff); if (diff > 0) dd.className += ' warn'; }
+      head.appendChild(dd); blk.appendChild(head);
+      function line(label, val, color) {
+        var r = document.createElement('div'); r.className = 'tx-mini';
+        var l = document.createElement('span'); l.className = 'tx-name'; l.textContent = label;
+        var t = document.createElement('span'); t.className = 'tx-track';
+        var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = (val === null ? 0 : Math.max(val / scale * 100, val > 0 ? 2 : 0)) + '%'; fl.style.background = color; t.appendChild(fl);
+        var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = val === null ? '-' : fmtRM(val);
+        r.appendChild(l); r.appendChild(t); r.appendChild(v); blk.appendChild(r);
+      }
+      line(window.ftT('zkPaid'), z.total, 'var(--series-1)');
+      line(window.ftT('zkClaimed'), claimed, 'var(--good)');
+      box.appendChild(blk);
+    });
+  }
+
+  // Pendapatan: kena cukai atau dikecualikan (page Tax): bar bertindan + senarai boleh dibuka. Status drpd categories.json (income_tax).
+  function renderIncomeTax(rows) {
+    var box = document.getElementById('income-tax-viz');
+    if (!box) return;
+    var info = DATA.incomeTax || {};
+    var ms = window.FT_LANG === 'ms';
+    var sums = {};
+    rows.forEach(function (t) { if (INCOME_CATS.has(t.category)) sums[t.category] = (sums[t.category] || 0) + incOf(t); });
+    var order = { taxable: 0, mixed: 1, review: 2, exempt: 3 };
+    var cats = Object.keys(info).filter(function (c) { return Math.abs(sums[c] || 0) > 0.005; })
+      .sort(function (a, b) { return (order[info[a].status] || 0) - (order[info[b].status] || 0) || (sums[b] || 0) - (sums[a] || 0); });
+    box.innerHTML = '';
+    if (!cats.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('itNone'); box.appendChild(nd); return; }
+    var key = { taxable: 'itTaxable', exempt: 'itExempt', mixed: 'itMixed', review: 'itReview' };
+    var color = { taxable: 'var(--series-1)', exempt: 'var(--good)', mixed: 'var(--warn)', review: 'var(--text-muted)' };
+    var SRC_EN = [['disemak', 'checked'], [' Dis ', ' Dec '], ['Sumber sekunder; belum disahkan LHDN', 'Secondary source; not confirmed by LHDN'],
+      ['Laman Pendapatan Dikecualikan LHDN', 'LHDN exempt income page'], ['Borang EC YA 2025 bahagian B & F', 'Form EC YA 2025 sections B & F']];
+    function srcEn(s) { SRC_EN.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+    var byStatus = {}, total = 0;
+    cats.forEach(function (c) { var v = Math.max(sums[c], 0); byStatus[info[c].status] = (byStatus[info[c].status] || 0) + v; total += v; });
+    if (total > 0.005) {
+      var st = document.createElement('div'); st.className = 'tx-stack'; st.setAttribute('role', 'img');
+      var lg = document.createElement('div'); lg.className = 'tx-legend';
+      Object.keys(order).forEach(function (k) {
+        if (!(byStatus[k] > 0.005)) return;
+        var seg = document.createElement('span'); seg.style.flex = String(byStatus[k]); seg.style.background = color[k];
+        seg.title = window.ftT(key[k]) + ': ' + fmtRM(byStatus[k]); st.appendChild(seg);
+        var li = document.createElement('span'); var dot = document.createElement('i'); dot.className = 'tx-dot'; dot.style.background = color[k];
+        li.appendChild(dot); li.appendChild(document.createTextNode(window.ftT(key[k]) + ' ' + fmtRM(byStatus[k]) + ' (' + Math.round(byStatus[k] / total * 100) + '%)'));
+        lg.appendChild(li);
+      });
+      box.appendChild(st); box.appendChild(lg);
+    }
+    var list = document.createElement('div'); list.className = 'tx-list'; list.style.marginTop = '12px';
+    cats.forEach(function (c) {
+      var x = info[c];
+      var row = document.createElement('div'); row.className = 'tx-item';
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row tx-row-inc'; btn.setAttribute('aria-expanded', 'false');
+      var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = window.ftCatLabel(c);
+      var pill = document.createElement('span'); pill.className = 'tx-pill st-' + x.status; pill.textContent = window.ftT(key[x.status] || 'itReview');
+      var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = fmtRM(sums[c]);
+      btn.appendChild(n); btn.appendChild(pill); btn.appendChild(v); row.appendChild(btn);
+      var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
+      var p = document.createElement('div'); p.textContent = ms ? x.note : x.note_en; det.appendChild(p);
+      var src = document.createElement('div'); src.className = 'note'; src.textContent = ms ? x.source : srcEn(x.source); det.appendChild(src);
+      row.appendChild(det);
+      btn.addEventListener('click', function () { var open = det.hidden; det.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+
+  // Apa yg user file dgn LHDN utk tahun terpilih (Yearly sahaja) - drpd tax_history.json
+  // (Borang BE = pelepasan dituntut, EC = potongan gaji). Tiada IC/TIN dlm data ni.
+  function renderTaxFiled(f) {
+    var kpis = document.getElementById('tax-filed-kpis');
+    if (!kpis) return;
+    var note = document.getElementById('tax-filed-note');
+    var wrap = document.getElementById('tax-filed-wrap');
+    var body = document.getElementById('tax-filed-body');
+    var h = (DATA.taxHistory || {})[f.y];
+    var ms = window.FT_LANG === 'ms';
+    kpis.innerHTML = ''; body.innerHTML = ''; wrap.style.display = 'none'; note.textContent = '';
+    function kpi(label, val) {
+      var d = document.createElement('div'); d.className = 'kpi';
+      var l = document.createElement('div'); l.className = 'label'; l.textContent = label;
+      var v = document.createElement('div'); v.className = 'value'; v.textContent = fmtRM(val);
+      d.appendChild(l); d.appendChild(v); kpis.appendChild(d);
+    }
+    if (!h || (!h.be && !h.ec)) { note.textContent = window.ftT('tfNoFiled'); return; }
+    if (h.be) {
+      note.textContent = window.ftFmt('tfFromBe', [fmtRM(h.be.reliefs_total).replace('RM', '').trim(),
+        window.ftT(h.be.check_ok ? 'tfChecked' : 'tfUnchecked')]);
+      kpi(window.ftT('tfIncome'), h.be.income); kpi(window.ftT('tfChargeable'), h.be.chargeable);
+      kpi(window.ftT('tfTaxBefore'), h.be.tax_before); kpi(window.ftT('tfRebate'), h.be.zakat_rebate || 0);
+      kpi(window.ftT('tfPayable'), h.be.payable || 0);
+      (h.be.reliefs || []).forEach(function (r) {
+        var tr = document.createElement('tr');
+        [ms ? r.ms : r.en, fmtRM(r.claimed)].forEach(function (txt) {
+          var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      wrap.style.display = '';
+    } else {
+      note.textContent = window.ftT('tfEcOnly');
+    }
+    if (h.ec) {
+      kpi(window.ftT('tfEcIncome'), h.ec.pendapatan_boleh_dicukai || 0); kpi(window.ftT('tfEcEpf'), h.ec.kwsp_pekerja || 0);
+      kpi(window.ftT('tfEcSocso'), h.ec.perkeso_pekerja || 0); kpi(window.ftT('tfEcZakat'), h.ec.zakat_potongan_gaji || 0);
+      kpi(window.ftT('tfEcPcb'), h.ec.pcb || 0);
+    }
+  }
+
+  // Meter had pengecualian elaun perjalanan/petrol/tol RM6,000/thn (LHDN PR 5/2019 para 7.2.1).
+  // Kira mileage/petrol/tol sahaja: elaun makan (ikut kadar bertulis majikan, PR 5/2019 7.2.3) dikecualikan
+  // berasingan, jadi ditolak. Amaun makan dibaca drpd description ("elaun makan RMxx"); tanpa pecahan = kira penuh (konservatif).
+  var CLAIM_CAP = 6000;
+  function claimTotalFor(y) {
+    var total = 0;
+    DATA.transactions.forEach(function (t) {
+      if (t.category === 'Claim' && yearOf(t.date) === y) {
+        total += incOf(t);
+        var mi = t.description.indexOf('elaun makan RM');
+        if (mi >= 0) { var meal = parseFloat(t.description.substring(mi + 14)); if (meal > 0) total -= meal; }
+      }
+    });
+    return total;
+  }
+  // Kad ringkasan atas page Cukai (4 angka): dibaca drpd data sama dgn seksyen di bawah.
+  var rcStats = null;
+  function renderTaxSummary(f) {
+    var box = document.getElementById('tax-sum');
+    if (!box) return;
+    function put(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
+    var h = (DATA.taxHistory || {})[f.y];
+    put('ts-filed', h && h.be ? fmtRM(h.be.reliefs_total) : '-');
+    put('ts-cap', f.y === 'all' ? '-' : Math.floor(claimTotalFor(f.y) / CLAIM_CAP * 100) + '%');
+    put('ts-rc', rcStats ? rcStats.have + ' / ' + rcStats.total : '-');
+    put('ts-miss', rcStats ? fmtRM(rcStats.missingSum) : '-');
+  }
+  // Tab page Cukai (role=tablist): klik atau anak panah kiri/kanan.
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.pg-tab'));
+    if (!tabs.length) return;
+    function show(tab, focus) {
+      tabs.forEach(function (b) {
+        var on = b === tab;
+        b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+        var p = document.getElementById(b.getAttribute('aria-controls')); if (p) p.hidden = !on;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (b, i) {
+      b.addEventListener('click', function () { show(b, false); });
+      b.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? i + 1 : (e.key === 'ArrowLeft' ? i - 1 : -1);
+        if (n < 0) return;
+        e.preventDefault(); show(tabs[(n + tabs.length) % tabs.length], true);
+      });
+    });
+    show(tabs[0], false);
+    // Buka tab yg memuatkan elemen (cth klik kad kategori -> tab Trend, atau lencana Unidentified -> tab Transaksi).
+    window.ftShowTabFor = function (el) {
+      var panel = el && el.closest ? el.closest('.pg-panel') : null;
+      if (!panel) return;
+      var b = document.querySelector('.pg-tab[aria-controls="' + panel.id + '"]');
+      if (b) show(b, false);
+    };
+  }
+  function renderClaimCap(f) {
+    var note = document.getElementById('claim-cap-note');
+    if (!note) return;
+    var bar = document.getElementById('claim-cap-fill');
+    var wrap = document.getElementById('claim-cap-bar');
+    var warn = document.getElementById('claim-cap-warn');
+    warn.textContent = '';
+    if (f.y === 'all') { wrap.style.display = 'none'; note.textContent = window.ftT('ccAll'); return; }
+    var total = claimTotalFor(f.y);
+    var pct = Math.floor(total / CLAIM_CAP * 100);  // floor: 99.5% jangan nampak 100% (belum lebih)
+    wrap.style.display = '';
+    bar.style.width = Math.min(pct, 100) + '%';
+    bar.style.background = total > CLAIM_CAP ? 'var(--series-neg)' : (pct >= 90 ? 'var(--warn)' : 'var(--series-1)');
+    note.textContent = window.ftFmt('ccNote', [f.y, fmtRM(total), fmtRM(CLAIM_CAP), pct, fmtRM(Math.max(CLAIM_CAP - total, 0))]);
+    if (total > CLAIM_CAP) warn.textContent = window.ftFmt('ccOver', [fmtRM(total - CLAIM_CAP)]);
+    else if (pct >= 90) warn.textContent = window.ftT('ccNear');
+  }
+
+  // Senarai semak resit (page Cukai): belanja dlm kategori yg ada tag pelepasan LHDN.
+  // Tanda "ada resit" disimpan dlm localStorage browser ni SAHAJA (tak dihantar ke mana-mana).
+  // Baris yg memang bermula "Resit:" (sumber resit) auto-ditanda.
+  var rcMode = 'missing';
+  // Sumber utama = server (api/receipts.json -> fail receipt_data/receipts.json, sama utk PC & fon).
+  // localStorage = simpanan sandaran bila server tak ada (cth buka fail terus). rcSync: 'pending'|'synced'|'local'|'fail'.
+  var rcCache = null, rcSync = 'pending';
+  function rcLocal() { try { return JSON.parse(localStorage.getItem('ftReceipts') || '{}'); } catch (e) { return {}; } }
+  function rcLocalSave(o) { try { localStorage.setItem('ftReceipts', JSON.stringify(o)); } catch (e) {} }
+  function rcStore() { return rcCache || rcLocal(); }
+  function rcFetch() {
+    return fetch('api/receipts.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('nf'); return r.json();
+    });
+  }
+  function rcPut(obj) {
+    return fetch('api/receipts.json', { method: 'PUT', headers: { 'X-FT': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(obj) })
+      .then(function (r) { if (!r.ok) throw new Error('put'); });
+  }
+  // Muat sekali bila page dibuka; gabung tanda lama dlm browser (kalau ada) ke server, kemudian render semula.
+  function rcInit() {
+    rcFetch().then(function (remote) {
+      var loc = rcLocal(), merged = Object.assign({}, remote, loc), changed = Object.keys(merged).length !== Object.keys(remote).length;
+      rcCache = merged;
+      if (!changed) { rcSync = 'synced'; renderAll(); return; }
+      return rcPut(merged).then(function () { rcSync = 'synced'; rcLocalSave({}); renderAll(); });
+    }).catch(function () { rcCache = rcLocal(); rcSync = rcCache && Object.keys(rcCache).length >= 0 ? 'local' : 'local'; renderAll(); });
+  }
+  // Ubah SATU tanda: ambil versi terkini server dulu supaya tanda dari peranti lain tak tertimpa.
+  function rcToggle(key, on) {
+    function apply(o) { var n = Object.assign({}, o); if (on) n[key] = 1; else delete n[key]; return n; }
+    rcCache = apply(rcStore()); renderAll();
+    if (rcSync === 'local') { rcLocalSave(rcCache); return; }
+    rcFetch().then(function (remote) { var n = apply(remote); rcCache = n; return rcPut(n).then(function () { rcSync = 'synced'; renderAll(); }); })
+      .catch(function () { rcLocalSave(rcCache); rcSync = 'fail'; renderAll(); });
+  }
+  var rcOpen = {};
+  function renderReceipts(rows) {
+    var host = document.getElementById('rc-groups');
+    if (!host) return;
+    var tax = DATA.taxRelief || {};
+    var store = rcStore();
+    var syncEl = document.getElementById('rc-sync');
+    if (syncEl) syncEl.textContent = window.ftT({ synced: 'rcSynced', local: 'rcLocalOnly', fail: 'rcSyncFail', pending: 'rcLoading' }[rcSync]);
+    // Sembunyikan kategori yg SEMUA tagnya "NONE ..." (cth sewa). Zakat (rebat) & derma KEKAL (perlu resit rasmi). Tag `no_receipt` (cth Nafkah Isteri: pindahan bank, penyata = bukti) pun disembunyikan.
+    var list = rows.filter(function (r) {
+        return r.money_out > 0 && !INCOME_CATS.has(r.category) && tax[r.category] &&
+          !tax[r.category].every(function (t) { return t.relief_en.indexOf('NONE') === 0 || t.no_receipt; });
+      })
+      .map(function (r) {
+        var key = r.date + '|' + r.description + '|' + r.money_out.toFixed(2);
+        var auto = /^resit/i.test(r.description);
+        var links = (DATA.receiptLinks || {})[key] || [];
+        var ms0 = window.FT_LANG === 'ms';
+        var relief = tax[r.category].map(function (t) { return ms0 ? t.relief : t.relief_en; }).join('; ');
+        var reliefKeys = tax[r.category].map(function (t) { return t.relief_en; });
+        return { r: r, key: key, auto: auto, links: links, relief: relief, reliefKeys: reliefKeys, have: auto || links.length > 0 || !!store[key] };
+      });
+    var relSel = document.getElementById('rc-relief');
+    if (relSel) {
+      var opts = {};
+      list.forEach(function (x) { tax[x.r.category].forEach(function (t) { opts[t.relief_en] = (window.FT_LANG === 'ms' ? t.relief : t.relief_en); }); });
+      var keep = relSel.value;
+      relSel.innerHTML = '';
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = window.ftT('rcAllRelief'); relSel.appendChild(o0);
+      Object.keys(opts).sort(function (a, b) { return opts[a].localeCompare(opts[b]); }).forEach(function (k) {
+        var o = document.createElement('option'); o.value = k; o.textContent = opts[k]; relSel.appendChild(o);
+      });
+      relSel.value = opts[keep] !== undefined ? keep : '';
+      if (relSel.value) list = list.filter(function (x) { return x.reliefKeys.indexOf(relSel.value) !== -1; });
+    }
+    var missing = list.filter(function (x) { return !x.have; });
+    var missingSum = missing.reduce(function (s, x) { return s + x.r.money_out; }, 0);
+    rcStats = { have: list.length - missing.length, total: list.length, missingSum: missingSum };
+    document.getElementById('rc-missing').textContent = window.ftFmt('rcMissing', [missing.length]);
+    document.getElementById('rc-all').textContent = window.ftFmt('rcAll', [list.length]);
+    document.getElementById('rc-missing').classList.toggle('active', rcMode === 'missing');
+    document.getElementById('rc-all').classList.toggle('active', rcMode === 'all');
+    document.getElementById('rc-summary').textContent = window.ftFmt('rcSummary', [list.length - missing.length, list.length, fmtRM(missingSum)]);
+    // Kumpul ikut kategori: yg paling banyak belum ada resit di atas.
+    var groups = {};
+    list.forEach(function (x) { (groups[x.r.category] = groups[x.r.category] || []).push(x); });
+    var gnames = Object.keys(groups).map(function (c) {
+      var g = groups[c], miss = g.filter(function (x) { return !x.have; });
+      return { cat: c, items: g, miss: miss, missSum: miss.reduce(function (s, x) { return s + x.r.money_out; }, 0) };
+    }).sort(function (a, b) { return b.missSum - a.missSum || b.items.length - a.items.length; });
+    host.innerHTML = '';
+    var hiddenDone = 0, shownGroups = 0;
+    gnames.forEach(function (g) {
+      if (rcMode === 'missing' && !g.miss.length) { hiddenDone++; return; }
+      shownGroups++;
+      var d = document.createElement('details'); d.className = 'rc-group';
+      d.open = !!rcOpen[g.cat];
+      d.addEventListener('toggle', function () { rcOpen[g.cat] = d.open; });
+      var sm = document.createElement('summary');
+      var ring = document.createElement('span'); ring.className = 'rc-ring' + (g.miss.length ? ' warn' : ' ok');
+      ring.textContent = (g.items.length - g.miss.length) + '/' + g.items.length;
+      var nm = document.createElement('span'); nm.className = 'tx-name'; nm.textContent = window.ftCatLabel(g.cat);
+      var rt = document.createElement('span'); rt.className = 'rc-right';
+      if (g.miss.length) rt.textContent = window.ftFmt('rcGroupMissing', [fmtRM(g.missSum)]);
+      else { rt.textContent = window.ftT('rcDone'); rt.className += ' ok'; }
+      sm.appendChild(ring); sm.appendChild(nm); sm.appendChild(rt); d.appendChild(sm);
+      var rel = document.createElement('div'); rel.className = 'note'; rel.style.margin = '4px 0 8px';
+      rel.textContent = g.items[0].relief; d.appendChild(rel);
+      var wrap = document.createElement('div'); wrap.className = 'table-wrap';
+      var tbl = document.createElement('table'); var tb = document.createElement('tbody');
+      var rs = tableSort.receipts || { col: 'date', dir: 'desc' };
+      function rcVal(x) {
+        if (rs.col === 'have') return x.have ? 1 : 0;
+        if (rs.col === 'desc') return String(x.r.description).toLowerCase();
+        if (rs.col === 'amt') return x.r.money_out;
+        if (rs.col === 'link') return x.links.length ? String(x.links[0]).toLowerCase() : '~~~~';
+        return x.r.date;
+      }
+      var show = (rcMode === 'missing' ? g.miss : g.items).slice().sort(function (a, b) {
+        var av = rcVal(a), bv = rcVal(b), c = av < bv ? -1 : (av > bv ? 1 : 0);
+        if (!c) c = a.r.date < b.r.date ? 1 : (a.r.date > b.r.date ? -1 : 0);
+        return rs.dir === 'desc' ? -c : c;
+      });
+      var th0 = document.createElement('thead'), hr = document.createElement('tr');
+      [['have', 'rcColHave'], ['date', 'rcColDate'], ['desc', 'rcColDesc'], ['amt', 'rcColAmt'], ['link', 'rcColLink']].forEach(function (c) {
+        var th = document.createElement('th'); th.scope = 'col';
+        th.appendChild(document.createTextNode(window.ftT(c[1])));
+        if (c[0]) {
+          th.setAttribute('data-sort-key', c[0]); th.tabIndex = 0;
+          var ar = document.createElement('span'); ar.className = 'sort-arrow';
+          ar.textContent = rs.col === c[0] ? (rs.dir === 'desc' ? ' ▼' : ' ▲') : '';
+          th.appendChild(ar);
+          th.setAttribute('aria-sort', rs.col === c[0] ? (rs.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+          var go = function () {
+            var cur = tableSort.receipts || { col: 'date', dir: 'desc' };
+            tableSort.receipts = cur.col === c[0] ? { col: c[0], dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { col: c[0], dir: 'asc' };
+            renderAll();
+          };
+          th.addEventListener('click', go);
+          th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        }
+        if (c[0] === 'amt') th.style.textAlign = 'center';
+        if (c[0] === 'link') th.className = 'rc-linkcol';
+        hr.appendChild(th);
+      });
+      th0.appendChild(hr); tbl.appendChild(th0);
+      show.forEach(function (x) {
+        var tr = document.createElement('tr');
+        var tdChk = document.createElement('td');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.have; cb.disabled = x.auto;
+        cb.setAttribute('aria-label', window.ftT('rcHave') + ': ' + x.r.description);
+        if (x.links.length) cb.disabled = true;   // ada fail resit = sah, tak boleh nyah-tanda
+        cb.addEventListener('change', function () { rcToggle(x.key, cb.checked); });
+        tdChk.appendChild(cb);
+        var tdL = document.createElement('td'); tdL.className = 'rc-linkcol';
+        x.links.forEach(function (href, i) {
+          var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
+          a.setAttribute('aria-label', window.ftT('rcOpen') + ': ' + x.r.description);
+          a.style.display = 'block'; tdL.appendChild(a);
+        });
+        if (x.auto && !x.links.length) { var sm2 = document.createElement('div'); sm2.className = 'note'; sm2.textContent = window.ftT('rcAuto'); tdL.appendChild(sm2); }
+        var tdD = document.createElement('td'); tdD.textContent = x.r.date;
+        var tdDesc = document.createElement('td'); tdDesc.textContent = x.r.description;
+        var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.style.textAlign = 'center'; tdA.textContent = fmtRM(x.r.money_out);
+        [tdChk, tdD, tdDesc, tdA, tdL].forEach(function (td) { tr.appendChild(td); });
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb); wrap.appendChild(tbl); d.appendChild(wrap);
+      host.appendChild(d);
+    });
+    if (!shownGroups) { var nn = document.createElement('div'); nn.className = 'note'; nn.textContent = window.ftT('rcNone'); host.appendChild(nn); }
+    else if (hiddenDone) { var hn = document.createElement('div'); hn.className = 'note'; hn.style.marginTop = '8px'; hn.textContent = window.ftFmt('rcDoneHidden', [hiddenDone]); host.appendChild(hn); }
+  }
+
+  // Filing Pack (page Cukai): pelepasan dikumpul ikut jenis LHDN. "Boleh dituntut sekarang" = item yg ditanda layak DAN ada resit,
+  // dihad pada siling; "Potensi" = kalau semua resit dijumpai. Tanda layak/resit disimpan dlm store sama dgn senarai semak resit.
+  // Gaya hidup LHDN: hanya telefon/komputer/tablet (bukan aksesori), buku dan internet atas nama sendiri. Senarai kata kunci
+  // (auto_qualify / auto_exclude) dlm categories.json; padanan = auto-tanda, selebihnya user tanda sendiri.
+  function fpAutoQualifies(tag, desc) {
+    if (!tag.auto_qualify) return true;
+    var d = ' ' + String(desc).toLowerCase() + ' ';
+    var bad = (tag.auto_exclude || []).some(function (k) { return d.indexOf(k) !== -1; });
+    if (bad) return false;
+    return tag.auto_qualify.some(function (k) { return d.indexOf(k) !== -1; });
+  }
+  // Peraturan LHDN ikut Tahun Taksiran (tax_rules.json -> DATA.taxRules). YA di luar jadual -> guna YA terkini (exact=false).
+  function ftRules(y) {
+    var R = DATA.taxRules || {}, ys = R.years || {};
+    if (ys[y]) return { r: ys[y], ya: String(y), exact: true, meta: R };
+    var ks = Object.keys(ys).sort(), last = ks[ks.length - 1];
+    return { r: last ? ys[last] : null, ya: last || null, exact: false, meta: R };
+  }
+  function ftCap(cat, idx, tagCap, y) {
+    var rl = ftRules(y).r;
+    if (!rl || !rl.caps) return tagCap || 0;
+    var c = rl.caps[cat];
+    if (Array.isArray(c)) c = c[idx || 0];
+    return (c === undefined || c === null) ? (tagCap || 0) : c;
+  }
+  function ftCatActive(cat, y) {
+    var nb = ((DATA.taxRules || {}).category_not_before_ya || {})[cat];
+    return !(nb && /^[0-9]+$/.test(String(y)) && Number(y) < nb);
+  }
+  function fpHasKey(desc, keys) {
+    var d = ' ' + String(desc).toLowerCase() + ' ';
+    return keys.some(function (k) { return d.indexOf(k) !== -1; });
+  }
+  var fpOpen = {};
+  var fpLast = null;
+  function fpIsNone(t) { return (t.relief_en || '').indexOf('NONE') === 0; }
+  function fpBuild(rows, f) {
+    var tax = DATA.taxRelief || {}, store = rcStore(), ms = window.FT_LANG === 'ms';
+    var groups = {}, order = [], unverified = 0;
+    rows.forEach(function (r) {
+      if (!(r.money_out > 0) || INCOME_CATS.has(r.category) || !tax[r.category] || !ftCatActive(r.category, f.y)) return;
+      var tags = tax[r.category];
+      if (tags.every(fpIsNone)) return;
+      var t = tags[0];
+      if ((t.relief_en || '').indexOf('UNVERIFIED') === 0) { unverified++; return; }
+      var key = r.date + '|' + r.description + '|' + r.money_out.toFixed(2);
+      var links = (DATA.receiptLinks || {})[key] || [];
+      var auto = /^resit/i.test(r.description);
+      var defInc = fpAutoQualifies(t, r.description);
+      var item = { r: r, key: key, links: links, auto: auto, have: auto || links.length > 0 || !!store[key],
+        defInc: defInc, inc: defInc ? !store['exc|' + key] : !!store['inc|' + key] };
+      var gid = t.relief_en;
+// Insurans hayat/takaful + KWSP kongsi RM7,000 (KWSP RM4,000 dikira berasingan dr payslip), jadi baris ni had RM3,000 supaya tak dikira dua kali.
+      var capV = ftCap(r.category, 0, t.ya2025_cap_rm, f.y); if (r.category === 'Insurans Hayat/Takaful') capV = 3000;
+      if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? t.relief : t.relief_en, cap: capV, items: [] }; order.push(gid); }
+      groups[gid].items.push(item);
+    });
+    var ps = (DATA.payslipDeductions || {})[f.y];
+    var fixedRows = [];
+    if (ps) {
+      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Payslip: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: ftCap('Gaji:EPF', 0, 4000, f.y), amt: ps.kwsp });
+      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Payslip: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: ftCap('Gaji:SOCSO', 0, 350, f.y), amt: ps.perkeso });
+    }
+    // Gaya hidup ikut YA: sukan/gim dlm RM2,500 utama (<=YA 2023) + tambahan sukan; PC/telefon/tablet tambahan (YA 2020-2022); limpahan masuk kumpulan utama.
+    var rl = ftRules(f.y), lf = rl.r && rl.r.lifestyle, meta = rl.meta || {}, spill = [];
+    function ensure(gid, nameEn, nameMs, cap) {
+      if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? nameMs : nameEn, cap: cap, items: [] }; order.push(gid); }
+      return groups[gid];
+    }
+    function relocate(fromId, pred, toId) {
+      var g = groups[fromId]; if (!g) return;
+      var keep = [];
+      g.items.forEach(function (x) { if (pred(x)) groups[toId].items.push(x); else keep.push(x); });
+      g.items = keep;
+    }
+    if (lf && (groups['Lifestyle'] || groups['Lifestyle: sports'])) {
+      var mainG = ensure('Lifestyle', 'Lifestyle', 'Gaya hidup', lf.main_cap || 2500);
+      mainG.cap = lf.main_cap || mainG.cap;
+      var dev = meta.lifestyle_device_keywords || [], gym = meta.lifestyle_gym_keywords || [];
+      if (lf.device_extra_cap > 0) {
+        var dg = ensure('Lifestyle: device', window.ftT('fpExtraDev'), window.ftT('fpExtraDev'), lf.device_extra_cap);
+        relocate('Lifestyle', function (x) {
+          return x.defInc && fpHasKey(x.r.description, dev) && (!lf.device_extra_from || x.r.date >= lf.device_extra_from) && (!lf.device_extra_to || x.r.date <= lf.device_extra_to);
+        }, 'Lifestyle: device');
+        spill.push(['Lifestyle: device', 'Lifestyle']);
+      }
+      if (lf.sports_in_main && groups['Lifestyle: sports']) {
+        if (lf.sports_extra_cap > 0) {
+          ensure('Lifestyle: sports+', window.ftT('fpExtraSport'), window.ftT('fpExtraSport'), lf.sports_extra_cap);
+          relocate('Lifestyle: sports', function (x) { return !fpHasKey(x.r.description, gym); }, 'Lifestyle: sports+');
+          spill.push(['Lifestyle: sports+', 'Lifestyle']);
+        }
+        relocate('Lifestyle: sports', function () { return true; }, 'Lifestyle');
+        delete groups['Lifestyle: sports'];
+        order = order.filter(function (g) { return g !== 'Lifestyle: sports'; });
+      }
+    }
+    var capped = [], rebates = [];
+    order.forEach(function (gid) {
+      var g = groups[gid];
+      g.pool = 0; g.withRc = 0; g.missing = 0; g.missSum = 0;
+      g.items.forEach(function (x) {
+        if (!x.inc) return;
+        g.pool += x.r.money_out;
+        if (x.have) g.withRc += x.r.money_out; else { g.missing++; g.missSum += x.r.money_out; }
+      });
+    });
+    spill.forEach(function (sp) {
+      var a = groups[sp[0]], b = groups[sp[1]];
+      if (!a || !b) return;
+      b.pool += Math.max(0, a.pool - a.cap);
+      b.withRc += Math.max(0, a.withRc - a.cap);
+    });
+    order.forEach(function (gid) {
+      var g = groups[gid];
+      g.now = g.cap > 0 ? Math.min(g.withRc, g.cap) : g.withRc;
+      g.pot = g.cap > 0 ? Math.min(g.pool, g.cap) : g.pool;
+      (g.cap > 0 ? capped : rebates).push(g);
+    });
+    fixedRows.forEach(function (x) {
+      var a = Math.min(x.amt, x.cap);
+      capped.push({ id: 'fixed:' + x.name, name: x.name, cap: x.cap, items: [], pool: x.amt, withRc: x.amt, missing: 0, missSum: 0, now: a, pot: a, fixedSrc: true });
+    });
+    capped.sort(function (a, b) { return b.pot - a.pot; });
+    rebates.sort(function (a, b) { return b.pool - a.pool; });
+    return { capped: capped, rebates: rebates, unverified: unverified };
+  }
+  function fpDownloadCsv(model, y) {
+    var NL = String.fromCharCode(10), Q = String.fromCharCode(34);
+    function cell(s) { s = String(s === null || s === undefined ? '' : s); return Q + s.split(Q).join(Q + Q) + Q; }
+    var lines = [['relief', 'yearly_cap_rm', 'category', 'date', 'description', 'amount_rm', 'qualifies', 'has_receipt', 'receipt_file'].map(cell).join(',')];
+    model.capped.concat(model.rebates).forEach(function (g) {
+      if (!g.items.length) { lines.push([g.name, g.cap, '', '', 'payslip', g.pool.toFixed(2), 'yes', 'yes', ''].map(cell).join(',')); return; }
+      g.items.slice().sort(function (a, b) { return a.r.date < b.r.date ? -1 : 1; }).forEach(function (x) {
+        lines.push([g.name, g.cap || '', x.r.category, x.r.date, x.r.description, x.r.money_out.toFixed(2), x.inc ? 'yes' : 'no', x.have ? 'yes' : 'no', x.links.join(' ; ')].map(cell).join(','));
+      });
+    });
+    var blob = new Blob([String.fromCharCode(0xFEFF) + lines.join(NL)], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'filing-pack-' + y + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function fpItemsTable(g) {
+    var tbl = document.createElement('table'); tbl.className = 'fp-items'; var tb = document.createElement('tbody');
+    g.items.slice().sort(function (a, b) { return (a.have === b.have ? 0 : (a.have ? 1 : -1)) || (a.r.date < b.r.date ? 1 : -1); }).forEach(function (x) {
+      var tr = document.createElement('tr');
+      if (x.inc && !x.have) tr.className = 'fp-miss';
+      if (!x.inc) tr.className = 'fp-off';
+      var t1 = document.createElement('td');
+      var l1 = document.createElement('label'); l1.className = 'fp-chk';
+      var c1 = document.createElement('input'); c1.type = 'checkbox'; c1.checked = x.inc;
+      c1.addEventListener('change', function () { rcToggle((x.defInc ? 'exc|' : 'inc|') + x.key, x.defInc ? !c1.checked : c1.checked); });
+      l1.appendChild(c1); l1.appendChild(document.createTextNode(window.ftT('fpQual'))); t1.appendChild(l1);
+      var t2 = document.createElement('td');
+      if (x.links.length) {
+        x.links.forEach(function (href, i) {
+          var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = window.ftT('rcOpen') + (x.links.length > 1 ? ' ' + (i + 1) : '') + ' ↗';
+          a.style.display = 'block'; t2.appendChild(a);
+        });
+      } else if (x.auto) { t2.textContent = window.ftT('rcAuto'); }
+      else {
+        var l2 = document.createElement('label'); l2.className = 'fp-chk';
+        var c2 = document.createElement('input'); c2.type = 'checkbox'; c2.checked = x.have;
+        c2.addEventListener('change', function () { rcToggle(x.key, c2.checked); });
+        l2.appendChild(c2); l2.appendChild(document.createTextNode(window.ftT('rcHave'))); t2.appendChild(l2);
+      }
+      var t3 = document.createElement('td'); t3.textContent = x.r.date;
+      var t4 = document.createElement('td'); t4.textContent = x.r.description;
+      var t5 = document.createElement('td'); t5.className = 'amt'; t5.textContent = fmtRM(x.r.money_out);
+      [t1, t2, t3, t4, t5].forEach(function (td) { tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    var wrap = document.createElement('div'); wrap.className = 'table-wrap'; wrap.appendChild(tbl);
+    return wrap;
+  }
+  function fpRow(host, g) {
+    var scale = Math.max(g.cap || 0, g.pot, 1);
+    var valText = g.cap > 0 ? fmtRM(g.now) + ' / ' + fmtRM(g.cap) : fmtRM(g.now);
+    var row = txRow(g.name, valText, g.now / scale * 100, g.cap > 0 ? g.pot / scale * 100 : null,
+      g.missing ? 'var(--warn)' : 'var(--series-1)', function (det) {
+        var s = document.createElement('div'); s.className = 'fp-sum';
+        [[window.ftT('fpPool'), g.pool], [window.ftT('fpWithRc'), g.withRc], [window.ftT('fpPot'), g.pot]].forEach(function (p) {
+          var sp = document.createElement('span'); sp.appendChild(document.createTextNode(p[0] + ': '));
+          var b = document.createElement('b'); b.className = 'amt'; b.textContent = fmtRM(p[1]); sp.appendChild(b); s.appendChild(sp);
+        });
+        det.appendChild(s);
+        if (g.fixedSrc) { var n0 = document.createElement('div'); n0.className = 'note'; n0.textContent = window.ftT('fpPayslip'); det.appendChild(n0); return; }
+        var n1 = document.createElement('div'); n1.className = 'note';
+        n1.textContent = window.ftFmt('fpItemsLine', [g.items.length, g.missing]); det.appendChild(n1);
+        det.appendChild(fpItemsTable(g));
+      });
+    var btn = row.querySelector('.tx-row'), det = row.querySelector('.tx-detail');
+    if (fpOpen[g.id]) { det.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    btn.addEventListener('click', function () { fpOpen[g.id] = !det.hidden; });
+    host.appendChild(row);
+  }
+  function renderFilingPack(rows, f) {
+    var host = document.getElementById('fp-body');
+    if (!host) return;
+    var kp = document.getElementById('fp-kpis'), acts = document.getElementById('fp-actions');
+    host.innerHTML = ''; kp.innerHTML = '';
+    function note(t) { var d = document.createElement('div'); d.className = 'note'; d.textContent = t; host.appendChild(d); }
+    if (f.y === 'all') { acts.hidden = true; note(window.ftT('fpPickYear')); return; }
+    var m = fpBuild(rows, f); fpLast = { m: m, y: f.y };
+    acts.hidden = false;
+    var h = (DATA.taxHistory || {})[f.y];
+    var now = 0, pot = 0, miss = 0, missN = 0;
+    m.capped.forEach(function (g) { now += g.now; pot += g.pot; miss += g.missSum; missN += g.missing; });
+    m.rebates.forEach(function (g) { miss += g.missSum; missN += g.missing; });
+    [[window.ftT('fpNow'), fmtRM(now)], [window.ftT('fpPotKpi'), fmtRM(pot)], [window.ftT('fpMissKpi'), fmtRM(miss) + ' (' + missN + ')'],
+     [window.ftT('fpFiled'), h && h.be ? fmtRM(h.be.reliefs_total) : '-']].forEach(function (p) {
+      var d = document.createElement('div'); d.className = 'kpi';
+      var l = document.createElement('div'); l.className = 'label'; l.textContent = p[0];
+      var v = document.createElement('div'); v.className = 'value amt'; v.textContent = p[1];
+      d.appendChild(l); d.appendChild(v); kp.appendChild(d);
+    });
+    if (!m.capped.length && !m.rebates.length) { note(window.ftT('fpNone')); return; }
+    var rr = ftRules(f.y);
+    if (rr.ya) note(rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [f.y, rr.ya]));
+    if (m.capped.length) {
+      var t1 = document.createElement('div'); t1.className = 'fp-sub'; t1.textContent = window.ftT('fpCapped'); host.appendChild(t1);
+      var l1 = document.createElement('div'); l1.className = 'tx-list'; host.appendChild(l1);
+      m.capped.forEach(function (g) { fpRow(l1, g); });
+    }
+    if (m.rebates.length) {
+      var t2 = document.createElement('div'); t2.className = 'fp-sub'; t2.textContent = window.ftT('fpRebates'); host.appendChild(t2);
+      var l2 = document.createElement('div'); l2.className = 'tx-list'; host.appendChild(l2);
+      m.rebates.forEach(function (g) { fpRow(l2, g); });
+    }
+    if (m.unverified) note(window.ftFmt('fpUnverified', [m.unverified]));
+  }
+  (function () {
+    var csv = document.getElementById('fp-csv'), pr = document.getElementById('fp-print');
+    if (csv) csv.addEventListener('click', function () { if (fpLast) fpDownloadCsv(fpLast.m, fpLast.y); });
+    if (pr) pr.addEventListener('click', function () { window.print(); });
+    var opened = [];
+    window.addEventListener('beforeprint', function () {
+      document.body.classList.add('print-fp');
+      opened = [];
+      Array.prototype.forEach.call(document.querySelectorAll('#filing-pack .tx-detail'), function (d) { if (d.hidden) { d.hidden = false; opened.push(d); } });
+    });
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('print-fp');
+      opened.forEach(function (d) { d.hidden = true; });
+    });
+  })();
+
+  // Kesegaran data: tarikh penyata terakhir per akaun (dari nama fail), banding dgn hujung bulan lepas. Hari ini ikut jam pelayar.
+  function renderFreshness() {
+    var box = document.getElementById('freshness');
+    var list = DATA.freshness;
+    if (!box || !list || !list.length) { if (box) box.hidden = true; return; }
+    var now = new Date();
+    var ey = now.getFullYear(), em = now.getMonth();   // em 0-based = bulan semasa; hujung bulan lepas = bulan em (1-based) sebelumnya
+    if (now.getDate() < 3) { em -= 1; if (em < 0) { em = 11; ey -= 1; } }   // 2 hari pertama: penyata bulan lepas belum tentu keluar lagi
+    var expIdx = ey * 12 + em;   // indeks bulan penyata yg dijangka sudah ada (bulan lepas, 1-based = em)
+    var mn = monthNames();
+    var items = list.map(function (a) {
+      var ly = parseInt(a.last.slice(0, 4), 10), lm = parseInt(a.last.slice(5, 7), 10);
+      var behind = Math.max(0, expIdx - (ly * 12 + lm));
+      return { name: a.name, last: a.last, behind: behind,
+               lastTxt: parseInt(a.last.slice(8, 10), 10) + ' ' + mn[a.last.slice(5, 7)] + ' ' + a.last.slice(0, 4) };
+    });
+    items.sort(function (x, y) { return y.behind - x.behind || (x.name < y.name ? -1 : 1); });
+    var nBehind = items.filter(function (i) { return i.behind > 0; }).length;
+    box.hidden = false;
+    box.classList.toggle('behind', nBehind > 0);
+    var sum = document.getElementById('fresh-sum');
+    sum.textContent = nBehind ? window.ftFmt('frBehind', [nBehind, items.length]) : window.ftFmt('frAllOk', [items.length]);
+    var host = document.getElementById('fresh-list');
+    host.innerHTML = '';
+    items.forEach(function (i) {
+      var row = document.createElement('div'); row.className = 'fresh-row' + (i.behind ? ' behind' : '');
+      var dot = document.createElement('span'); dot.className = 'fr-dot'; dot.setAttribute('aria-hidden', 'true');
+      var nm = document.createElement('span'); nm.className = 'fr-name'; nm.textContent = i.name; nm.title = i.name;
+      var info = document.createElement('span'); info.className = 'fr-info';
+      info.textContent = window.ftFmt('frLast', [i.lastTxt]) + ' · ' + (i.behind ? (i.behind === 1 ? window.ftT('frBehindBy1') : window.ftFmt('frBehindBy', [i.behind])) : window.ftT('frOkTxt'));
+      row.appendChild(dot); row.appendChild(nm); row.appendChild(info); host.appendChild(row);
+    });
+  }
+
+  // Bajet bulanan (page Monthly sahaja): had ditetapkan user, simpan dlm localStorage (bukan ledger). Bandingkan dgn belanja bulan dipilih.
+  function loadBudgets() { try { return JSON.parse(localStorage.getItem('ftBudgets') || '{}') || {}; } catch (e) { return {}; } }
+  function saveBudgets(b) { try { localStorage.setItem('ftBudgets', JSON.stringify(b)); } catch (e) {} }
+  var rowsCache = [];
+  function renderBudget(rows) {
+    var box = document.getElementById('budget');
+    if (!box) return;
+    rowsCache = rows;
+    var budgets = loadBudgets(), spent = categoryTotals(rows);
+    var sel = document.getElementById('bg-cat');
+    if (sel.dataset.built !== window.FT_LANG) {
+      var cur = sel.value; sel.innerHTML = '';
+      var cats = {}; DATA.transactions.forEach(function (t) { if (!t.is_self_transfer && !INCOME_CATS.has(t.category)) cats[t.category] = 1; });
+      Object.keys(cats).sort(function (a, b) { return window.ftCatLabel(a) < window.ftCatLabel(b) ? -1 : 1; }).forEach(function (c) {
+        var o = document.createElement('option'); o.value = c; o.textContent = window.ftCatLabel(c); sel.appendChild(o);
+      });
+      if (cur) sel.value = cur;
+      sel.dataset.built = window.FT_LANG;
+    }
+    var setBtn = document.getElementById('bg-set');
+    if (!setBtn.dataset.bound) {
+      setBtn.dataset.bound = '1';
+      setBtn.addEventListener('click', function () {
+        var v = parseFloat(document.getElementById('bg-amt').value);
+        if (!(v > 0) || !sel.value) return;
+        var b = loadBudgets(); b[sel.value] = Math.round(v); saveBudgets(b);
+        document.getElementById('bg-amt').value = ''; renderBudget(rowsCache);
+      });
+    }
+    var host = document.getElementById('bg-list'); host.innerHTML = '';
+    var keys = Object.keys(budgets).sort(function (a, b) { return budgets[b] - budgets[a]; });
+    var totLimit = 0, totSpent = 0;
+    keys.forEach(function (c) {
+      var limit = budgets[c], used = Math.max(spent[c] || 0, 0), over = used > limit;
+      totLimit += limit; totSpent += used;
+      var row = document.createElement('div'); row.className = 'bg-row' + (over ? ' over' : '');
+      var top = document.createElement('div'); top.className = 'bg-top';
+      var nm = document.createElement('span'); nm.className = 'bg-name'; nm.textContent = window.ftCatLabel(c);
+      var st = document.createElement('span'); st.className = 'bg-state';
+      st.textContent = over ? window.ftFmt('bgOver', [fmtRM(used - limit), fmtRM(limit)]) : window.ftFmt('bgLeft', [fmtRM(limit - used), fmtRM(limit)]);
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'bg-rm'; rm.textContent = '×';
+      rm.setAttribute('aria-label', window.ftT('bgRemove') + ' ' + window.ftCatLabel(c));
+      rm.addEventListener('click', function () { var b = loadBudgets(); delete b[c]; saveBudgets(b); renderBudget(rowsCache); });
+      top.appendChild(nm); top.appendChild(st); top.appendChild(rm);
+      var track = document.createElement('div'); track.className = 'bg-track';
+      var fill = document.createElement('div'); fill.className = 'bg-fill'; fill.style.width = Math.min(used / limit * 100, 100) + '%';
+      track.appendChild(fill); row.appendChild(top); row.appendChild(track); host.appendChild(row);
+    });
+    var sum = document.getElementById('bg-sum');
+    if (!keys.length) {
+      sum.textContent = window.ftT('bgTitle');
+      var n = document.createElement('div'); n.className = 'note'; n.textContent = window.ftT('bgNone'); host.appendChild(n);
+      box.classList.remove('behind'); return;
+    }
+    var over2 = totSpent > totLimit;
+    sum.textContent = window.ftFmt(over2 ? 'bgSumOver' : 'bgSum', [fmtRM(Math.abs(totLimit - totSpent)), fmtRM(totLimit)]);
+    box.classList.toggle('behind', over2);
+  }
+
+  function renderAll() {
+    var f = currentFilter();
+    var filteredReal = DATA.transactions.filter(function (t) { return !t.is_self_transfer && matchesFilter(t, f); });
+    if (document.getElementById('tax-page-marker')) {   // page Cukai: tax block je
+      renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f);
+      updateChips(f); updateNote(f);
+      return;
+    }
+    renderKPIs(filteredReal);
+    renderFreshness();
+    renderBudget(filteredReal);
+    renderNarrative(filteredReal, f);
+    renderTrendSection(f);
+    renderDailyTrendSection(f);
+    renderYearlyTrendSection(f);
+    renderTaxRelief(filteredReal, f);
+    renderTaxFiled(f);
+    renderClaimCap(f);
+    renderCategoryCards(filteredReal, f);
+    renderIncomeCategoryCards(filteredReal, f);
+    updateChips(f);
+    updateNote(f);
+    var allFiltered = DATA.transactions.filter(function (t) { return matchesFilter(t, f); });
+    var catFiltered = allFiltered.filter(matchesCategory);
+    renderLainLain(catFiltered);
+    renderTable(catFiltered);
+    syncCategoryView();
+  }
+
+  // Overview/Yearly/Monthly: pilih kategori = lajur kiri tukar ke senarai transaksi kategori tu (jadual dialih ke #txn-slot),
+  // trend kekal sticky di kanan. Batal = balik ke senarai kategori + jadual di bawah. Elemen yg sama dialih (bukan salinan).
+  var lastViewCat = null;
+  function syncCategoryView() {
+    var slot = document.getElementById('txn-slot');
+    if (!slot) return;
+    var view = document.getElementById('cat-view'), block = document.getElementById('txn-block'), home = document.getElementById('txn-home');
+    var cat = state.category;
+    if (cat) {
+      if (block.parentNode !== slot) slot.appendChild(block);
+      slot.hidden = false; view.hidden = true; home.hidden = true;
+      var pill = document.getElementById('txn-cat-pill'); if (pill) pill.textContent = window.ftCatLabel(cat);
+    } else {
+      if (block.parentNode !== home) home.appendChild(block);
+      slot.hidden = true; view.hidden = false; home.hidden = false;
+    }
+    if (lastViewCat !== cat) {
+      var g = document.querySelector('.mo-grid');
+      if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' });   // lompat terus (smooth tak konsisten merentas pelayar)
+    }
+    lastViewCat = cat;
+  }
+
+  // Elemen filter-bar (f-year/f-prev/f-next/quick-filters) wujud kat
+  // Monthly Expenses (+f-month) DAN Yearly Expenses (f-month tiada) -
+  // Overview tiada langsung (sentiasa keseluruhan, tiada apa nak difilter).
+  function on(id, evt, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener(evt, fn);
+  }
+  if (document.getElementById('f-year')) {
+    populateFilters();
+    renderChips();
+  }
+  renderOvChips();
+  setupSortableHeaders();
+  on('f-year', 'change', renderAll);
+  if (document.querySelector('.pg-tab')) initTabs();
+  if (document.getElementById('rc-body')) rcInit();
+  on('rc-relief', 'change', renderAll);
+  on('rc-missing', 'click', function () { rcMode = 'missing'; renderAll(); });
+  on('rc-all', 'click', function () { rcMode = 'all'; renderAll(); });
+  on('f-month', 'change', renderAll);
+  on('f-search', 'input', renderAll);
+  on('txn-back', 'click', function () { state.category = null; renderAll(); });
+  on('trend-select', 'change', function () {
+    state.category = this.value || null;
+    renderAll();
+  });
+  on('trend-select-daily', 'change', function () {
+    state.category = this.value || null;
+    renderAll();
+  });
+  on('trend-select-yearly', 'change', function () {
+    state.category = this.value || null;
+    renderAll();
+  });
+  var hasMonthFilter = !!document.getElementById('f-month');
+  on('f-prev', 'click', function () { (hasMonthFilter ? stepMonth : stepYear)(-1); });
+  on('f-next', 'click', function () { (hasMonthFilter ? stepMonth : stepYear)(1); });
+  renderAll();
+
+  // Called by LANG_JS_HEAD's ftSetLang() after a toggle click - the
+  // <option> labels built once by populateFilters()/renderChips() carry
+  // language-specific text baked at creation, so they need relabelling
+  // (renderAll() alone only re-renders the render* functions below it).
+  window.ftOnLangChange = function () {
+    var monthSel = document.getElementById('f-month');
+    if (monthSel) {
+      Array.prototype.forEach.call(monthSel.options, function (o) { o.textContent = monthNames()[o.value]; });
+    }
+    renderChips();
+    renderOvChips();
+    renderAll();
+  };
+})();

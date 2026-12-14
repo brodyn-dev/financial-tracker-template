@@ -20,7 +20,10 @@ Local-first personal finance tracker for Malaysian users. Statements/receipts ->
 python scripts/process_statements.py   # parse raw/ -> ledger -> regenerate dashboard
 python scripts/tax_history.py          # parse Form BE/EC/zakat statements in statements/tax/
 python scripts/organize_receipts.py    # organise receipts + index
-python scripts/backup_data.py          # manual backup (also automatic at start of process_statements)
+python scripts/backup_data.py          # manual backup (also automatic at start of process_statements; also a zip outside the project in ~/FinancialTracker-backups/)
+python scripts/check.py [--full]       # pyflakes + unit tests + data audit (--full: parser golden test + amount verification)
+python scripts/golden.py [--update]    # parser regression fingerprints on YOUR real statements (golden.json is gitignored)
+python -m unittest discover -s tests   # unit tests (synthetic data only)
 ```
 
 ## 4. Data and safety rules
@@ -29,11 +32,14 @@ python scripts/backup_data.py          # manual backup (also automatic at start 
 - **Safe file writes:** back up -> build full content in memory -> `.encode()` check -> write `.tmp` -> `os.replace`. Never `open(p,'w')` directly on files you cannot rebuild.
 - Ledger/data files are gitignored; git does not protect them. Rely on `backups/` and commit scripts often.
 - `categories.json`: edit with exact text replacement and validate with `json.loads`; dict order matters (first keyword match wins).
-- JS inside Python strings (`DASHBOARD_JS`, `LANG_JS_*`) is non-raw: avoid backslashes (use `indexOf`, literal characters).
+- Dashboard CSS/JS/HTML templates are plain files in `scripts/assets/` (loaded by `viz_common._asset()`); after editing, regenerate and compare output if the change should have no effect.
+- **Atomic ingest:** `main()` rolls moved files back to `raw/` if anything fails before the ledger is saved. Manual ledger edits go through `scripts/ledger_edit.py` (`Edit(why=...)`: backup, validation, journal `ledger_changes.csv`), not ad-hoc CSV writes.
+- Code layers (no upward imports): `ft_core` (paths, categories, ids) -> `ft_parsers` -> `ft_ledger` -> `ft_render`; `process_statements.py` holds `main()` and re-exports every name. Receipt<->bank matching is scored and one-to-one (`reconcile.py`); a same amount/date alone is not enough (merchant token or compatible category required).
 
 ## 5. Ledger and parsing rules
 - Categories are stored in the ledger at parse time; fixing a category = edit ledger rows (with backup) AND update keywords.
 - Dedupe must be transparent (date + amount + similar description).
+- **Every ledger row must have a `source_file`** pointing to a real document (statement, receipt, tax form). `audit_data.py` errors otherwise (demo rows marked `demo` are exempt in this template only).
 - **Every new statement parser needs a tally check** (opening +/- transactions = closing, else raise ValueError and skip the file).
 - Receipts in `raw/` are cross-checks: identify the matching bank row. A legit receipt may become a ledger row (`Resit: ...`) when the bank statement is unavailable; `absorb_matching_receipt()` removes it when the real statement arrives. Never invent transactions without a document.
 - Screenshots of bank/BNPL apps: read manually, put balances in `net_worth_snapshot.json`, transactions in the ledger (cash basis: unpaid debt = liability, not expense). Move originals to `statements/parsed/` with the standard name.
