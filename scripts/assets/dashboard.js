@@ -1644,10 +1644,11 @@
   // Gaya hidup LHDN: hanya telefon/komputer/tablet (bukan aksesori), buku dan internet atas nama sendiri. Senarai kata kunci
   // (auto_qualify / auto_exclude) dlm categories.json; padanan = auto-tanda, selebihnya user tanda sendiri.
   function fpAutoQualifies(tag, desc) {
-    if (!tag.auto_qualify) return true;
+    if (!tag.auto_qualify && !tag.auto_exclude) return true;
     var d = ' ' + String(desc).toLowerCase() + ' ';
     var bad = (tag.auto_exclude || []).some(function (k) { return d.indexOf(k) !== -1; });
     if (bad) return false;
+    if (!tag.auto_qualify) return true;
     return tag.auto_qualify.some(function (k) { return d.indexOf(k) !== -1; });
   }
   // Peraturan LHDN ikut Tahun Taksiran (tax_rules.json -> DATA.taxRules). YA di luar jadual -> guna YA terkini (exact=false).
