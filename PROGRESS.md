@@ -6,6 +6,7 @@
 - Midnight (default) and Light themes share one set of component rules; a theme is only a block of tokens. DM Sans is bundled (self-hosted, OFL).
 - Charts: Y-axis on the bar charts, all month labels on phones, the daily chart fits one screen, a redrawn Net Worth trend and a month-end Cash & wallets chart built from statement balances.
 - Transactions search ignores symbols and spaces (`7-e` finds `7 eleven`). 7-Eleven is categorised as Food & Drinks.
+- Fixes: two stray `}` in `base.css` made browsers silently drop rules (search box touching its table); vertical spacing now follows one scale (`--sp-1..6`); a test guards against stray braces. Hide amounts also blurs descriptions; the sticky table header no longer sits under faded rows.
 - `video/`: a 33-second vertical demo video built from fake data, plus the scripts that render it. README now carries the full project pitch.
 
 ## Update (14 Dec 2026): engineering upgrades
