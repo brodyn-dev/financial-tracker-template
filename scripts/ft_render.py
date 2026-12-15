@@ -724,8 +724,78 @@ def _record_net_worth_history(assets, liabilities):
     return hist
 
 
+def _nice_ticks(lo, hi, want=4):
+    """Julat paksi + tanda 'bulat' utk carta garis. Julat diberi bantalan supaya garis rata (nilai tak berubah) duduk
+    di tengah dgn paksi bermakna, bukan melekat di dasar. Pulang (lo2, hi2, [tanda])."""
+    import math
+    span = hi - lo
+    pad = max(span * 0.15, abs(hi) * 0.02, 1.0)
+    lo2, hi2 = lo - pad, hi + pad
+    raw = (hi2 - lo2) / want
+    k = 10 ** math.floor(math.log10(raw))
+    step = next(m * k for m in (1, 2, 2.5, 5, 10) if m * k >= raw)
+    t = math.ceil(lo2 / step) * step
+    ticks = []
+    while t <= hi2 + 1e-9:
+        ticks.append(round(t, 6))
+        t += step
+    return lo2, hi2, ticks
+
+
+def _fmt_axis_rm(v):
+    """Label paksi padat tanpa 'RM' (nilai penuh dlm tooltip): 82.5k / 83k / 950."""
+    a = abs(v)
+    if a >= 1000:
+        t = f"{v / 1000:.1f}".rstrip("0").rstrip(".")
+        return t + "k"
+    return f"{v:.0f}"
+
+
+def _line_chart_html(points, aria):
+    """Carta garis kongsi: paksi-Y + tarikh = HTML bersaiz sebenar (teks SVG mengecil di telefon), garis SVG
+    `preserveAspectRatio=none`. `points` = [(tarikh ISO, nilai, teks tooltip)], >=2. Titik hanya di sempadan perubahan nilai
+    + hujung; x ikut tarikh sebenar. Pulang (html carta, perubahan pertama->akhir)."""
+    import datetime
+    vals = [v for _, v, _ in points]
+    lo2, hi2, ticks = _nice_ticks(min(vals), max(vals))
+    rng = (hi2 - lo2) or 1.0
+    days = [datetime.date.fromisoformat(d).toordinal() for d, _, _ in points]
+    d0, span_d = days[0], (days[-1] - days[0]) or 1
+    xp = [(d - d0) / span_d * 100 for d in days]
+    yp = [(v - lo2) / rng * 100 for v in vals]
+    n = len(points)
+    # titik bermakna: hujung + mana-mana nilai berbeza dgn jiran (sempadan perubahan)
+    keep = [i for i in range(n) if i in (0, n - 1) or vals[i] != vals[i - 1] or vals[i] != vals[i + 1]]
+    pts = " ".join(f"{xp[i]:.2f},{100 - yp[i]:.2f}" for i in keep)
+    area = f"0,100 {pts} 100,100"
+    grid = "".join(f'<div class="nw-grid" style="bottom:{(t - lo2) / rng * 100:.2f}%"></div>' for t in ticks)
+    tick_html = "".join(
+        f'<span class="y-tick" style="bottom:{(t - lo2) / rng * 100:.2f}%">{_fmt_axis_rm(t)}</span>' for t in ticks)
+    dots = "".join(
+        f'<span class="nw-dot" style="left:{xp[i]:.2f}%;bottom:{yp[i]:.2f}%" data-tooltip="{esc(points[i][2])}"></span>' for i in keep)
+    html = (
+        f'<div class="nw-chart" role="img" aria-label="{esc(aria)}">'
+        f'<div class="y-axis" aria-hidden="true">{tick_html}</div>'
+        f'<div class="nw-plot">{grid}'
+        f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+        f'<polygon points="{area}" style="fill:var(--series-1);opacity:0.12"></polygon>'
+        f'<polyline points="{pts}" class="trend-line" style="stroke:var(--series-1)"></polyline></svg>{dots}</div>'
+        f'<div class="nw-dates"><span>{esc(points[0][0])}</span><span>{esc(points[-1][0])}</span></div></div>')
+    return html, vals[-1] - vals[0]
+
+
+def _trend_block(points, aria):
+    """Nota perubahan + carta (dibalut utk dikaburkan dlm mod privasi)."""
+    chart, delta = _line_chart_html(points, aria)
+    sign = "+" if delta >= 0 else "-"
+    stat_en = f"Change since {points[0][0]}: {sign}RM {abs(delta):,.2f}"
+    stat_ms = f"Perubahan sejak {points[0][0]}: {sign}RM {abs(delta):,.2f}"
+    return (f'<div class="trend-chart-wrap"><div class="note" data-i18n data-en="{esc(stat_en)}" data-ms="{esc(stat_ms)}">{esc(stat_en)}</div>'
+            f'{chart}</div>')
+
+
 def _net_worth_trend_html(hist):
-    """Graf garis net worth (SVG statik, warna ikut token tema). <2 titik = nota sahaja, bukan graf kosong."""
+    """Carta net worth dari net_worth_history.json (1 titik/hari jana). <2 titik = nota sahaja, bukan graf kosong."""
     head = ('<h2 data-i18n data-en="Net worth trend" data-ms="Trend net worth">Net worth trend</h2>')
     if len(hist) < 2:
         return head + (
@@ -733,31 +803,83 @@ def _net_worth_trend_html(hist):
             'The chart appears once there are two dates."'
             ' data-ms="Trend mula direkod dari hari ni: setiap kali dashboard dijana pada hari baru, satu titik disimpan. Graf muncul bila ada dua tarikh.">'
             'The trend starts building from today: each time the dashboard is regenerated on a new day, one point is saved. The chart appears once there are two dates.</div>')
-    W, H, padB, padT = 1000, 200, 22, 10
-    vals = [h["net_worth"] for h in hist]
-    lo, hi = min(vals), max(vals)
-    span = (hi - lo) or 1.0
-    plot = H - padB - padT
-    n = len(hist)
-    xs = [(i / (n - 1)) * W for i in range(n)]
-    ys = [padT + plot - ((v - lo) / span) * plot for v in vals]
-    pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
-    area = f"0,{H - padB} " + pts + f" {W},{H - padB}"
-    dots = "".join(
-        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" style="fill:var(--series-1)" data-tooltip="{esc(h["date"])}: RM {h["net_worth"]:,.2f}"></circle>'
-        for x, y, h in zip(xs, ys, hist))
-    first, last = hist[0], hist[-1]
-    labels = (f'<text x="0" y="{H - 6}" text-anchor="start" class="trend-month-label">{esc(first["date"])}</text>'
-              f'<text x="{W}" y="{H - 6}" text-anchor="end" class="trend-month-label">{esc(last["date"])}</text>')
-    delta = last["net_worth"] - first["net_worth"]
-    sign = "+" if delta >= 0 else "-"
-    stat_en = f"Change since {first['date']}: {sign}RM {abs(delta):,.2f}"
-    stat_ms = f"Perubahan sejak {first['date']}: {sign}RM {abs(delta):,.2f}"
-    return (head +
-        f'<div class="trend-chart-wrap"><div class="note" data-i18n data-en="{esc(stat_en)}" data-ms="{esc(stat_ms)}">{esc(stat_en)}</div>'
-        f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Net worth trend">'
-        f'<polygon points="{area}" style="fill:var(--series-1);opacity:0.12"></polygon>'
-        f'<polyline points="{pts}" class="trend-line" style="stroke:var(--series-1)"></polyline>{dots}{labels}</svg></div>')
+    pts = [(h["date"], h["net_worth"], f'{h["date"]}: RM {h["net_worth"]:,.2f}') for h in hist]
+    return head + _trend_block(pts, "Net worth trend")
+
+
+_CASH_TREND_FROM = "2025-11"   # penyata bank penuh bermula Nov 2025 (CLAUDE.md); sebelum itu cantuman akaun tak lengkap
+
+
+def _closing_balance(cands):
+    """Baki penutup satu hari utk satu sumber. `cands` = baris sumber itu pada tarikh terakhir; urutan fail dlm satu hari tak
+    selalu kronologi, jadi baris terakhir = yg TIADA pengikut dlm rantaian baki (b.balance == a.balance + b.amount_signed).
+    Tak tentu (0 atau >1 calon) -> baris terakhir dlm fail."""
+    if len(cands) == 1:
+        return float(cands[0]["balance"])
+    last = [a for a in cands
+            if not any(b is not a and abs(float(a["balance"]) + float(b.get("amount_signed") or 0) - float(b["balance"])) < 0.015
+                       for b in cands)]
+    return float((last[0] if len(last) == 1 else cands[-1])["balance"])
+
+
+def _cash_history(rows, today=None):
+    """Jumlah baki akaun bank/e-wallet (bukan liabiliti) pada hujung setiap bulan, dari baki bertarikh dlm ledger (tiap baris
+    ada source_file penyata). Akaun masuk bila baki pertamanya wujud, baki dibawa ke hadapan hingga baki baru (peraturan sama
+    spt baki terkini profil). Titik akhir = hari ini. Pulang [(tarikh, jumlah, tooltip)]. KWSP/ASNB/kereta/pinjaman TIDAK
+    termasuk: tiap satu cuma ada satu nilai bertarikh, sejarahnya tak boleh dibina tanpa menganggar."""
+    import calendar
+    import datetime
+    by = {}
+    for r in rows:
+        if r.get("balance") in (None, ""):
+            continue
+        if any(h in r["bank_source"].lower() for h in LIABILITY_SOURCE_HINTS):
+            continue
+        by.setdefault(r["bank_source"], []).append(r)
+    if not by:
+        return []
+    for lst in by.values():
+        lst.sort(key=lambda r: r["date"])   # stabil: urutan fail dikekal dlm tarikh sama
+    today = today or datetime.date.today()
+    ym = max(_CASH_TREND_FROM, min(l[0]["date"][:7] for l in by.values()))
+    y, m = int(ym[:4]), int(ym[5:7])
+    ends = []
+    while True:
+        end = datetime.date(y, m, calendar.monthrange(y, m)[1])
+        if end >= today:
+            break
+        ends.append(end.isoformat())
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    ends.append(today.isoformat())
+    out = []
+    for end in ends:
+        total, n = 0.0, 0
+        for lst in by.values():
+            upto = [r for r in lst if r["date"] <= end]
+            if not upto:
+                continue
+            d = upto[-1]["date"]
+            total += _closing_balance([r for r in upto if r["date"] == d])
+            n += 1
+        if n:
+            total = round(total, 2)
+            out.append((end, total, f"{end}: RM {total:,.2f} ({n} " + ("account" if n == 1 else "accounts") + ")"))
+    return out
+
+
+def _cash_trend_html(rows):
+    pts = _cash_history(rows)
+    if len(pts) < 2:
+        return ""
+    head = '<h2 data-i18n data-en="Cash &amp; wallets (month-end)" data-ms="Tunai &amp; dompet (hujung bulan)">Cash &amp; wallets (month-end)</h2>'
+    note_en = ("Month-end balance of the bank and e-wallet accounts that have statements; an account joins when its first statement starts. "
+               "The last point is today. KWSP, ASNB, the car and loans are not here: each has a single dated value, "
+               "so their history cannot be rebuilt without guessing.")
+    note_ms = ("Baki hujung bulan akaun bank dan e-wallet yang ada penyata; akaun masuk bila penyata pertamanya bermula. "
+               "Titik terakhir ialah hari ini. KWSP, ASNB, kereta dan pinjaman tiada di sini: setiap satu cuma ada satu nilai bertarikh, "
+               "jadi sejarahnya tak boleh dibina tanpa menganggar.")
+    return (head + _trend_block(pts, "Cash and wallets, month-end balance") +
+            f'<div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>')
 
 
 _RECUR_VARIABLE_CATS = {"Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "U Mobile", "Unifi", "Langganan & Perisian"}
@@ -937,6 +1059,7 @@ def generate_profile(records_by_id):
     runway_html = _runway_html(rows, assets, liabilities, net_worth_data)
     recurring_html = _recurring_html(rows)
     trend_html = _net_worth_trend_html(_record_net_worth_history(assets, liabilities))
+    cash_trend_html = _cash_trend_html(rows)
 
     narrative_bits_en, narrative_bits_ms = [], []
     if total_assets and total_liabilities:
@@ -973,6 +1096,7 @@ def generate_profile(records_by_id):
   </div>
 
   {trend_html}
+  {cash_trend_html}
 
   <h2 data-i18n data-en="Assets" data-ms="Aset">Assets</h2>
   {ranked_bars(asset_bar_items)}

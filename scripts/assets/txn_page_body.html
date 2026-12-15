@@ -58,8 +58,10 @@
     type.value = tv;
   }
   function filtered() {
+    var squash = function (s) { return s.replace(/[^a-z0-9]/g, ''); };
     var q = $('tx-q').value.trim().toLowerCase(), c = $('tx-cat').value, t = $('tx-type').value, rc = $('tx-rc').value;
     var from = $('tx-from').value, to = $('tx-to').value, nst = $('tx-nst').checked;
+    var qs = squash(q);
     return rows.filter(function (r) {
       if (c && r.category !== c) return false;
       if (t === 'out' && !(r.money_out > 0)) return false;
@@ -68,8 +70,13 @@
       if (to && r.date > to) return false;
       if (nst && r.self) return false;
       if (rc) { var has = window.ftReceiptList(r.date, r.description, r.money_out).length > 0; if ((rc === 'has') !== has) return false; }
-      if (q && r.description.toLowerCase().indexOf(q) === -1 && r.category.toLowerCase().indexOf(q) === -1
-          && window.ftCatLabel(r.category).toLowerCase().indexOf(q) === -1) return false;
+      if (q) {
+        // Carian longgar: abaikan simbol/jarak ("7-e", "7 e", "7e" padan 7-ELEVEN & 7 ELEVEN).
+        var hay = [r.description, r.category, window.ftCatLabel(r.category)].map(function (s) { return String(s).toLowerCase(); });
+        var hit = hay.some(function (s) { return s.indexOf(q) !== -1; });
+        if (!hit && qs) hit = hay.some(function (s) { return squash(s).indexOf(qs) !== -1; });
+        if (!hit) return false;
+      }
       return true;
     });
   }

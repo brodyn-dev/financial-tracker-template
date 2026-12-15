@@ -134,7 +134,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
                 f'<span class="nl-short" aria-hidden="true" data-i18n data-en="{esc(short[0])}" data-ms="{esc(short[1])}">{esc(short[0])}</span></a>')
 
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="midnight">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -144,8 +144,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       content="Local-only personal finance dashboard - transactions, categories and net worth.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-<meta name="theme-color" content="#f9f4ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1612" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#02060d">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -159,8 +158,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <body>
 <div class="lang-bar">
   <div class="lang-toggle" role="group" aria-label="Theme">
+    <button type="button" class="lang-btn theme-btn" data-theme-choice="midnight" data-i18n data-en="Midnight" data-ms="Midnight">Midnight</button>
     <button type="button" class="lang-btn theme-btn" data-theme-choice="light" data-i18n data-en="Light" data-ms="Cerah">Light</button>
-    <button type="button" class="lang-btn theme-btn" data-theme-choice="dark" data-i18n data-en="Dark" data-ms="Gelap">Dark</button>
   </div>
   <div class="lang-toggle" role="group" aria-label="Privacy">
     <button type="button" class="lang-btn" id="privacy-btn" aria-pressed="false" data-i18n data-en="Hide amounts" data-ms="Sorok nombor">Hide amounts</button>

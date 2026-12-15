@@ -305,5 +305,39 @@ class TestBackup(unittest.TestCase):
                 os.environ.pop("FT_OFFSITE_DIR", None)
 
 
+class TestCashTrend(unittest.TestCase):
+    """Sejarah baki tunai hujung bulan (ft_render._cash_history). Data rekaan."""
+
+    def test_closing_balance_ikut_rantaian_bukan_urutan_fail(self):
+        # Baki buka 100: -30 -> 70, -10 -> 60. Fail menyimpan baris 60 DAHULU, tapi baki penutup sebenar = 60.
+        import ft_render
+        a = row("2026-01-31", "Bank A", "b", out=10.0, balance=60.0)
+        b = row("2026-01-31", "Bank A", "a", out=30.0, balance=70.0)
+        self.assertEqual(ft_render._closing_balance([a, b]), 60.0)
+        self.assertEqual(ft_render._closing_balance([b, a]), 60.0)
+
+    def test_hujung_bulan_bawa_ke_hadapan_dan_akaun_masuk_bila_ada_baki(self):
+        import datetime
+        import ft_render
+        rows = [row("2025-11-10", "Bank A", "x", out=1.0, balance=100.0),
+                row("2025-12-20", "Wallet B", "y", out=1.0, balance=20.0),
+                row("2026-01-05", "Bank A", "z", out=10.0, balance=90.0)]
+        pts = ft_render._cash_history(rows, today=datetime.date(2026, 2, 15))
+        got = {d: v for d, v, _ in pts}
+        self.assertEqual(got["2025-11-30"], 100.0)        # Wallet B belum wujud
+        self.assertEqual(got["2025-12-31"], 120.0)        # A dibawa ke hadapan + B masuk
+        self.assertEqual(got["2026-01-31"], 110.0)        # A turun kpd 90
+        self.assertEqual(pts[-1][0], "2026-02-15")        # titik akhir = hari ini
+        self.assertEqual(pts[-1][1], 110.0)
+
+    def test_liabiliti_dikecualikan(self):
+        import datetime
+        import ft_render
+        rows = [row("2025-11-10", "Bank A", "x", out=1.0, balance=100.0),
+                row("2025-11-12", "BSN Credit Card (...1)", "c", out=1.0, balance=500.0)]
+        pts = ft_render._cash_history(rows, today=datetime.date(2025, 12, 15))
+        self.assertEqual(pts[0][1], 100.0)
+
+
 if __name__ == "__main__":
     unittest.main()

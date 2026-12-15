@@ -23,8 +23,8 @@ MANIFEST = {
     "scope": "./",
     "display": "standalone",
     "orientation": "portrait",
-    "background_color": "#f9f4ef",
-    "theme_color": "#f9f4ef",
+    "background_color": "#02060d",
+    "theme_color": "#02060d",
     "icons": [
         {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
         {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
@@ -88,3 +88,8 @@ def write_pwa_assets(dash_dir):
     _write(dash_dir / "icon-192.png", _png(192, 0.18))
     _write(dash_dir / "icon-512.png", _png(512, 0.18))
     _write(dash_dir / "icon-maskable-512.png", _png(512, 0.30))  # kawasan selamat 80% tengah
+    # Fon DM Sans (tema Light) dihidang sendiri dari dashboard/fonts/ - tiada permintaan ke luar.
+    fonts_src = Path(__file__).parent / "assets" / "fonts"
+    (dash_dir / "fonts").mkdir(exist_ok=True)
+    for f in fonts_src.glob("*.woff2"):
+        _write(dash_dir / "fonts" / f.name, f.read_bytes())

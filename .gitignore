@@ -48,3 +48,9 @@ semakan_amaun.csv
 ledger_changes.csv
 ocr_cache/
 golden.json
+dashboard/fonts/
+
+video/demo_root/
+video/out/
+video/frames/
+video/shots/

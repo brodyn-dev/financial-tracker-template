@@ -2,8 +2,9 @@
 <script>
 (function () {
   window.FT_LANG = localStorage.getItem('fintrack_lang') || 'en';
-  // Tema: default Light (bukan ikut OS). Pilihan user disimpan; dark hanya bila dipilih.
-  document.documentElement.setAttribute('data-theme', localStorage.getItem('fintrack_theme') === 'dark' ? 'dark' : 'light');
+  // Tema: default Midnight (bukan ikut OS). Pilihan user disimpan; 'light' kekal pilihan; 'dark' lama -> midnight.
+  var _th = localStorage.getItem('fintrack_theme');
+  document.documentElement.setAttribute('data-theme', _th === 'light' ? 'light' : 'midnight');
 
   window.FT_CATEGORY_EN = {
     "Makanan & Minuman": "Food & Drinks",

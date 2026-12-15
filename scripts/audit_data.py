@@ -76,7 +76,7 @@ def main():
     unk = {k: v for k, v in Counter(d.category).items() if k not in known}
     err(f"kategori ledger tiada dlm categories.json: {unk}") if unk else ok("semua kategori ledger wujud dlm categories.json")
     vz = (ROOT / "scripts" / "viz_common.py").read_text(encoding="utf-8")
-    vz += "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "scripts" / "assets").glob("*")))   # JS/CSS dipecah ke assets/
+    vz += "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "scripts" / "assets").glob("*")) if f.is_file() and f.suffix != ".woff2")   # JS/CSS dipecah ke assets/
     m = re.search(r"FT_CATEGORY_EN = \{(.*?)\}", vz, re.S)
     en = set(re.findall(r'"([^"]+)":', m.group(1))) if m else set()
     noen = sorted(k for k in set(d.category) if k not in en)

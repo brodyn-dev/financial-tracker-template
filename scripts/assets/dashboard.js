@@ -23,6 +23,29 @@
     // NBSP antara "RM" dan angka - elak ia terbelah 2 baris kat kad sempit (mobile).
     return 'RM ' + Math.abs(v).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   }
+  // Paksi-Y carta bar: maksimum "bulat" supaya 4 garisan grid jatuh pada nilai cantik (cth 2k/4k/6k/8k).
+  function niceMax(v) {
+    var k = Math.pow(10, Math.floor(Math.log10(v / 4)));
+    var steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < steps.length; i++) { if (steps[i] * k * 4 >= v) return steps[i] * k * 4; }
+    return 10 * k * 4;
+  }
+  function fmtAxis(v) {
+    if (v >= 1000) { return (Math.round(v / 100) / 10).toString().replace(/\.0$/, '') + 'k'; }
+    return String(Math.round(v));
+  }
+  // Garisan grid + label paksi-Y (di lajur kiri .y-axis; label = nilai pada garisan, tanpa 'RM' - nilai dlm tooltip).
+  function renderGrid(container, maxV) {
+    var axis = document.createElement('div'); axis.className = 'y-axis'; axis.setAttribute('aria-hidden', 'true');
+    [25, 50, 75, 100].forEach(function (p) {
+      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
+      container.appendChild(g);
+      var t = document.createElement('span'); t.className = 'y-tick'; t.style.bottom = p + '%';
+      t.textContent = fmtAxis(maxV * p / 100);
+      axis.appendChild(t);
+    });
+    container.appendChild(axis);
+  }
   var KEEP_UPPER = ['tng', 'cimb', 'bsn', 'asnb', 'asb', 'kwsp', 'epf', 'ptptn', 'sspn', 'tnb', 'fpx', 'gst', 'sst', 'rm'];
   function smartTitle(s) {
     // Nama merchant dari bank raw ALL CAPS - sentence-case utk senang baca
@@ -158,13 +181,15 @@
   function scrollifyChart(container) {
     var narrow = window.matchMedia('(max-width: 60rem)').matches;
     var n = container.querySelectorAll('.month-col').length;
+    // Carta harian (<=31 lajur): MUAT SATU SKRIN (bar nipis), tiada skrol ke sisi - keputusan user (Round 166).
+    if (container.id === 'day-chart') { container.style.minWidth = ''; return; }
     var wrap = container.parentNode.classList.contains('chart-scroll') ? container.parentNode : null;
     if (!narrow || n <= 12) { container.style.minWidth = ''; return; }
     if (!wrap) {
       wrap = document.createElement('div'); wrap.className = 'chart-scroll';
       container.parentNode.insertBefore(wrap, container); wrap.appendChild(container);
     }
-    container.style.minWidth = (n * 30 + 28) + 'px';
+    container.style.minWidth = (n * 30 + 28 + 32) + 'px';
     wrap.scrollLeft = wrap.scrollWidth;
   }
 
@@ -221,14 +246,15 @@
     months.forEach(function (m) { maxV = Math.max(maxV, byIncome[m] || 0, byExpense[m] || 0); });
     var container = document.getElementById('month-chart');
     container.innerHTML = '';
-    [25, 50, 75, 100].forEach(function (p) {
-      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
-      container.appendChild(g);
-    });
+    maxV = niceMax(maxV);
+    renderGrid(container, maxV);
     var anyFilter = f.y !== 'all' || f.m !== 'all' || !!f.from;
     // Lebih 8 bulan - label tiap kolum jadi padat/bertindih pada skrin
     // sempit, jadi papar setiap-N label je (bar tetap render semua bulan).
     var labelEvery = yearlyTrend() ? 1 : (months.length > 16 ? 3 : (months.length > 8 ? 2 : 1));
+    // Skrin sempit: lajur ~26px, label "Jan 2026" (~49px) bertindih. Guna nama bulan PENDEK ("Jan", ~20px) utk
+    // SEMUA bulan (bukan selang-seli); tooltip kekal penuh dgn tahun. Desktop tak berubah.
+    var narrowLabels = window.matchMedia('(max-width: 60rem)').matches && !yearlyTrend() && months.length > 6;
     months.forEach(function (mk, idx) {
       var yy = mk.slice(0, 4), mm = mk.slice(5, 7);
       var selected = (f.y === 'all' || f.y === yy) && (f.m === 'all' || f.m === mm) && (!f.from || mk >= f.from.slice(0, 7));
@@ -248,7 +274,9 @@
       col.appendChild(bars);
       var label = document.createElement('div');
       label.className = 'month-label' + (selected && anyFilter ? ' selected' : '');
-      if (idx % labelEvery === 0 || (selected && anyFilter)) {
+      if (narrowLabels) {
+        label.textContent = monthNames()[mm];
+      } else if (idx % labelEvery === 0 || (selected && anyFilter)) {
         label.textContent = monthLabel;
       }
       col.appendChild(label);
@@ -781,10 +809,8 @@
     var maxV = 1;
     days.forEach(function (dk) { maxV = Math.max(maxV, byIncome[dk] || 0, byExpense[dk] || 0); });
     container.innerHTML = '';
-    [25, 50, 75, 100].forEach(function (p) {
-      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
-      container.appendChild(g);
-    });
+    maxV = niceMax(maxV);
+    renderGrid(container, maxV);
     var labelEvery = days.length > 20 ? 5 : (days.length > 10 ? 2 : 1);
     days.forEach(function (dk, idx) {
       var dayNum = parseInt(dk.slice(8, 10), 10);
@@ -923,10 +949,8 @@
     var maxV = 1;
     months.forEach(function (mk) { maxV = Math.max(maxV, byIncome[mk] || 0, byExpense[mk] || 0); });
     container.innerHTML = '';
-    [25, 50, 75, 100].forEach(function (p) {
-      var g = document.createElement('div'); g.className = 'gridline'; g.style.bottom = p + '%';
-      container.appendChild(g);
-    });
+    maxV = niceMax(maxV);
+    renderGrid(container, maxV);
     months.forEach(function (mk) {
       var mmk = mk.slice(5, 7);
       var inc = Math.max(byIncome[mk] || 0, 0), exp = Math.max(byExpense[mk] || 0, 0);
