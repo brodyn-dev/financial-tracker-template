@@ -420,7 +420,9 @@ tr.preauth { opacity: 0.55; }
 .warn { color: var(--series-neg); }
 .table-wrap { max-height: 560px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 .table-wrap table { margin-top: 0; }
-.table-wrap thead th { position: sticky; top: 0; background: var(--surface-1); }
+/* z-index wajib: baris berkelegapan (self-transfer/preauth) mencipta stacking context & dilukis di atas th sticky tanpa z-index,
+   jadi isi jadual bertindih header dan klik tak sampai ke header (susun A-Z gagal). */
+.table-wrap thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-1); }
 /* Page Cukai: tab + kad ringkasan + penafian boleh lipat; jadual tak scroll dalam scroll (kecuali senarai resit). */
 .tax-page .table-wrap { max-height: none; overflow-y: visible; }
 .tax-page .table-wrap thead th { position: static; }
