@@ -5,9 +5,8 @@ statements and receipts; [Claude Code](https://claude.com/claude-code) reads the
 (LHDN tax-relief categories first), removes duplicates across sources and builds a static dashboard:
 Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in English and Bahasa Melayu.
 
-**Demo video (33 s, vertical, fake data):** [`video/where-did-my-money-go.mp4`](video/where-did-my-money-go.mp4)
-
-**Presenting this project?** Talk track in [English](docs/PITCH.md) and [Bahasa Melayu](docs/PITCH.ms.md).
+[![Demo: Financial Tracker in 33 seconds (fake data)](video/preview.gif)](video/where-did-my-money-go.mp4)
+*33-second demo with fake data. Click for the full-quality video with sound.*
 
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.

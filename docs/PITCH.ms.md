@@ -4,7 +4,7 @@
 
 ## Pembukaan (30 saat)
 
-> "Berapa duit kau belanja bulan lepas? Kebanyakan orang tak tahu. Duit bertabur dalam bank, e-wallet, kad kredit dan PayLater. Setiap satu ada app sendiri, tiada gambaran penuh. Time cukai pula, kau menyelongkar resit sampai pening.
+> "Berapa duit kau belanja bulan lepas? Kebanyakan orang tak tahu. Duit kau ada di banyak tempat: bank, e-wallet, kad kredit dan PayLater. Setiap satu ada app sendiri, tiada gambaran penuh. Time cukai pula, kau menyelongkar resit sampai pening.
 >
 > **Financial Tracker** buat satu benda: kau letak penyata, dia susun semuanya dan tunjuk duit pergi mana."
 

@@ -4,7 +4,7 @@
 
 ## Opening (30 seconds)
 
-> "How much did you spend last month? Most people can't say. Money is scattered across banks, e-wallets, credit cards and buy-now-pay-later accounts. Each has its own app, and none gives the full picture. Then tax season arrives and you're digging through months of receipts.
+> "How much did you spend last month? Most people can't say. Your money sits in several places: banks, e-wallets, credit cards and buy-now-pay-later accounts. Each has its own app, and none shows the whole picture. Then tax season arrives and you're digging through months of receipts.
 >
 > **Financial Tracker** does one thing. You drop in your statements, and it organizes everything and shows where your money went."
 
