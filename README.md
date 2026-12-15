@@ -11,27 +11,69 @@ Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in Eng
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.
 
-## Why this exists
+## Where did my money go?
 
-Your finances probably live in many places: Maybank, CIMB, BSN, Touch 'n Go, ShopeePay, ASNB, KWSP, plus receipts. Each uses a different format,
-so you never see one true picture, the same spend gets counted twice (receipt + bank line), and tax season means digging for papers.
-Generic budgeting apps do not know DuitNow QR, SPayLater, zakat or LHDN reliefs.
+How much did you spend last month? Most people can't say. Your finances probably live in many places: Maybank, CIMB, BSN,
+Touch 'n Go, ShopeePay, ASNB, KWSP, plus a pile of receipts. Each uses a different format, so you never see one true picture,
+the same spend gets counted twice (receipt + bank line), and tax season means digging for papers. Generic budgeting apps do not
+know DuitNow QR, SPayLater, zakat or LHDN reliefs.
 
-What is different here:
+**Financial Tracker does one thing: you drop in your statements, and it organizes everything and shows where your money went.**
+
+### How it works
+
+1. **Upload.** Drag in bank, e-wallet, investment or EPF statements, or receipts (the Upload page, or just copy them into `statements/raw/`).
+2. **Process.** Claude Code reads PDFs and images, identifies each document, categorises every line and removes duplicates across sources.
+3. **See.** It builds a dashboard as plain static HTML. No server needed.
+
+**Why you can trust the numbers:** every parser must pass a balance check (opening balance +/- transactions = closing balance). If the
+numbers don't tie, the file is rejected, not silently imported. Every ledger row points back to the document it came from, and every
+duplicate decision is visible (date + amount + description).
+
+### A tour of the pages
+
+| Page | The question it answers | What you see |
+|---|---|---|
+| **Overview** | "Am I doing okay lately?" | KPIs (spending, income, net, savings rate), a 12-month trend and a category list. Click a category to open its transactions. A freshness card shows when each account's last statement ends. |
+| **Yearly / Monthly** | "Is my spending trending up or down?" | One screen, two columns: charts and categories. Charts have a Y-axis and clear month labels, on a phone too. |
+| **Transactions** | "Where did that RM40 go?" | Forgiving search (`7-e` finds `7 e` too). Filters for category, date, direction and receipt status. |
+| **Net Worth** | "What am I actually worth?" | Assets minus liabilities, a net-worth trend, a month-end cash and wallets chart built from statement balances, and **runway**: how many months your reachable cash lasts without income. |
+| **Tax** | "What can I claim?" | Malaysian income-tax reliefs by year of assessment, the zakat rebate, and a **Filing pack** that separates what is claimed with receipts from what is only potential. |
+| **Upload** | "How do I get my data in?" | Drag and drop; the pipeline takes over. |
+
+### What is different here
 
 - **LHDN-first categories.** Every category carries its relief tag and cap, so the Tax page shows what each relief box needs and which receipts are still missing.
-- **Runway.** Cash you can reach (after short-term debt such as credit cards and SPayLater) divided by monthly spending, shown as a base and an actual figure. Useful when income stops.
-- **Trust you can audit.** Every parser must pass a balance tally check, and every duplicate decision is visible (date + amount + description).
-- **Local-first.** Statements, ledger and tax papers stay on your PC and out of git.
+- **Receipts as evidence.** Receipts are matched to bank lines by amount, date and merchant, strictly one to one.
+- **Split combined payments.** One buy-now-pay-later payment covering five orders becomes five rows, each with its own category. Nothing is counted twice.
+- **Cash-basis counting.** Paying a credit-card bill or topping up a wallet is a transfer, not a second expense.
+- **Runway.** Cash you can reach (after short-term debt such as credit cards and SPayLater) divided by monthly spending. Useful when income stops.
+- **Audit trail.** Manual ledger changes are logged with a reason, and backups run automatically.
+- **Local-first.** Statements, ledger and tax papers stay on your PC and out of git. No account, no cloud. For phone access there is an optional Cloudflare Tunnel that you protect with email login.
+- **Made for daily use:** English and Bahasa Melayu, two themes, a privacy mode that blurs amounts and an installable phone app (PWA).
+
+### Who it is for
+
+- Employees who want to understand where their salary goes.
+- Anyone who claims tax relief and dreads hunting for receipts.
+- People with many accounts: banks, e-wallets, EPF, investments, pay-later.
+- Freelancers and small business owners who keep personal and business spending apart.
+
+### Questions people ask
+
+| Question | Honest answer |
+|---|---|
+| Does it connect to my bank? | No, on purpose. You download your own statements, so no credentials are shared. |
+| What about cash spending? | It only shows if there is a receipt. That is a known limit. |
+| Is this tax advice? | No. It is a record-keeping guide, and the Tax page shows when each rule was last checked. |
+| Will it read my bank's statements? | Probably not on day one. Ask Claude to write a parser for it; every parser needs the balance check. |
 
 A one-page overview (EN/BM, with a runway calculator you can try) is in [`landing/index.html`](landing/index.html): open it in a browser.
 
-## What you get
+### What is in the box
 
 - Ledger in one CSV (`transactions_master.csv`), categories in one JSON (`categories.json`), no database.
-- Duplicate / self-transfer detection that you can inspect (date + amount + description).
-- Tax page: a **Filing pack** (reliefs grouped by LHDN cap: claimable with receipts today vs potential, per-item Qualifies ticks, CSV export and print), income taxable/exempt table, receipt checklist, zakat paid vs claimed. Lifestyle items are auto-ticked only for phones, computers, tablets, books and own-name internet (keywords in `categories.json`).
-- Net Worth + Runway (months you can live without income).
+- Tax page extras: income taxable/exempt table, receipt checklist, per-item Qualifies ticks, CSV export and print. Lifestyle items are auto-ticked only for phones, computers, tablets, books and own-name internet (keywords in `categories.json`).
 - Optional Docker nginx (`127.0.0.1` only) + Cloudflare Tunnel for phone access, and an Upload page that drops files into `statements/raw/`.
 
 ## Requirements
@@ -88,9 +130,19 @@ examples/       demo data generator
 
 ## Bahasa Melayu (ringkas)
 
-Dashboard kewangan peribadi yang jalan sepenuhnya dalam PC anda. Letak penyata bank/e-wallet/resit dalam `statements/raw/`,
-suruh Claude Code **"cek raw"**; dia baca, kategorikan (kategori pelepasan cukai LHDN diutamakan), buang duplikat dan bina dashboard
-EN/BM. Data kekal dalam PC (gitignored). Mula dengan data demo: `python examples/make_demo_data.py`. **Bukan nasihat cukai/kewangan.**
+Berapa duit kau belanja bulan lepas? Kebanyakan orang tak tahu. Duit kau ada di banyak tempat: bank, e-wallet, kad kredit dan PayLater,
+setiap satu dengan app sendiri. Time cukai pula, kau menyelongkar resit sampai pening.
+
+**Financial Tracker buat satu benda: kau letak penyata, dia susun semuanya dan tunjuk duit pergi mana.** Letak penyata bank/e-wallet/resit
+dalam `statements/raw/`, suruh Claude Code **"cek raw"**; dia baca, kategorikan (pelepasan cukai LHDN diutamakan), buang duplikat dan bina
+dashboard EN/BM: Overview, Yearly, Monthly, Transactions, Net Worth (termasuk runway), Tax (Filing pack) dan Upload.
+
+- **Boleh dipercayai:** setiap parser ada semakan tally (baki awal +/- transaksi = baki akhir); kalau tak padan, fail ditolak.
+- **Kira sekali:** bayar kad kredit atau top-up dompet ialah pindahan, bukan belanja kedua; bayaran PayLater dipecah ikut item.
+- **Privasi:** data kekal dalam PC (gitignored). Tiada akaun, tiada cloud. Tak sambung terus ke bank; kau muat turun penyata sendiri.
+- **Had:** belanja tunai hanya nampak kalau ada resit. Bukan nasihat cukai/kewangan.
+
+Mula dengan data demo: `python examples/make_demo_data.py`.
 
 ## License
 
