@@ -13,7 +13,7 @@ Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in Eng
 
 ## Why this exists
 
-Money in Malaysia is scattered: Maybank, CIMB, BSN, Touch 'n Go, ShopeePay, ASNB, KWSP, plus receipts. Each uses a different format,
+Your finances probably live in many places: Maybank, CIMB, BSN, Touch 'n Go, ShopeePay, ASNB, KWSP, plus receipts. Each uses a different format,
 so you never see one true picture, the same spend gets counted twice (receipt + bank line), and tax season means digging for papers.
 Generic budgeting apps do not know DuitNow QR, SPayLater, zakat or LHDN reliefs.
 
