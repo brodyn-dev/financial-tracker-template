@@ -2,8 +2,14 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
-## Update (14 Dec 2026): engineering sync from the private repo
-- Added: atomic ingest, scored one-to-one receipt matching (`reconcile.py`), `ledger_edit.py` (journal), unit tests (31), `check.py`, `golden.py`, offsite zip backup + restore, cross-file duplicate audit, strict `source_file` rule, split into `ft_*` modules, dashboard assets in `scripts/assets/`. Personal details were re-sanitised (names, account digits, employer-specific parsers/keywords). Demo data unaffected.
+## Update (15 Dec 2026): themes, charts, demo video
+- Midnight (default) and Light themes share one set of component rules; a theme is only a block of tokens. DM Sans is bundled (self-hosted, OFL).
+- Charts: Y-axis on the bar charts, all month labels on phones, the daily chart fits one screen, a redrawn Net Worth trend and a month-end Cash & wallets chart built from statement balances.
+- Transactions search ignores symbols and spaces (`7-e` finds `7 eleven`). 7-Eleven is categorised as Food & Drinks.
+- `video/`: a 33-second vertical demo video built from fake data, plus the scripts that render it. README now carries the full project pitch.
+
+## Update (14 Dec 2026): engineering upgrades
+- Added: atomic ingest, scored one-to-one receipt matching (`reconcile.py`), `ledger_edit.py` (journal), unit tests, `check.py`, `golden.py`, offsite zip backup + restore, cross-file duplicate audit, strict `source_file` rule, split into `ft_*` modules, dashboard assets in `scripts/assets/`. Demo data unaffected.
 
 ## Update (14 Dec 2026, later): tax footnote
 - Sports shoes are not eligible for the LHDN sports relief up to YA 2026; from YA 2027 LHDN lists sports footwear (capped at RM300 inside the RM1,000). The `Sukan & Larian` tag now carries `auto_exclude` (kasut/shoe/footwear) and the Filing Pack honours `auto_exclude` without `auto_qualify` (`dashboard.js`). Guide only, not tax advice.
@@ -24,7 +30,7 @@
 
 ## 2b. Recent changes
 
-- Synced from the private working repo (Dec 2026): Filing pack on the Tax page, single-screen Overview/Monthly/Yearly/Tax layouts, relief-room bars, new categories (Perabot & Peralatan Rumah, Game & Hobi, Penginapan, CCTV & Rumah Pintar), receipt-linking improvements, landing page.
+- Dec 2026: Filing pack on the Tax page, single-screen Overview/Monthly/Yearly/Tax layouts, relief-room bars, new categories (Perabot & Peralatan Rumah, Game & Hobi, Penginapan, CCTV & Rumah Pintar), receipt-linking improvements, landing page.
 
 ## 3. Open issues
 
@@ -36,4 +42,4 @@
 ## 4. Log Round (newest first)
 
 ## Round 1 - Template created
-- Sanitised from a working personal project: personal names, merchants, account numbers and history removed. Demo data generator added.
+- Template created with a demo data generator (`examples/make_demo_data.py`).
