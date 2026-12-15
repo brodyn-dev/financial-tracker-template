@@ -97,7 +97,7 @@
     list.slice(0, limit).forEach(function (r) {
       var tr = document.createElement('tr'); if (r.self) tr.className = 'self-transfer';
       var d = document.createElement('td'); d.textContent = r.date;
-      var s = document.createElement('td'); s.textContent = r.description;
+      var s = document.createElement('td'); s.className = 'desc'; s.textContent = r.description;
       var k = document.createElement('td');
       var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tx-catbtn';
       cb.textContent = window.ftCatLabel(r.category) + ' ✎'; cb.setAttribute('aria-label', window.ftT('sgTitle') + ': ' + r.description.slice(0, 40));

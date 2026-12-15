@@ -177,7 +177,7 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
 .cat-row .cr-delta.down { color: var(--good); }
 .cat-row.income .cr-delta.up { color: var(--good); }
 .cat-row.income .cr-delta.down { color: var(--series-neg); }
-html.privacy .cat-row .cr-amt { filter: blur(7px); user-select: none; }
+html.privacy .cat-row .cr-amt, html.privacy .desc, html.privacy #sg-desc { filter: blur(7px); user-select: none; }
 .mo-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
 .mo-grid { scroll-margin-top: 12px; }
 .mo-grid h2 { margin-top: 0; }

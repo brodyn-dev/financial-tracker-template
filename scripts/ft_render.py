@@ -970,7 +970,7 @@ def _recurring_html(rows):
     note_ms = ("Dikesan dari 12 bulan terkini ledger (dibayar 3+ bulan, lebih kurang sekali sebulan; langganan baru dikira selepas 2 bulan). "
                "Panduan sahaja: bil berubah-ubah papar purata, dan bayaran boleh tiada kalau dah berhenti atau penyata belum diproses.")
     rows_html = "".join(
-        f"<div class='fund-row'><span>{esc(i['name'])}<br><small class='acct-date'>{esc(i['category'])} · {i['months']}x · {esc(i['last'])}"
+        f"<div class='fund-row'><span><span class='desc'>{esc(i['name'])}</span><br><small class='acct-date'>{esc(i['category'])} · {i['months']}x · {esc(i['last'])}"
         f"{(' → ≈' + esc(i['next'])) if i['next'] >= today else ''}</small></span>"
         f"<span>RM {i['amount']:,.2f}{' ~' if i['variable'] else ''}</span></div>"
         for i in items)

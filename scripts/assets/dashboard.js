@@ -1072,7 +1072,7 @@
     var isPre = r.description.indexOf('PRE-AUTH') === 0;
     if (isPre) tr.className = (tr.className ? tr.className + ' ' : '') + 'preauth';
     var tdDate = document.createElement('td'); tdDate.textContent = r.date;
-    var tdDesc = document.createElement('td'); tdDesc.textContent = (isPre ? window.ftT('preauthLbl') + ' - ' : '') + r.description;
+    var tdDesc = document.createElement('td'); tdDesc.className = 'desc'; tdDesc.textContent = (isPre ? window.ftT('preauthLbl') + ' - ' : '') + r.description;
     var tdRc = document.createElement('td'); tdRc.className = 'rc-cell';
     window.ftReceiptChips(tdRc, r.date, r.description, r.money_out);
     var tdCat = document.createElement('td'); tdCat.textContent = window.ftCatLabel(r.category);
@@ -1651,7 +1651,7 @@
         });
         if (x.auto && !x.links.length) { var sm2 = document.createElement('div'); sm2.className = 'note'; sm2.textContent = window.ftT('rcAuto'); tdL.appendChild(sm2); }
         var tdD = document.createElement('td'); tdD.textContent = x.r.date;
-        var tdDesc = document.createElement('td'); tdDesc.textContent = x.r.description;
+        var tdDesc = document.createElement('td'); tdDesc.className = 'desc'; tdDesc.textContent = x.r.description;
         var tdA = document.createElement('td'); tdA.className = 'amt'; tdA.style.textAlign = 'center'; tdA.textContent = fmtRM(x.r.money_out);
         [tdChk, tdD, tdDesc, tdA, tdL].forEach(function (td) { tr.appendChild(td); });
         tb.appendChild(tr);
@@ -1832,7 +1832,7 @@
         l2.appendChild(c2); l2.appendChild(document.createTextNode(window.ftT('rcHave'))); t2.appendChild(l2);
       }
       var t3 = document.createElement('td'); t3.textContent = x.r.date;
-      var t4 = document.createElement('td'); t4.textContent = x.r.description;
+      var t4 = document.createElement('td'); t4.className = 'desc'; t4.textContent = x.r.description;
       var t5 = document.createElement('td'); t5.className = 'amt'; t5.textContent = fmtRM(x.r.money_out);
       [t1, t2, t3, t4, t5].forEach(function (td) { tr.appendChild(td); });
       tb.appendChild(tr);
