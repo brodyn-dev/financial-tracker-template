@@ -7,6 +7,8 @@ Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in Eng
 
 **Demo video (33 s, vertical, fake data):** [`video/where-did-my-money-go.mp4`](video/where-did-my-money-go.mp4)
 
+**Presenting this project?** Talk track in [English](docs/PITCH.md) and [Bahasa Melayu](docs/PITCH.ms.md).
+
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.
 
