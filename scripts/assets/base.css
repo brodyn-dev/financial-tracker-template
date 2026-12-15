@@ -8,6 +8,8 @@
 }
 :root {
   color-scheme: light;
+  /* Skala jarak tunggal (px). Guna token ini sahaja untuk jarak antara blok. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --w-h1: 600;
   --w-value: 500;
   --w-h2: 500;
@@ -87,6 +89,18 @@ a { color: inherit; }
 h1 { font-size: 21px; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
 h2 { font-size: 16px; margin: 32px 0 12px; color: var(--text-secondary); font-weight: 600; text-wrap: balance; }
 .sub { color: var(--text-muted); margin-bottom: 20px; font-size: 13px; }
+/* Irama menegak SATU tempat: blok peringkat atas = 24 (--sp-5), notis berturutan = 16 (--sp-4), bahagian (h2) = 32 (--sp-6).
+   Jangan tetapkan margin-top/bottom sendiri pada blok peringkat atas; tambah kelas ke senarai ini. */
+.app-main > :is(.narrative, .kpi-row, .fresh, .lain-badge, .mo-grid, .tx-card, .acct, .table-wrap, .tax-disc, .card) {
+  margin-top: var(--sp-5); margin-bottom: 0;
+}
+.app-main > :is(.fresh, .lain-badge) + :is(.fresh, .lain-badge) { margin-top: var(--sp-4); }
+/* Isi yang melekat pada kepalanya (tajuk, subtajuk, kapsyen) kekal rapat: jarak ditentukan oleh kepala itu sendiri. */
+.app-main > :is(h2, .sub) + :is(.narrative, .kpi-row, .fresh, .table-wrap, .card, .acct, .tx-card) { margin-top: 0; }
+.app-main > .tx-summary + .table-wrap { margin-top: var(--sp-2); }
+/* Page Tax: bahagian utamanya juga 24. */
+.tax-page > :is(.tax-sum, .tx-grid, .tx-card) { margin-top: var(--sp-5); }
+.tax-page > .filter-bar + .tax-sum { margin-top: var(--sp-5); }
 
 .filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
 .filter-bar select {
@@ -156,7 +170,6 @@ html.privacy .cat-card .amt { filter: blur(7px); user-select: none; }
   font: inherit; font-size: 13px; color: var(--text-primary); text-align: left; cursor: pointer;
 }
 .cat-list.no-delta .cat-row { grid-template-columns: minmax(120px, 190px) minmax(40px, 1fr) 92px 40px; }
-}
 .cat-row.cat-sum { cursor: default; font-size: 13px; }
 .cat-row.cat-sum:hover { background: transparent; }
 .cat-row.cat-sum .cr-track { background: transparent; }
@@ -457,8 +470,9 @@ html.privacy .tx-summary .amt-blur { filter: blur(7px); user-select: none; }
 #tx-dlg select, #tx-dlg input { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-family: inherit; width: 100%; max-width: none; }
 #tx-dlg .sg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 #sg-status { font-size: 12px; min-height: 1.4em; color: var(--text-secondary); }
-}
 .search-row { margin-bottom: 12px; }
+/* Nota/kapsyen di atas jadual sentiasa ada jarak ke jadual (Unidentified, dsb). */
+.note + .table-wrap { margin-top: var(--sp-3); }
 .search-row input {
   width: 100%; max-width: 320px; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px;

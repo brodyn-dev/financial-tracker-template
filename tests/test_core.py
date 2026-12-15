@@ -338,6 +338,43 @@ class TestCashTrend(unittest.TestCase):
         pts = ft_render._cash_history(rows, today=datetime.date(2025, 12, 15))
         self.assertEqual(pts[0][1], 100.0)
 
+def _css_stray_braces(css):
+    """Baris bagi setiap '}' berlebihan (abaikan komen & rentetan). '}' sesat buat pelayar BUANG peraturan selepasnya senyap-senyap."""
+    depth, i, line, n, bad = 0, 0, 1, len(css), []
+    while i < n:
+        c = css[i]
+        if css.startswith("/*", i):
+            j = css.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            line += css.count("\n", i, j)
+            i = j
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and css[j] != c:
+                j += 2 if css[j] == "\\" else 1
+            i = j + 1
+            continue
+        if c == "\n":
+            line += 1
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth < 0:
+                bad.append(line)
+                depth = 0
+        i += 1
+    return depth, bad
+
+
+class TestDashboardCss(unittest.TestCase):
+    def test_base_css_braces_balanced(self):
+        css = (Path(__file__).resolve().parent.parent / "scripts" / "assets" / "base.css").read_text(encoding="utf-8")
+        depth, bad = _css_stray_braces(css)
+        self.assertEqual(bad, [], f"'}}' berlebihan di baris {bad}: peraturan selepasnya dibuang pelayar senyap")
+        self.assertEqual(depth, 0, "kurungan '{' tak ditutup")
+
 
 if __name__ == "__main__":
     unittest.main()
