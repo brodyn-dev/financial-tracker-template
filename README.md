@@ -126,6 +126,7 @@ statements/     raw/ (drop here) -> parsed/ (renamed) ; tax/ (BE/EC/zakat statem
 dashboard/      generated pages (gitignored)
 deploy/         docker-compose + nginx (+ Cloudflare Tunnel)
 examples/       demo data generator
+video/          33-second demo video (fake data) + the scripts that render it
 ```
 
 ## Bahasa Melayu (ringkas)

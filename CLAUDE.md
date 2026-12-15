@@ -53,6 +53,9 @@ python -m unittest discover -s tests   # unit tests (synthetic data only)
 
 ## 7. UI rules
 - Dashboard is bilingual EN/BM (default EN). Static HTML: `data-i18n data-en="..." data-ms="..."`; dynamic JS: `window.ftT()` / `window.ftFmt()` / `window.ftCatLabel()`; add keys to both language blocks. Raw user data (descriptions, bank names) stays untranslated.
+- Spacing uses one scale (`--sp-1..6` = 4/8/12/16/24/32 px in `base.css`): top-level blocks 24, consecutive notices 16, sections (`h2`) 32. Do not set your own margins on top-level blocks; add the class to the shared rule. When auditing spacing, measure nested siblings and look at the real page, not only top-level blocks.
+- Never leave a stray `}` in CSS: the browser silently drops the rule after it. `tests/test_core.py::TestDashboardCss` guards `base.css`; after CSS changes run `check.py`, then confirm in the browser.
+- "Hide amounts" blurs numbers and transaction descriptions: any new description cell needs the `desc` class.
 - Accessibility: contrast >= 4.5:1, keyboard operable, semantic HTML.
 - Disclaimers on tax pages must stay.
 
