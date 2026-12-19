@@ -105,6 +105,13 @@ _NAV_ICONS = {
                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'
                '<circle cx="16" cy="14" r="1"/></svg>',
+    "patterns": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/>'
+                '<rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
+    "map": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+           '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
     "upload": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
               '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>',
@@ -123,7 +130,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     sub_en, sub_ms = subtitle
 
     _SHORT = {"overview": ("Home", "Utama"), "yearly": ("Yearly", "Tahunan"), "monthly": ("Monthly", "Bulanan"),
-              "profile": ("Worth", "Nilai"), "transactions": ("Search", "Cari"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar")}
+              "profile": ("Worth", "Nilai"), "transactions": ("Search", "Cari"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Patterns", "Corak")}
 
     def link(href, label, key):
         short = _SHORT[key]
@@ -179,10 +186,12 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       {link("monthly.html", ("Monthly Expenses", "Perbelanjaan Bulanan"), "monthly")}
       {link("transactions.html", ("Transactions", "Transaksi"), "transactions")}
       {link("profile.html", ("Net Worth Profile", "Profil Net Worth"), "profile")}
+      {link("patterns.html", ("Patterns", "Corak Belanja"), "patterns")}
+      {link("map.html", ("Fuel & Toll Map", "Peta Minyak & Tol"), "map")}
       {link("tax.html", ("Tax", "Cukai"), "tax")}
       {link("upload.html", ("Upload documents", "Muat naik dokumen"), "upload")}
     </nav>
-    <div class="sidebar-foot" data-i18n data-en="Your data stays local - nothing is ever sent anywhere." data-ms="Data kekal local - tiada dihantar ke mana-mana.">Your data stays local - nothing is ever sent anywhere.</div>
+    <div class="sidebar-foot" data-i18n data-en="Your data stays local. Only map tiles (Map page) load from OpenStreetMap." data-ms="Data kekal local. Hanya tile peta (page Peta) dimuat dari OpenStreetMap.">Your data stays local. Only map tiles (Map page) load from OpenStreetMap.</div>
   </aside>
   <main class="app-main">
     <h1 data-i18n data-en="{esc(title_en)}" data-ms="{esc(title_ms)}">{esc(title_en)}</h1>
@@ -203,30 +212,33 @@ ALIGN_JS = _asset("align.html")
 DASHBOARD_JS = _asset("dashboard.js")
 
 
-def ranked_bars(items, negative=False):
+def ranked_bars(items, negative=False, max_v=None, color=None):
     """items: list of (label_en, label_ms, value) or (..., value, as_at).
     One hue, ranked largest-first, hover tooltip, rounded 4px data-end (via
     CSS), value at the tip. Used for server-rendered pages (profile).
     label_en/label_ms differ only for the handful of app-assigned snapshot
     names (ASNB/KWSP/etc, see _label_pair()) - raw bank/account source
-    names are identical in both and just pass through unchanged."""
+    names are identical in both and just pass through unchanged.
+    max_v: skala bersama (bar antara beberapa panggilan boleh dibandingkan);
+    color: token warna isian (cth var(--cat-1)), lalai = warna bar biasa."""
     if not items:
         return "<div class='note' data-i18n data-en=\"No data.\" data-ms=\"Tiada data.\">No data.</div>"
     items = sorted(items, key=lambda it: -it[2])
-    max_v = max(it[2] for it in items) or 1
+    max_v = max_v or max(it[2] for it in items) or 1
     out = []
     for it in items:
         label_en, label_ms, value = mask_acct(it[0]), mask_acct(it[1]), it[2]
         as_at = it[3] if len(it) > 3 else None
         pct = max(value / max_v * 100, 1.5)
         cls = "neg" if negative else ""
+        fill = f";background:{color}" if color else ""
         suffix = f" (as at {as_at})" if as_at else ""
         tooltip_en = f"{label_en}: RM {value:,.2f}{suffix}"
         tooltip_ms = f"{label_ms}: RM {value:,.2f}{suffix}"
         out.append(
             f'<div class="bar-row"><div class="bar-label" data-i18n data-en="{esc(label_en)}" '
             f'data-ms="{esc(label_ms)}" title="{esc(label_en)}">{esc(label_en)}</div>'
-            f'<div class="bar-track"><div class="bar-fill {cls}" style="width:{pct:.1f}%" '
+            f'<div class="bar-track"><div class="bar-fill {cls}" style="width:{pct:.1f}%{fill}" '
             f'data-tooltip-en="{esc(tooltip_en)}" data-tooltip-ms="{esc(tooltip_ms)}" '
             f'data-tooltip="{esc(tooltip_en)}"></div></div>'
             f'<div class="bar-amount">RM&nbsp;{value:,.2f}</div></div>'

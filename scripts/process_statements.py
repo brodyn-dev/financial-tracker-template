@@ -466,6 +466,10 @@ def _main_impl():
         print(f"Profil net worth dijana: {PROFILE_PATH}")
         generate_transactions(master)
         print(f"Transaksi dijana: {TRANSACTIONS_PATH}")
+        generate_patterns(master)
+        print(f"Corak dijana: {PATTERNS_PATH}")
+        generate_map(master)
+        print(f"Peta dijana: {MAP_PATH}")
         generate_upload()
         print(f"Upload dijana: {UPLOAD_PATH}")
         from pwa_assets import write_pwa_assets

@@ -93,3 +93,10 @@ def write_pwa_assets(dash_dir):
     (dash_dir / "fonts").mkdir(exist_ok=True)
     for f in fonts_src.glob("*.woff2"):
         _write(dash_dir / "fonts" / f.name, f.read_bytes())
+    # Leaflet + leaflet-heat (peta page Profile) dihidang sendiri dari dashboard/vendor/leaflet/; hanya tile latar dari luar.
+    vend_src = Path(__file__).parent / "assets" / "vendor" / "leaflet"
+    for f in vend_src.rglob("*"):
+        if f.is_file():
+            dst = dash_dir / "vendor" / "leaflet" / f.relative_to(vend_src)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            _write(dst, f.read_bytes())

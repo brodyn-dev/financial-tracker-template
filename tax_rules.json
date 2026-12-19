@@ -25,6 +25,21 @@
   "Hiburan": 2026,
   "CCTV & Rumah Pintar": 2026
  },
+ "income_tax": {
+  "_readme": "Kadar cukai pendapatan penduduk (progresif) + rebat, utk anggaran cukai page Tax. Sumber rasmi hasil.gov.my (kadar-cukai + rebat), disemak 19 Dis 2026. Setiap lapisan = [bermula_atas_RM, kadar_peratus, cukai_kumulatif_pada_permulaan] seperti jadual 'On the First X' LHDN; cukai = kumulatif + (pendapatan - bermula) x kadar. YA 2026 belum diterbitkan di laman itu: guna YA terkini + amaran. Panduan, bukan pengiraan rasmi. Tambah YA baru di sini dari jadual rasmi, jangan reka.",
+  "source_url": "https://www.hasil.gov.my/en/individu/kadar-cukai/",
+  "rebate_url": "https://www.hasil.gov.my/en/individu/rebat/",
+  "checked": "2026-12-19",
+  "individual_relief": 9000,
+  "rebate": {"amount": 400, "ceiling": 35000},
+  "year_table": {"2019": "2018-2019", "2020": "2020", "2021": "2021-2022", "2022": "2021-2022", "2023": "2023-2025", "2024": "2023-2025", "2025": "2023-2025"},
+  "tables": {
+    "2023-2025": [[0, 0, 0], [5000, 1, 0], [20000, 3, 150], [35000, 6, 600], [50000, 11, 1500], [70000, 19, 3700], [100000, 25, 9400], [400000, 26, 84400], [600000, 28, 136400], [2000000, 30, 528400]],
+    "2021-2022": [[0, 0, 0], [5000, 1, 0], [20000, 3, 150], [35000, 8, 600], [50000, 13, 1800], [70000, 21, 4400], [100000, 24, 10700], [250000, 24.5, 46700], [400000, 25, 83450], [600000, 26, 133450], [1000000, 28, 237450], [2000000, 30, 517450]],
+    "2020": [[0, 0, 0], [5000, 1, 0], [20000, 3, 150], [35000, 8, 600], [50000, 14, 1800], [70000, 21, 4600], [100000, 24, 10900], [250000, 24.5, 46900], [400000, 25, 83650], [600000, 26, 133650], [1000000, 28, 237650], [2000000, 30, 517650]],
+    "2018-2019": [[0, 0, 0], [5000, 1, 0], [20000, 3, 150], [35000, 8, 600], [50000, 14, 1800], [70000, 21, 4600], [100000, 24, 10900], [250000, 24.5, 46900], [400000, 25, 83650], [600000, 26, 133650], [1000000, 28, 237650]]
+  }
+ },
  "years": {
   "2019": {
    "lifestyle": {

@@ -83,6 +83,15 @@ def main():
     err(f"kategori tiada terjemahan EN (FT_CATEGORY_EN): {noen}") if noen else ok("semua kategori ada terjemahan EN")
     orph_en = sorted(k for k in en if k not in known)
     warn(f"terjemahan EN yatim: {orph_en}") if orph_en else None
+    grp_raw = json.loads((ROOT / "categories.json").read_text(encoding="utf-8")).get("category_groups", {})
+    income_cats = {"Gaji", "Claim", "Bonus", "Pendapatan Lain", "Dividen & Bonus Pelaburan", "Hadiah"}
+    in_grp = [c for v in grp_raw.values() for c in v]
+    nogrp = sorted(k for k in known if k not in income_cats and k != "Pindahan Akaun Sendiri" and k not in in_grp)
+    dupgrp = sorted({c for c in in_grp if in_grp.count(c) > 1})
+    badgrp = sorted(c for c in set(in_grp) if c not in known or c in income_cats)
+    err(f"kategori belanja tiada kumpulan (category_groups): {nogrp}") if nogrp else ok("semua kategori belanja ada kumpulan")
+    err(f"kategori dlm >1 kumpulan: {dupgrp}") if dupgrp else None
+    err(f"category_groups rujuk kategori tak wujud/pendapatan: {badgrp}") if badgrp else None
     empty = sorted(k for k in known if k not in set(d.category))
     warn(f"kategori tiada baris ledger (boleh dibiar): {empty}") if empty else None
     seen = {}

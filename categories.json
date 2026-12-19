@@ -22,6 +22,11 @@
   ],
   "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
   "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 ditambah dari Public Ruling 5/2026 (4 Nov 2026) utk fi masuk pelancongan & CCTV sahaja; item lain YA 2026 (insurans hayat anak, dll) belum disahkan. Medan ya2025_cap_rm dipakai juga utk had YA 2026. Medan tax_relief tak digunakan dalam logik categorize().",
+  "category_groups": {
+    "fixed": ["Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Langganan & Perisian", "Nafkah Isteri", "Zakat", "Yuran Perniagaan/Kerajaan"],
+    "debt": ["Pinjaman & Ansuran", "Kos Faedah/Profit Pinjaman"],
+    "variable": ["Makanan & Minuman", "Minyak/Petrol", "Tol", "Pengangkutan Lain", "Barangan Runcit", "Beli-belah", "Sukan & Larian", "Hiburan", "Kesihatan", "Penjagaan Diri", "Derma", "ATM/Tunai", "CCTV & Rumah Pintar", "Perabot & Peralatan Rumah", "Game & Hobi", "Pembaikan & Renovation Rumah", "Penginapan", "Simpanan & Pelaburan", "SSPN", "Lain-lain"]
+  },
   "categories": {
     "Makanan & Minuman": {
       "keywords": [

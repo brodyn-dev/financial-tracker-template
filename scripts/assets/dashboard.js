@@ -19,6 +19,14 @@
   function monthNames() { return window.FT_LANG === 'ms' ? MONTH_NAMES_MS : MONTH_NAMES_EN; }
 
   function yearOf(d) { return d.slice(0, 4); }
+  // Perpuluhan pudar (Round 176): "RM 7,171" + ".44" dlm span.cents. Guna textContent/DOM sahaja.
+  function setMoney(el, text) {
+    var i = text.lastIndexOf('.');
+    el.textContent = '';
+    if (i < 0) { el.textContent = text; return; }
+    el.appendChild(document.createTextNode(text.slice(0, i)));
+    var c = document.createElement('span'); c.className = 'cents'; c.textContent = text.slice(i); el.appendChild(c);
+  }
   function fmtRM(v) {
     // NBSP antara "RM" dan angka - elak ia terbelah 2 baris kat kad sempit (mobile).
     return 'RM ' + Math.abs(v).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -46,6 +54,43 @@
     });
     container.appendChild(axis);
   }
+  // Paksi-Y carta garis kategori (SVG regang preserveAspectRatio=none, jadi teks TIDAK boleh dalam SVG): garisan grid = <line> dlm SVG,
+  // label nilai = HTML .trend-yaxis di lajur kiri (sama gaya dgn carta bar). Dipanggil lepas svg dikosongkan, sebelum luas/garis dilukis.
+  // Titik data = HTML (bukan <circle>): dlm SVG regang bulatan jadi elips tirus di telefon. Lapisan .trend-dots selari dgn kotak SVG.
+  function addTrendDot(svg, fx, fy, color, tip) {
+    var l = svg.parentNode.querySelector('.trend-dots'); if (!l) return;
+    var d = document.createElement('span'); d.className = 'trend-dot';
+    d.style.left = (fx * 100).toFixed(2) + '%'; d.style.top = (fy * 100).toFixed(2) + '%'; d.style.background = color;
+    d.setAttribute('data-tooltip', tip); l.appendChild(d);
+  }
+  // Label X = HTML (bukan teks SVG): SVG diregang preserveAspectRatio=none, jadi teks di telefon (lebar ~330 vs viewBox 1000) tersempit ~3x.
+  function addXLabel(svg, frac, text) {
+    var x = svg.parentNode.querySelector('.trend-xaxis'); if (!x) return;
+    var l = document.createElement('span'); l.className = 'trend-xlabel'; l.style.left = (frac * 100).toFixed(2) + '%';
+    l.textContent = text; x.appendChild(l);
+  }
+  function drawTrendAxis(svg, maxV, W, H, plotH) {
+    var wrap = svg.parentNode;
+    var old = wrap.querySelector('.trend-yaxis'); if (old) old.remove();
+    var oldx = wrap.querySelector('.trend-xaxis'); if (oldx) oldx.remove();
+    var oldd = wrap.querySelector('.trend-dots'); if (oldd) oldd.remove();
+    var dl = document.createElement('div'); dl.className = 'trend-dots'; wrap.appendChild(dl);
+    var xax = document.createElement('div'); xax.className = 'trend-xaxis'; xax.setAttribute('aria-hidden', 'true'); wrap.appendChild(xax);
+    wrap.classList.add('has-yaxis');
+    var axis = document.createElement('div'); axis.className = 'trend-yaxis'; axis.setAttribute('aria-hidden', 'true');
+    [0, 25, 50, 75, 100].forEach(function (p) {
+      var y = plotH - plotH * p / 100;
+      var ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', 0); ln.setAttribute('x2', 1000); ln.setAttribute('y1', y.toFixed(1)); ln.setAttribute('y2', y.toFixed(1));
+      ln.setAttribute('class', p === 0 ? 'trend-base' : 'trend-grid');
+      svg.appendChild(ln);
+      if (p === 0) return;
+      var t = document.createElement('span'); t.className = 'y-tick'; t.style.top = (y / H * 100).toFixed(2) + '%';
+      t.textContent = fmtAxis(maxV * p / 100);
+      axis.appendChild(t);
+    });
+    wrap.appendChild(axis);
+  }
   var KEEP_UPPER = ['tng', 'cimb', 'bsn', 'asnb', 'asb', 'kwsp', 'epf', 'ptptn', 'sspn', 'tnb', 'fpx', 'gst', 'sst', 'rm'];
   function smartTitle(s) {
     // Nama merchant dari bank raw ALL CAPS - sentence-case utk senang baca
@@ -56,7 +101,7 @@
     });
   }
 
-  var state = { category: null };
+  var state = { category: null, group: 'all' };
   var ovRange = '12m';   // Overview sahaja: '12m' (default) atau 'all'. Sejarah penuh bercampur bulan tanpa penyata = angka mengelirukan.
   // Sort klik-header utk jadual ("all"/"lain" - rujuk data-table kat
   // <table>). Tiada entri utk nama tabung tu = guna default order sedia
@@ -90,7 +135,8 @@
     yearSel.value = LATEST_Y;
     var monthSel = document.getElementById('f-month');
     if (monthSel) {
-      Object.keys(monthNames()).forEach(function (m) {
+      // Susunan eksplisit: kunci objek '10','11','12' (seperti nombor) disusun dulu oleh Object.keys, jadi dropdown jadi 10,11,12,01..09.
+      ['01','02','03','04','05','06','07','08','09','10','11','12'].forEach(function (m) {
         var o = document.createElement('option'); o.value = m; o.textContent = monthNames()[m]; monthSel.appendChild(o);
       });
       monthSel.value = LATEST_M;
@@ -196,13 +242,22 @@
   function renderKPIs(rows) {
     var income = 0, expense = 0;
     rows.forEach(function (r) { income += incOf(r); expense += expOf(r); });
-    document.getElementById('kpi-income').textContent = fmtRM(income);
-    document.getElementById('kpi-expense').textContent = fmtRM(expense);
+    setMoney(document.getElementById('kpi-income'), fmtRM(income));
+    setMoney(document.getElementById('kpi-expense'), fmtRM(expense));
     var net = income - expense;
     var hideNet = isIncomplete(rows);   // tempoh ada bulan tanpa penyata penuh: Net/Kadar Simpanan terlebih, jadi sorok
     var netEl = document.getElementById('kpi-net');
     // fmtRM guna Math.abs - tanpa tanda, net negatif nampak macam untung. Letak "-" + warna merah.
-    netEl.textContent = hideNet ? '–' : (net < -0.005 ? '-' : '') + fmtRM(net);
+    if (hideNet) { netEl.textContent = '–'; }
+    else {
+      // Hero: "RM" kecil, perpuluhan pudar. textContent (bukan innerHTML dgn data) - hanya nombor terformat.
+      var parts = fmtRM(net).replace(/^RM\s*/, '').split('.');
+      netEl.textContent = '';
+      if (net < -0.005) netEl.appendChild(document.createTextNode('-'));
+      var cur = document.createElement('span'); cur.className = 'cur'; cur.textContent = 'RM'; netEl.appendChild(cur);
+      netEl.appendChild(document.createTextNode(parts[0]));
+      var cents = document.createElement('span'); cents.className = 'cents'; cents.textContent = '.' + (parts[1] || '00'); netEl.appendChild(cents);
+    }
     netEl.title = hideNet ? window.ftT('hiddenIncomplete') : '';
     var card = netEl.closest('.kpi');
     if (card) { card.classList.toggle('neg', !hideNet && net < -0.005); card.classList.toggle('good', !hideNet && net >= -0.005); }
@@ -284,6 +339,321 @@
     });
     scrollifyChart(container);
     if (window.wireTooltips) window.wireTooltips(container);
+  }
+
+  // ---- Jalur carta Overview/Yearly/Monthly (#chart-band): donut campuran belanja + garis Net terkumpul ----
+  var NS = 'http://www.w3.org/2000/svg';
+  function signedRM(v) { return (v < -0.005 ? '-' : '') + fmtRM(v); }
+
+  // Donut: 6 kategori belanja teratas + "selebihnya". Satu hue (--bar-neutral) berperingkat, kategori dibezakan oleh LABEL dlm senarai
+  // (selaras keputusan 'warna kategori flat'). Klik kepingan/baris = tapis kategori (sama spt senarai kategori).
+  function renderMix(rows) {
+    var wrap = document.getElementById('mix-wrap');
+    if (!wrap) return;
+    var byCat = {}, total = 0;
+    rows.forEach(function (r) {
+      var v = expOf(r);
+      if (v !== 0) byCat[r.category] = (byCat[r.category] || 0) + v;
+    });
+    var list = Object.keys(byCat).filter(function (c) { return byCat[c] > 0.005; })
+      .sort(function (a, b) { return byCat[b] - byCat[a]; });
+    list.forEach(function (c) { total += byCat[c]; });
+    wrap.textContent = '';
+    if (!list.length) { wrap.textContent = window.ftT('chartEmpty'); wrap.className = 'note'; return; }
+    wrap.className = 'mix';
+    var TOP = 6, items = list.slice(0, TOP).map(function (c) { return { cat: c, v: byCat[c] }; });
+    if (list.length > TOP) {
+      var rest = 0; list.slice(TOP).forEach(function (c) { rest += byCat[c]; });
+      items.push({ cat: null, v: rest });
+    }
+    var R = 46, C = 2 * Math.PI * R, GAP = items.length > 1 ? 1.5 : 0, acc = 0;
+    var ring = document.createElement('div'); ring.className = 'mix-ring';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', window.ftT('mixTitle'));
+    items.forEach(function (it, i) {
+      var share = it.v / total, len = Math.max(share * C - GAP, 0.5);
+      var seg = document.createElementNS(NS, 'circle');
+      seg.setAttribute('cx', 60); seg.setAttribute('cy', 60); seg.setAttribute('r', R);
+      seg.setAttribute('class', 'mix-seg ' + (it.cat ? 'mix-s' + i : 'mix-other') + (it.cat && state.category === it.cat ? ' on' : '') + ' priv');
+      seg.setAttribute('stroke-dasharray', len.toFixed(2) + ' ' + (C - len).toFixed(2));
+      seg.setAttribute('stroke-dashoffset', (-acc * C).toFixed(2));
+      seg.setAttribute('transform', 'rotate(-90 60 60)');
+      var name = it.cat ? window.ftCatLabel(it.cat) : window.ftT('mixOther');
+      seg.setAttribute('data-tooltip', name + ': ' + fmtRM(it.v) + ' (' + Math.round(share * 100) + '%)');
+      if (it.cat) seg.addEventListener('click', function () { state.category = (state.category === it.cat) ? null : it.cat; renderAll(); });
+      svg.appendChild(seg);
+      acc += share;
+      it.share = share; it.name = name; it.idx = i;
+    });
+    ring.appendChild(svg);
+    var ctr = document.createElement('div'); ctr.className = 'mix-center';
+    var amt = document.createElement('b'); amt.className = 'priv'; amt.textContent = 'RM ' + fmtAxis(total);
+    var lab = document.createElement('span'); lab.textContent = window.ftT('mixSpent');
+    ctr.appendChild(amt); ctr.appendChild(lab); ring.appendChild(ctr);
+    var leg = document.createElement('div'); leg.className = 'mix-legend';
+    items.forEach(function (it) {
+      var el = document.createElement(it.cat ? 'button' : 'div');
+      if (it.cat) { el.type = 'button'; el.setAttribute('aria-pressed', state.category === it.cat ? 'true' : 'false'); }
+      el.className = 'mix-row' + (it.cat && state.category === it.cat ? ' active' : '');
+      var sw = document.createElement('span'); sw.className = 'mix-sw ' + (it.cat ? 'mix-s' + it.idx : 'mix-other'); sw.setAttribute('aria-hidden', 'true');
+      var nm = document.createElement('span'); nm.className = 'mix-name'; nm.textContent = it.name; nm.title = it.name;
+      var pc = document.createElement('span'); pc.className = 'mix-pct pct'; pc.textContent = Math.round(it.share * 100) + '%';
+      el.appendChild(sw); el.appendChild(nm); el.appendChild(pc);
+      if (it.cat) el.addEventListener('click', function () { state.category = (state.category === it.cat) ? null : it.cat; renderAll(); });
+      leg.appendChild(el);
+    });
+    wrap.appendChild(ring); wrap.appendChild(leg);
+    if (window.wireTooltips) window.wireTooltips(wrap);
+  }
+
+  // Garis Net terkumpul (masuk tolak belanja, dijumlah): bawah garis sifar = belanja lebih daripada masuk setakat itu.
+  // Satu bulan dipilih = harian; selain itu = bulanan. Tempoh yg ada bulan tanpa penyata penuh disorok (sama polisi KPI Net).
+  function renderNetLine(rows, f) {
+    var wrap = document.getElementById('net-wrap');
+    if (!wrap) return;
+    var svg = document.getElementById('net-svg'), note = document.getElementById('net-note'), stat = document.getElementById('net-stat');
+    ['.trend-yaxis', '.trend-xaxis', '.trend-dots'].forEach(function (s) { var o = wrap.querySelector(s); if (o) o.remove(); });
+    svg.textContent = ''; stat.textContent = '';
+    var daily = f.m !== 'all';
+    if (isIncomplete(rows)) { note.textContent = window.ftT('hiddenIncomplete'); wrap.style.display = 'none'; return; }
+    var bucket = {}, keys = [];
+    rows.forEach(function (r) {
+      var k = daily ? r.date : r.date.slice(0, 7);
+      if (!(k in bucket)) { bucket[k] = 0; keys.push(k); }
+      bucket[k] += incOf(r) - expOf(r);
+    });
+    if (!keys.length) { note.textContent = window.ftT('chartEmpty'); wrap.style.display = 'none'; return; }
+    keys.sort();
+    var series = [];   // [{label, v, x label}] berterusan (tiada jurang): hari 1..akhir, atau bulan pertama..akhir
+    var run = 0, i;
+    if (daily) {
+      var ym = keys[0].slice(0, 7), last = parseInt(keys[keys.length - 1].slice(8, 10), 10);
+      for (i = 1; i <= last; i++) {
+        var dk = ym + '-' + (i < 10 ? '0' : '') + i;
+        run += bucket[dk] || 0;
+        series.push({ v: run, text: i + ' ' + monthNames()[ym.slice(5, 7)], tick: String(i) });
+      }
+    } else {
+      var y = parseInt(keys[0].slice(0, 4), 10), m = parseInt(keys[0].slice(5, 7), 10), endK = keys[keys.length - 1];
+      for (;;) {
+        var mk = y + '-' + (m < 10 ? '0' : '') + m;
+        run += bucket[mk] || 0;
+        series.push({ v: run, text: monthNames()[mk.slice(5, 7)] + ' ' + y, mon: monthNames()[mk.slice(5, 7)], jan: m === 1, yr: y });
+        if (mk >= endK) break;
+        m++; if (m > 12) { m = 1; y++; }
+      }
+    }
+    note.textContent = window.ftT('netNote');
+    wrap.style.display = '';
+    var lo = 0, hi = 0;
+    series.forEach(function (p) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
+    var span = (hi - lo) || 1, raw = span / 4, k10 = Math.pow(10, Math.floor(Math.log10(raw))), step = 10 * k10;
+    [1, 2, 2.5, 5, 10].some(function (s) { if (s * k10 >= raw) { step = s * k10; return true; } return false; });
+    var lo2 = Math.floor(lo / step) * step, hi2 = Math.ceil(hi / step) * step;
+    if (hi2 === lo2) hi2 = lo2 + step;
+    var W = 1000, H = 200, plotH = H - 22;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var dl = document.createElement('div'); dl.className = 'trend-dots'; wrap.appendChild(dl);
+    var xax = document.createElement('div'); xax.className = 'trend-xaxis'; xax.setAttribute('aria-hidden', 'true'); wrap.appendChild(xax);
+    var axis = document.createElement('div'); axis.className = 'trend-yaxis'; axis.setAttribute('aria-hidden', 'true');
+    wrap.classList.add('has-yaxis');
+    function yAt(v) { return plotH - (v - lo2) / (hi2 - lo2) * plotH; }
+    function line(x1, y1, x2, y2, cls) {
+      var l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', x1.toFixed(1)); l.setAttribute('x2', x2.toFixed(1)); l.setAttribute('y1', y1.toFixed(1)); l.setAttribute('y2', y2.toFixed(1));
+      l.setAttribute('class', cls); svg.appendChild(l); return l;
+    }
+    for (var t = lo2; t <= hi2 + step / 2; t += step) {
+      var yy = yAt(t);
+      line(0, yy, W, yy, Math.abs(t) < step / 2 ? 'trend-base' : 'trend-grid');
+      var tk = document.createElement('span'); tk.className = 'y-tick'; tk.style.top = (yy / H * 100).toFixed(2) + '%';
+      tk.textContent = (t < -0.005 ? '-' : '') + fmtAxis(Math.abs(t));
+      axis.appendChild(tk);
+    }
+    wrap.appendChild(axis);
+    function xAt(j) { return series.length > 1 ? j / (series.length - 1) * W : W / 2; }
+    function seg(x0, v0, x1, v1) {
+      var neg = v0 < -0.005 || v1 < -0.005, col = neg ? 'var(--series-2)' : 'var(--series-1)';
+      var a = document.createElementNS(NS, 'polygon');
+      a.setAttribute('points', [[x0, yAt(v0)], [x1, yAt(v1)], [x1, yAt(0)], [x0, yAt(0)]]
+        .map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      a.setAttribute('style', 'fill:' + col + '; opacity:0.12'); svg.appendChild(a);
+      var l = line(x0, yAt(v0), x1, yAt(v1), 'trend-line'); l.setAttribute('style', 'stroke:' + col);
+    }
+    for (i = 1; i < series.length; i++) {
+      var a0 = series[i - 1].v, a1 = series[i].v, xa = xAt(i - 1), xb = xAt(i);
+      if ((a0 < -0.005 && a1 > 0.005) || (a0 > 0.005 && a1 < -0.005)) {
+        var tz = a0 / (a0 - a1), xm = xa + tz * (xb - xa);
+        seg(xa, a0, xm, 0); seg(xm, 0, xb, a1);
+      } else { seg(xa, a0, xb, a1); }
+    }
+    series.forEach(function (p, j) {
+      addTrendDot(svg, xAt(j) / W, yAt(p.v) / H, p.v < -0.005 ? 'var(--series-2)' : 'var(--series-1)', p.text + ': ' + signedRM(p.v));
+    });
+    var every = daily ? 5 : (series.length > 16 ? 3 : (series.length > 6 ? 3 : 1));
+    var multiYear = !daily && series[0].yr !== series[series.length - 1].yr;   // tahun pada label hanya bila tempoh merentas tahun
+    series.forEach(function (p, j) { if (!daily) p.tick = p.mon + (multiYear && (p.jan || j === 0) ? ' ' + p.yr : ''); });
+    series.forEach(function (p, j) {
+      if (daily ? (j === 0 || (j + 1) % every === 0) : (j % every === 0)) {
+        addXLabel(svg, xAt(j) / W, p.tick);
+        if (j === 0) { var fl = xax.lastChild; if (fl) fl.style.transform = 'none'; }   // label pertama sejajar kiri, tak langgar paksi-Y
+      }
+    });
+    var end = series[series.length - 1].v;
+    stat.textContent = window.ftFmt('netEnd', [signedRM(end)]);
+    stat.className = 'note priv';
+    if (window.wireTooltips) window.wireTooltips(wrap);
+  }
+
+  // ---- Jadual tahun-ke-tahun (page Yearly, #yoy-body): setiap tahun vs tahun sebelumnya, pil delta ----
+  // Penyata bank penuh bermula Nov 2025: tahun yg bermula sebelum itu tak lengkap. Net/Kadar Simpanan disorok utk tahun itu (polisi KPI);
+  // delta Masuk/Belanja tetap dipapar tetapi bertanda anggaran (pil garis putus) bila salah satu tahun tak lengkap. Tahun terkini (belum
+  // habis) dibanding dgn tahun lepas pada bulan yg sama (Jan..bulan terkini), bukan tahun penuh.
+  function yoyComplete(y) { return y + '-01' >= '2025-11'; }
+  function renderYoY() {
+    var tb = document.getElementById('yoy-body');
+    if (!tb) return;
+    var agg = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer) return;
+      var y = yearOf(t.date), m = parseInt(t.date.slice(5, 7), 10);
+      var a = agg[y] || (agg[y] = { inc: [], exp: [] });
+      a.inc[m] = (a.inc[m] || 0) + incOf(t); a.exp[m] = (a.exp[m] || 0) + expOf(t);
+    });
+    function sum(y, k, upto) { var s = 0, a = agg[y] ? agg[y][k] : []; for (var m = 1; m <= upto; m++) s += a[m] || 0; return s; }
+    function pill(cls, text, tip) {
+      var p = document.createElement('span'); p.className = 'dl-pill ' + cls; p.textContent = text;
+      if (tip) p.setAttribute('data-tooltip', tip);
+      return p;
+    }
+    // good = 'naik baik' (masuk/net/simpanan naik) atau 'turun baik' (belanja turun)
+    function deltaPill(cur, prev, upIsGood, est, kind) {
+      var diff = cur - prev, flat = kind === 'pct' ? Math.abs(diff) < 0.005 * Math.max(Math.abs(prev), 1) : Math.abs(diff) < 0.5;
+      var txt, arrow = flat ? '' : (diff > 0 ? '\u25B2 ' : '\u25BC ');
+      if (kind === 'pct') {
+        if (prev <= 0.005) return pill('est', window.ftT('yoyNew'));
+        txt = arrow + Math.abs(Math.round(diff / prev * 100)) + '%';
+      } else if (kind === 'pp') { txt = arrow + Math.abs(Math.round(diff)) + ' ' + window.ftT('yoyPP'); }
+      else { txt = arrow + fmtRM(diff); }
+      var cls = flat ? 'flat' : ((diff > 0) === upIsGood ? 'good' : 'bad');
+      return pill(cls + (est ? ' est' : ''), txt, est ? window.ftT('yoyApprox') : '');
+    }
+    var years = ALL_YEARS.slice().sort().reverse();
+    tb.textContent = '';
+    years.forEach(function (y) {
+      var py = String(parseInt(y, 10) - 1), hasPrev = !!agg[py];
+      var upto = (y === LATEST_Y) ? parseInt(LATEST_M, 10) : 12;
+      var comp = yoyComplete(y), pcomp = hasPrev && yoyComplete(py), est = !comp || !pcomp;
+      var inc = sum(y, 'inc', upto), exp = sum(y, 'exp', upto);
+      var tr = document.createElement('tr');
+      var th = document.createElement('td'); th.textContent = y;
+      var tag = (y === LATEST_Y ? window.ftT('yoyToDate') : '') + (!comp ? (y === LATEST_Y ? ' · ' : '') + window.ftT('yoyPartial') : '');
+      if (tag) { var n = document.createElement('div'); n.className = 'note'; n.style.margin = '2px 0 0'; n.textContent = tag; th.appendChild(n); }
+      tr.appendChild(th);
+      function cell(text, pillEl) {
+        var td = document.createElement('td'); td.className = 'amt';
+        var v = document.createElement('div'); setMoney(v, text); td.appendChild(v);
+        if (pillEl) td.appendChild(pillEl);
+        tr.appendChild(td);
+      }
+      cell(fmtRM(inc), hasPrev ? deltaPill(inc, sum(py, 'inc', upto), true, est, 'pct') : null);
+      cell(fmtRM(exp), hasPrev ? deltaPill(exp, sum(py, 'exp', upto), false, est, 'pct') : null);
+      var net = inc - exp, pinc = hasPrev ? sum(py, 'inc', upto) : 0, pexp = hasPrev ? sum(py, 'exp', upto) : 0, pnet = pinc - pexp;
+      var sr = inc > 0.005 ? Math.max(0, net / inc * 100) : null, psr = pinc > 0.005 ? Math.max(0, pnet / pinc * 100) : null;
+      if (!comp) {
+        cell('\u2013', null);
+        var d = document.createElement('td'); d.className = 'amt'; d.textContent = '\u2013'; d.title = window.ftT('hiddenIncomplete'); tr.appendChild(d);
+      } else {
+        var np = (hasPrev && pcomp) ? deltaPill(net, pnet, true, false, 'rm') : null;
+        var nTd = document.createElement('td'); nTd.className = 'amt';
+        var nv = document.createElement('div'); nv.textContent = (net < -0.005 ? '-' : '') + fmtRM(net); nTd.appendChild(nv); if (np) nTd.appendChild(np); tr.appendChild(nTd);
+        var sTd = document.createElement('td'); sTd.className = 'amt';
+        var sv = document.createElement('div'); sv.textContent = sr === null ? '-' : Math.round(sr) + '%'; sTd.appendChild(sv);
+        if (hasPrev && pcomp && sr !== null && psr !== null) sTd.appendChild(deltaPill(sr, psr, true, false, 'pp'));
+        tr.appendChild(sTd);
+      }
+      tb.appendChild(tr);
+    });
+    if (window.wireTooltips) window.wireTooltips(tb);
+  }
+
+  // ---- Kalendar haba belanja harian (Overview, #cal-wrap): gaya & kelas sama dgn page Patterns (.pt-*), tetingkap = 12 bulan Overview ----
+  // Belanja harian = jumlah expOf (keluar tolak masuk, bukan pendapatan, tanpa pindahan sendiri). Warna = kuartil hari berbelanja.
+  // Petak TIDAK guna data-tooltip dgn wireTooltips (365 perhentian tab); pengendali sendiri + roving tabindex seperti Patterns.
+  function renderCalendar() {
+    var host = document.getElementById('cal-wrap');
+    if (!host) return;
+    var startKey = ovFrom(), endKey = maxDate, spend = {};
+    DATA.transactions.forEach(function (t) {
+      if (t.is_self_transfer || t.date < startKey || t.date > endKey) return;
+      spend[t.date] = (spend[t.date] || 0) + expOf(t);
+    });
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function isoD(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function parseD(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    var loc = window.FT_LANG === 'ms' ? 'ms-MY' : 'en-GB';
+    var cells = [], d = parseD(startKey), end = parseD(endKey);
+    while (d <= end) { var k = isoD(d); cells.push({ date: new Date(d.getTime()), v: Math.max(0, spend[k] || 0) }); d.setDate(d.getDate() + 1); }
+    host.textContent = '';
+    var noteEl = document.getElementById('cal-note');
+    if (noteEl) noteEl.textContent = ovRange === 'all' ? window.ftT('calCap') : '';
+    if (!cells.length) return;
+    var pos = cells.filter(function (c) { return c.v > 0; }).map(function (c) { return c.v; }).sort(function (a, b) { return a - b; });
+    function q(p) { return pos.length ? pos[Math.min(pos.length - 1, Math.floor(p * pos.length))] : 0; }
+    var th = [q(0.25), q(0.5), q(0.75)];
+    var lead = (cells[0].date.getDay() + 6) % 7, weeks = Math.ceil((cells.length + lead) / 7);
+    var body = document.createElement('div'); body.className = 'pt-body';
+    var wd = document.createElement('div'); wd.className = 'pt-wd';
+    for (var i = 0; i < 7; i++) {
+      var s = document.createElement('span'); s.textContent = new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'short' }); wd.appendChild(s);
+    }
+    var wrap = document.createElement('div'); wrap.className = 'pt-scroll';
+    var inner = document.createElement('div'); inner.className = 'pt-inner';
+    var months = document.createElement('div'); months.className = 'pt-months'; months.style.gridTemplateColumns = 'repeat(' + weeks + ', var(--pt-cell))';
+    var grid = document.createElement('div'); grid.className = 'pt-grid'; grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', window.ftT('ptAria')); grid.style.gridTemplateColumns = 'repeat(' + weeks + ', var(--pt-cell))';
+    var tip = document.getElementById('viz-tooltip'), focusables = [], lastCol = -9;
+    function showTip(el, e) {
+      if (!tip) return;
+      // Teks penuh dlm data-cal-tip (BUKAN data-tooltip: tooltip.js akan beri tabindex=0 pada setiap petak = 365 perhentian tab). Mod privasi: tarikh sahaja.
+      var t = document.documentElement.classList.contains('privacy') ? (el.getAttribute('data-date-label') || '') : (el.getAttribute('data-cal-tip') || '');
+      tip.textContent = t; tip.style.display = t ? 'block' : 'none';
+      var r = el.getBoundingClientRect(), x = e && e.clientX ? e.clientX : r.left + r.width / 2, y = e && e.clientY ? e.clientY : r.top;
+      tip.style.left = Math.min(x + 14, window.innerWidth - 290) + 'px'; tip.style.top = Math.max(y - 10, 8) + 'px';
+    }
+    function hideTip() { if (tip) tip.style.display = 'none'; }
+    cells.forEach(function (c, idx) {
+      var p = idx + lead, col = Math.floor(p / 7) + 1, row = (p % 7) + 1;
+      var lv = c.v <= 0 ? 0 : (c.v <= th[0] ? 1 : (c.v <= th[1] ? 2 : (c.v <= th[2] ? 3 : 4)));
+      var el = document.createElement('div'); el.className = 'pt-cell lv' + lv; el.style.gridColumn = col; el.style.gridRow = row;
+      var label = c.date.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      el.setAttribute('data-date-label', label);
+      el.setAttribute('data-cal-tip', label + ' \u00B7 ' + (c.v > 0 ? fmtRM(c.v) : window.ftT('ptNoSpend')));
+      el.tabIndex = -1; el.setAttribute('role', 'img'); el.setAttribute('aria-label', label);
+      el.addEventListener('pointerenter', function (e) { showTip(el, e); });
+      el.addEventListener('pointermove', function (e) { showTip(el, e); });
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('focus', function () { showTip(el); });
+      el.addEventListener('blur', hideTip);
+      grid.appendChild(el); focusables.push(el);
+      if ((c.date.getDate() === 1 || idx === 0) && col - lastCol >= 3 && !(idx === 0 && c.date.getDate() > 7)) {
+        var m = document.createElement('span'); m.className = 'pt-month';
+        m.textContent = c.date.toLocaleDateString(loc, { month: 'short' });
+        m.style.gridColumn = col + ' / span 3'; m.style.gridRow = 1; months.appendChild(m); lastCol = col;
+      }
+    });
+    var cur = focusables.length - 1; focusables[cur].tabIndex = 0;
+    grid.addEventListener('keydown', function (e) {
+      var mv = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1, Home: -cur, End: focusables.length };
+      if (mv[e.key] === undefined) return;
+      e.preventDefault();
+      var n = Math.max(0, Math.min(focusables.length - 1, cur + mv[e.key]));
+      focusables[cur].tabIndex = -1; cur = n; focusables[cur].tabIndex = 0; focusables[cur].focus();
+    });
+    inner.appendChild(months); inner.appendChild(grid); wrap.appendChild(inner);
+    body.appendChild(wd); body.appendChild(wrap); host.appendChild(body);
+    wrap.scrollLeft = wrap.scrollWidth;   // paling terkini kelihatan
   }
 
   // Warna kategori FLAT sengaja - satu hue utk semua kategori belanja
@@ -433,17 +803,17 @@
     var total = items.reduce(function (s, kv) { return s + kv[1]; }, 0);
     var maxV = items[0][1];
     var pctSuffix = kind === 'income' ? window.ftT('pctOfIncome') : window.ftT('pctOfExpense');
-    items.forEach(function (kv) {
+    items.forEach(function (kv, idx) {
       var cat = kv[0], val = kv[1], label_text = window.ftCatLabel(cat);
       var pctNum = total > 0 ? Math.round(val / total * 100) : 0;
       var row = document.createElement('button'); row.type = 'button';
-      row.className = 'cat-row' + (kind === 'income' ? ' income' : '') + (state.category === cat ? ' active' : '');
+      row.className = 'cat-row' + (kind === 'income' ? ' income' : '') + (idx >= 3 ? ' tail' : '') + (state.category === cat ? ' active' : '');
       row.setAttribute('aria-pressed', state.category === cat ? 'true' : 'false');
       var name = document.createElement('span'); name.className = 'cr-name'; name.textContent = label_text; name.title = label_text;
       var track = document.createElement('span'); track.className = 'cr-track';
       var fill = document.createElement('span'); fill.className = 'cr-fill'; fill.style.display = 'block';
       fill.style.width = Math.max(val / maxV * 100, 2) + '%'; track.appendChild(fill);
-      var amt = document.createElement('span'); amt.className = 'cr-amt amt'; amt.textContent = fmtRM(val);
+      var amt = document.createElement('span'); amt.className = 'cr-amt amt'; setMoney(amt, fmtRM(val));
       var pct = document.createElement('span'); pct.className = 'cr-pct'; pct.textContent = pctNum + '%'; pct.title = pctNum + pctSuffix;
       var delta = document.createElement('span'); delta.className = 'cr-delta';
       if (isSingleMonth) {
@@ -480,6 +850,30 @@
     if (kind === 'expense') sumRow('cat-total', window.ftT('catTotal'), total + negSum);
   }
 
+  // Tab kumpulan (tetap / boleh ubah / hutang) di atas senarai belanja: tapis senarai + jumlah. Pemetaan = categories.json -> category_groups.
+  var GROUP_ORDER = ['fixed', 'variable', 'debt'], GROUP_KEY = { fixed: 'grpFixed', variable: 'grpVariable', debt: 'grpDebt' };
+  function groupOf(cat) { return (DATA.categoryGroups || {})[cat] || 'variable'; }
+  function renderGroupTabs(byCat) {
+    var bar = document.getElementById('grp-tabs');
+    if (!bar) return;
+    var sums = { fixed: 0, variable: 0, debt: 0 }, total = 0;
+    Object.keys(byCat).forEach(function (c) { if (byCat[c] > 0.01) { sums[groupOf(c)] += byCat[c]; total += byCat[c]; } });
+    if (state.group !== 'all' && sums[state.group] <= 0.01) state.group = 'all';   // kumpulan kosong utk tempoh ni
+    bar.textContent = '';
+    bar.setAttribute('aria-label', window.ftT('grpLabel'));
+    var defs = [['all', window.ftT('grpAll'), '']].concat(GROUP_ORDER.filter(function (g) { return sums[g] > 0.01; }).map(function (g) {
+      return [g, window.ftT(GROUP_KEY[g]) + ' ' + Math.round(sums[g] / total * 100) + '%', window.ftT(GROUP_KEY[g] + 'Tip')];
+    }));
+    defs.forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'chip' + (state.group === d[0] ? ' active' : '');
+      b.textContent = d[1]; if (d[2]) b.title = d[2];
+      b.setAttribute('aria-pressed', state.group === d[0] ? 'true' : 'false');
+      b.addEventListener('click', function () { state.group = d[0]; renderAll(); });
+      bar.appendChild(b);
+    });
+  }
+
   function renderCategoryCards(rows, f) {
     var byCat = categoryTotals(rows);
     var heading = document.getElementById('cat-section-period');
@@ -494,6 +888,10 @@
       });
     }
     if (document.getElementById('expense-cat-list')) {
+      renderGroupTabs(byCat);
+      if (state.group !== 'all') {
+        [byCat, prevByCat].forEach(function (o) { Object.keys(o).forEach(function (c) { if (groupOf(c) !== state.group) delete o[c]; }); });
+      }
       buildCategoryList('expense-cat-list', byCat, prevByCat, isSingleMonth, 'expense');
       return;
     }
@@ -567,27 +965,22 @@
       return;
     }
 
+    // Round 176: nombor Masuk/Belanja/Net sudah ada pada hero + kad KPI -> ayat ini hanya beri tempoh + arah (tanpa ulang nombor).
     var p1 = document.createElement('p');
+    var dirKnown = !isIncomplete(rows) && Math.abs(income - expense) >= 0.005;
+    var overspent = expense > income;
     if (lang === 'ms') {
-      p1.appendChild(document.createTextNode((spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + ', anda masuk '));
-      appendBold(p1, fmtRM(income), 'hi-pos');
-      p1.appendChild(document.createTextNode(' dan belanja '));
-      appendBold(p1, fmtRM(expense), 'hi-neg');
-      if (!isIncomplete(rows)) {
-        p1.appendChild(document.createTextNode(', baki bersih '));
-        appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense), 'nw');
+      p1.appendChild(document.createTextNode((spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + (dirKnown ? ', ' : '.')));
+      if (dirKnown) {
+        appendBold(p1, overspent ? 'belanja melebihi pendapatan' : 'pendapatan melebihi belanja', overspent ? 'hi-neg' : 'hi-pos');
+        p1.appendChild(document.createTextNode('.'));
       }
-      p1.appendChild(document.createTextNode('.'));
     } else {
-      p1.appendChild(document.createTextNode((spanFrom ? 'From ' : 'In ') + periodLabel + ', you brought in '));
-      appendBold(p1, fmtRM(income), 'hi-pos');
-      p1.appendChild(document.createTextNode(' and spent '));
-      appendBold(p1, fmtRM(expense), 'hi-neg');
-      if (!isIncomplete(rows)) {
-        p1.appendChild(document.createTextNode(', for a net of '));
-        appendBold(p1, ((income - expense) < -0.005 ? '-' : '') + fmtRM(income - expense), 'nw');
+      p1.appendChild(document.createTextNode((spanFrom ? 'From ' : 'In ') + periodLabel + (dirKnown ? ', ' : '.')));
+      if (dirKnown) {
+        appendBold(p1, overspent ? 'you spent more than you brought in' : 'you brought in more than you spent', overspent ? 'hi-neg' : 'hi-pos');
+        p1.appendChild(document.createTextNode('.'));
       }
-      p1.appendChild(document.createTextNode('.'));
     }
     el.appendChild(p1);
 
@@ -733,10 +1126,12 @@
       }
     }
 
+    maxV = niceMax(maxV);   // skala "bulat" supaya garisan grid jatuh pada nilai cantik (paksi-Y)
     var W = 1000, H = 200, padBottom = 22;
     var plotH = H - padBottom;
     svg.innerHTML = '';
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    drawTrendAxis(svg, maxV, W, H, plotH);
     function xAt(i) { return months.length > 1 ? (i / (months.length - 1)) * W : W / 2; }
     var pts = months.map(function (mk, i) { return [xAt(i), Math.min(plotH, plotH - ((byMonth[mk] || 0) / maxV) * plotH)]; });
 
@@ -755,22 +1150,14 @@
     }
     pts.forEach(function (p, i) {
       var mk = months[i], v = byMonth[mk] || 0;
-      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
-      dot.setAttribute('style', 'fill:' + seriesColor);
-      dot.setAttribute('data-tooltip', (yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4)) + ': ' + fmtRM(v));
-      svg.appendChild(dot);
+      addTrendDot(svg, p[0] / W, p[1] / H, seriesColor, (yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4)) + ': ' + fmtRM(v));
     });
     var labelEvery = yrlyCat ? 1 : (months.length > 16 ? 3 : (months.length > 8 ? 2 : 1));
     months.forEach(function (mk, i) {
       if (i % labelEvery !== 0) return;
-      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
-      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
-      t.textContent = yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4);
-      svg.appendChild(t);
+      addXLabel(svg, xAt(i) / W, yrlyCat ? mk : monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4));
     });
-    if (window.wireTooltips) window.wireTooltips(svg);
+    if (window.wireTooltips) window.wireTooltips(svg.parentNode);
   }
 
   // Versi "dalam SATU tempoh terfilter" (Daily Trend kat Monthly Expenses,
@@ -889,10 +1276,12 @@
       }
     }
 
+    maxV = niceMax(maxV);   // skala "bulat" supaya garisan grid jatuh pada nilai cantik (paksi-Y)
     var W = 1000, H = 200, padBottom = 22;
     var plotH = H - padBottom;
     svg.innerHTML = '';
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    drawTrendAxis(svg, maxV, W, H, plotH);
     function xAt(i) { return days.length > 1 ? (i / (days.length - 1)) * W : W / 2; }
     var pts = days.map(function (dk, i) { return [xAt(i), Math.min(plotH, plotH - ((byDay[dk] || 0) / maxV) * plotH)]; });
 
@@ -911,22 +1300,14 @@
     }
     pts.forEach(function (p, i) {
       var dk = days[i], v = byDay[dk] || 0;
-      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
-      dot.setAttribute('style', 'fill:' + seriesColor);
-      dot.setAttribute('data-tooltip', dk + ': ' + fmtRM(v));
-      svg.appendChild(dot);
+      addTrendDot(svg, p[0] / W, p[1] / H, seriesColor, dk + ': ' + fmtRM(v));
     });
     var labelEvery = days.length > 16 ? 3 : (days.length > 8 ? 2 : 1);
     days.forEach(function (dk, i) {
       if (i % labelEvery !== 0) return;
-      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
-      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
-      t.textContent = String(parseInt(dk.slice(8, 10), 10));
-      svg.appendChild(t);
+      addXLabel(svg, xAt(i) / W, String(parseInt(dk.slice(8, 10), 10)));
     });
-    if (window.wireTooltips) window.wireTooltips(svg);
+    if (window.wireTooltips) window.wireTooltips(svg.parentNode);
   }
 
   // Versi "Yearly Trend" (page Yearly Expenses je) - sama struktur dgn
@@ -1028,10 +1409,12 @@
       }
     }
 
+    maxV = niceMax(maxV);   // skala "bulat" supaya garisan grid jatuh pada nilai cantik (paksi-Y)
     var W = 1000, H = 200, padBottom = 22;
     var plotH = H - padBottom;
     svg.innerHTML = '';
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    drawTrendAxis(svg, maxV, W, H, plotH);
     function xAt(i) { return (i / (months.length - 1)) * W; }
     var pts = months.map(function (mk, i) { return [xAt(i), Math.min(plotH, plotH - ((byMonth[mk] || 0) / maxV) * plotH)]; });
 
@@ -1049,20 +1432,12 @@
 
     pts.forEach(function (p, i) {
       var mk = months[i], v = byMonth[mk] || 0;
-      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('cx', p[0].toFixed(1)); dot.setAttribute('cy', p[1].toFixed(1)); dot.setAttribute('r', '3.5');
-      dot.setAttribute('style', 'fill:' + seriesColor);
-      dot.setAttribute('data-tooltip', monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4) + ': ' + fmtRM(v));
-      svg.appendChild(dot);
+      addTrendDot(svg, p[0] / W, p[1] / H, seriesColor, monthNames()[mk.slice(5, 7)] + ' ' + mk.slice(0, 4) + ': ' + fmtRM(v));
     });
     months.forEach(function (mk, i) {
-      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t.setAttribute('x', xAt(i).toFixed(1)); t.setAttribute('y', H - 6);
-      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'trend-month-label');
-      t.textContent = monthNames()[mk.slice(5, 7)];
-      svg.appendChild(t);
+      addXLabel(svg, xAt(i) / W, monthNames()[mk.slice(5, 7)]);
     });
-    if (window.wireTooltips) window.wireTooltips(svg);
+    if (window.wireTooltips) window.wireTooltips(svg.parentNode);
   }
 
   function txnRow(r) {
@@ -1211,17 +1586,25 @@
 
   // Petunjuk pelepasan cukai (page Tax): bar "ruang pelepasan" = belanja SELURUH kategori vs had (siling, bukan amaun layak).
   // Sengaja TAK dijumlahkan (satu belanja boleh masuk >1 pelepasan). Baris tanpa had / bukan pelepasan dilipat.
-  function txRow(name, valText, fillPct, tickPct, color, detailFn) {
+  // opts (pilihan): {potPct: segmen 'potensi' di belakang isian (meter bullet), noBar: tanpa bar (tiada had), flag: baris kecil bawah nama}
+  function txRow(name, valText, fillPct, tickPct, color, detailFn, opts) {
+    opts = opts || {};
     var row = document.createElement('div'); row.className = 'tx-item';
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row' + (opts.noBar ? ' nobar' : '');
     btn.setAttribute('aria-expanded', 'false');
     var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = name; n.title = name;
-    var tr = document.createElement('span'); tr.className = 'tx-track';
-    var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = Math.max(fillPct, fillPct > 0 ? 2 : 0) + '%'; fl.style.background = color;
-    tr.appendChild(fl);
-    if (tickPct !== null) { var tk = document.createElement('span'); tk.className = 'tx-tick'; tk.style.left = tickPct + '%'; tr.appendChild(tk); }
+    if (opts.flag) { var fg = document.createElement('small'); fg.className = 'tx-flag'; fg.textContent = opts.flag; n.appendChild(fg); }
     var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = valText;
-    btn.appendChild(n); btn.appendChild(tr); btn.appendChild(v);
+    btn.appendChild(n);
+    if (!opts.noBar) {
+      var tr = document.createElement('span'); tr.className = 'tx-track';
+      if (opts.potPct != null) { var pt = document.createElement('span'); pt.className = 'tx-fill tx-fill-pot'; pt.style.width = Math.max(opts.potPct, opts.potPct > 0 ? 2 : 0) + '%'; tr.appendChild(pt); }
+      var fl = document.createElement('span'); fl.className = 'tx-fill' + (opts.potPct != null ? ' tx-fill-now' : ''); fl.style.width = Math.max(fillPct, fillPct > 0 ? 2 : 0) + '%'; if (!opts.potPct && opts.potPct !== 0) fl.style.background = color;
+      tr.appendChild(fl);
+      if (tickPct !== null) { var tk = document.createElement('span'); tk.className = 'tx-tick'; tk.style.left = tickPct + '%'; tr.appendChild(tk); }
+      btn.appendChild(tr);
+    }
+    btn.appendChild(v);
     row.appendChild(btn);
     var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
     detailFn(det);
@@ -1264,8 +1647,8 @@
     var rest = items.filter(function (x) { return !(x.cap > 0 && !x.none); });
     function detail(x) {
       return function (det) {
-        var p = document.createElement('div'); p.textContent = x.relief; det.appendChild(p);
-        if (x.note) { var s = document.createElement('div'); s.className = 'note'; s.textContent = x.note; det.appendChild(s); }
+        var p = document.createElement('div'); p.className = 'priv'; p.textContent = x.relief; det.appendChild(p);
+        if (x.note) { var s = document.createElement('div'); s.className = 'note priv'; s.textContent = x.note; det.appendChild(s); }
         if (x.cap > 0) { var c = document.createElement('div'); c.className = 'note'; c.textContent = window.ftT('rrCap') + ' ' + fmtRM(x.cap); det.appendChild(c); }
       };
     }
@@ -1282,7 +1665,7 @@
         var line = document.createElement('div'); line.className = 'tx-plain';
         var a = document.createElement('span'); a.className = 'tx-name'; a.textContent = x.name;
         var b = document.createElement('span'); b.className = 'tx-val amt'; b.textContent = fmtRM(x.spent);
-        var c = document.createElement('div'); c.className = 'note'; c.textContent = x.relief;
+        var c = document.createElement('div'); c.className = 'note priv'; c.textContent = x.relief;
         line.appendChild(a); line.appendChild(b); line.appendChild(c); dd.appendChild(line);
       });
       box.appendChild(dd);
@@ -1297,30 +1680,27 @@
     var years = Object.keys(th).filter(function (y) { return th[y].zakat; }).sort().reverse();
     box.innerHTML = '';
     if (!years.length) { var nd = document.createElement('div'); nd.className = 'note'; nd.textContent = window.ftT('noData'); box.appendChild(nd); return; }
+    // Meter bullet per tahun (bahasa sama dgn Filing pack): trek = zakat dibayar (penyata rasmi), pekat = dituntut dlm Borang BE, belang = dibayar tapi belum dituntut.
+    // Setiap tahun pada skala sendiri (soalan = 'berapa % dah dituntut'), BUKAN dibandingkan antara tahun.
     years.forEach(function (y) {
       var z = th[y].zakat, be = th[y].be;
       var claimed = be ? (be.zakat_rebate || 0) : null;
       var diff = claimed === null ? null : z.total - claimed;
-      var scale = Math.max(z.total, claimed || 0, 1);
-      var blk = document.createElement('div'); blk.className = 'tx-zk';
-      var head = document.createElement('div'); head.className = 'tx-zk-head';
-      var yy = document.createElement('b'); yy.textContent = y; head.appendChild(yy);
-      var dd = document.createElement('span'); dd.className = 'tx-pill';
-      if (diff === null) dd.textContent = window.ftT('zkNoBe');
-      else if (Math.abs(diff) < 0.005) { dd.textContent = '= 0'; dd.className += ' ok'; }
-      else { dd.textContent = (diff > 0 ? '+' : '-') + fmtRM(diff); if (diff > 0) dd.className += ' warn'; }
-      head.appendChild(dd); blk.appendChild(head);
-      function line(label, val, color) {
-        var r = document.createElement('div'); r.className = 'tx-mini';
-        var l = document.createElement('span'); l.className = 'tx-name'; l.textContent = label;
-        var t = document.createElement('span'); t.className = 'tx-track';
-        var fl = document.createElement('span'); fl.className = 'tx-fill'; fl.style.width = (val === null ? 0 : Math.max(val / scale * 100, val > 0 ? 2 : 0)) + '%'; fl.style.background = color; t.appendChild(fl);
-        var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = val === null ? '-' : fmtRM(val);
-        r.appendChild(l); r.appendChild(t); r.appendChild(v); blk.appendChild(r);
-      }
-      line(window.ftT('zkPaid'), z.total, 'var(--series-1)');
-      line(window.ftT('zkClaimed'), claimed, 'var(--good)');
-      box.appendChild(blk);
+      var paid = Math.max(z.total, 0.01);
+      var row = document.createElement('div'); row.className = 'tx-item';
+      var r = document.createElement('div'); r.className = 'tx-row static';
+      var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = y;
+      var fg = document.createElement('small'); fg.className = 'tx-flag';
+      if (diff === null) fg.textContent = window.ftT('zkNoBe');
+      else if (Math.abs(diff) < 0.005) fg.textContent = window.ftT('zkFull');
+      else if (diff > 0) { fg.className += ' priv'; fg.textContent = window.ftFmt('zkUnclaimed', [fmtRM(diff)]); }
+      else { fg.className += ' priv'; fg.textContent = window.ftFmt('zkOver', [fmtRM(-diff)]); }
+      n.appendChild(fg);
+      var t = document.createElement('span'); t.className = 'tx-track';
+      if (claimed !== null && diff > 0.005) { var pt = document.createElement('span'); pt.className = 'tx-fill tx-fill-pot'; pt.style.width = '100%'; t.appendChild(pt); }
+      if (claimed !== null && claimed > 0) { var fl = document.createElement('span'); fl.className = 'tx-fill tx-fill-now'; fl.style.width = Math.max(Math.min(claimed / paid, 1) * 100, 2) + '%'; t.appendChild(fl); }
+      var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = (claimed === null ? '-' : fmtRM(claimed)) + ' / ' + fmtRM(z.total);
+      r.appendChild(n); r.appendChild(t); r.appendChild(v); row.appendChild(r); box.appendChild(row);
     });
   }
 
@@ -1344,34 +1724,33 @@
     function srcEn(s) { SRC_EN.forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
     var byStatus = {}, total = 0;
     cats.forEach(function (c) { var v = Math.max(sums[c], 0); byStatus[info[c].status] = (byStatus[info[c].status] || 0) + v; total += v; });
-    if (total > 0.005) {
+    if (total > 0.005) {   // bar bertindan = ringkasan; tajuk kumpulan di bawah (titik warna + jumlah + %) jadi legenda
       var st = document.createElement('div'); st.className = 'tx-stack'; st.setAttribute('role', 'img');
-      var lg = document.createElement('div'); lg.className = 'tx-legend';
       Object.keys(order).forEach(function (k) {
         if (!(byStatus[k] > 0.005)) return;
         var seg = document.createElement('span'); seg.style.flex = String(byStatus[k]); seg.style.background = color[k];
         seg.title = window.ftT(key[k]) + ': ' + fmtRM(byStatus[k]); st.appendChild(seg);
-        var li = document.createElement('span'); var dot = document.createElement('i'); dot.className = 'tx-dot'; dot.style.background = color[k];
-        li.appendChild(dot); li.appendChild(document.createTextNode(window.ftT(key[k]) + ' ' + fmtRM(byStatus[k]) + ' (' + Math.round(byStatus[k] / total * 100) + '%)'));
-        lg.appendChild(li);
       });
-      box.appendChild(st); box.appendChild(lg);
+      box.appendChild(st);
     }
+    // Kumpulan ikut status (Kena cukai / Campuran / Semak / Dikecualikan): tajuk + baris meter 'kongsi daripada jumlah pendapatan'.
     var list = document.createElement('div'); list.className = 'tx-list'; list.style.marginTop = '12px';
-    cats.forEach(function (c) {
-      var x = info[c];
-      var row = document.createElement('div'); row.className = 'tx-item';
-      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tx-row tx-row-inc'; btn.setAttribute('aria-expanded', 'false');
-      var n = document.createElement('span'); n.className = 'tx-name'; n.textContent = window.ftCatLabel(c);
-      var pill = document.createElement('span'); pill.className = 'tx-pill st-' + x.status; pill.textContent = window.ftT(key[x.status] || 'itReview');
-      var v = document.createElement('span'); v.className = 'tx-val amt'; v.textContent = fmtRM(sums[c]);
-      btn.appendChild(n); btn.appendChild(pill); btn.appendChild(v); row.appendChild(btn);
-      var det = document.createElement('div'); det.className = 'tx-detail'; det.hidden = true;
-      var p = document.createElement('div'); p.textContent = ms ? x.note : x.note_en; det.appendChild(p);
-      var src = document.createElement('div'); src.className = 'note'; src.textContent = ms ? x.source : srcEn(x.source); det.appendChild(src);
-      row.appendChild(det);
-      btn.addEventListener('click', function () { var open = det.hidden; det.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
-      list.appendChild(row);
+    Object.keys(order).forEach(function (k) {
+      var members = cats.filter(function (c) { return info[c].status === k; });
+      if (!members.length) return;
+      var gh = document.createElement('div'); gh.className = 'tx-grp';
+      var dot = document.createElement('i'); dot.className = 'tx-dot'; dot.style.background = color[k];
+      var gn = document.createElement('b'); gn.textContent = window.ftT(key[k]);
+      var gv = document.createElement('span'); gv.className = 'priv'; gv.textContent = fmtRM(byStatus[k] || 0) + (total > 0.005 ? ' \u00B7 ' + Math.round((byStatus[k] || 0) / total * 100) + '%' : '');
+      gh.appendChild(dot); gh.appendChild(gn); gh.appendChild(gv); list.appendChild(gh);
+      members.forEach(function (c) {
+        var x = info[c];
+        var row = txRow(window.ftCatLabel(c), fmtRM(sums[c]), total > 0.005 ? Math.max(sums[c], 0) / total * 100 : 0, null, color[x.status], function (det) {
+          var p = document.createElement('div'); p.textContent = ms ? x.note : x.note_en; det.appendChild(p);
+          var src = document.createElement('div'); src.className = 'note'; src.textContent = ms ? x.source : srcEn(x.source); det.appendChild(src);
+        });
+        list.appendChild(row);
+      });
     });
     box.appendChild(list);
   }
@@ -1435,15 +1814,139 @@
   }
   // Kad ringkasan atas page Cukai (4 angka): dibaca drpd data sama dgn seksyen di bawah.
   var rcStats = null;
+  // Ringkasan atas page Cukai: jawab "berapa boleh dituntut hari ni" + senarai kesediaan (ikon + teks, bukan warna sahaja). Data dari fpLast (Filing pack) & rcStats.
   function renderTaxSummary(f) {
     var box = document.getElementById('tax-sum');
     if (!box) return;
-    function put(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
+    function $(id) { return document.getElementById(id); }
+    function money(el, v) {   // RM kecil + nombor besar + perpuluhan pudar (gaya hero KPI lain)
+      var s = v.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), i = s.lastIndexOf('.');
+      el.textContent = '';
+      var c = document.createElement('span'); c.className = 'cur'; c.textContent = 'RM'; el.appendChild(c);
+      el.appendChild(document.createTextNode(s.slice(0, i)));
+      var d = document.createElement('span'); d.className = 'cents'; d.textContent = s.slice(i); el.appendChild(d);
+    }
+    var sub = $('th-sub'), meter = $('th-meter'), leg = $('th-leg'), list = $('th-checks');
+    list.textContent = '';
+    var m = (fpLast && fpLast.y === f.y) ? fpLast.m : null;
+    if (f.y === 'all' || !m) {
+      $('th-now').textContent = '-'; sub.textContent = window.ftT('thPick'); meter.hidden = true; leg.hidden = true; return;
+    }
+    var tt = fpTotals(m), now = tt.now, pot = tt.pot, missN = tt.missN;
+    money($('th-now'), now);
+    var more = Math.max(0, pot - now);
+    sub.textContent = more > 0.005 ? window.ftFmt('thSubMore', [fmtRM(pot), fmtRM(more), missN]) : window.ftT('thSubAll');
+    meter.hidden = pot <= 0; leg.hidden = pot <= 0;
+    if (pot > 0) {
+      $('th-m-now').style.width = (now / pot * 100) + '%'; $('th-m-pot').style.width = (more / pot * 100) + '%';
+      $('th-l-now').textContent = fmtRM(now); $('th-l-pot').textContent = fmtRM(more);
+      meter.setAttribute('aria-label', window.ftFmt('thMeterAria', [Math.round(now / pot * 100)]));
+    }
+    function check(state, label, detail, href) {   // state: ok | todo | none
+      var li = document.createElement('li'), a = document.createElement('a'); a.href = href; a.className = 'th-chk ' + state;
+      var ic = document.createElement('span'); ic.className = 'th-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = state === 'ok' ? '\u2713' : (state === 'todo' ? '!' : '\u2013');
+      var lb = document.createElement('span'); lb.className = 'th-lb'; lb.textContent = label;
+      var dt = document.createElement('span'); dt.className = 'th-dt priv'; dt.textContent = detail;
+      a.appendChild(ic); a.appendChild(lb); a.appendChild(dt); li.appendChild(a); list.appendChild(li);
+    }
     var h = (DATA.taxHistory || {})[f.y];
-    put('ts-filed', h && h.be ? fmtRM(h.be.reliefs_total) : '-');
-    put('ts-cap', f.y === 'all' ? '-' : Math.floor(claimTotalFor(f.y) / CLAIM_CAP * 100) + '%');
-    put('ts-rc', rcStats ? rcStats.have + ' / ' + rcStats.total : '-');
-    put('ts-miss', rcStats ? fmtRM(rcStats.missingSum) : '-');
+    if (h && h.be) check('ok', window.ftT('thBe'), window.ftFmt('thBeDet', [fmtRM(h.be.reliefs_total)]), '#tax-filed-title');
+    else check('none', window.ftT('thBe'), window.ftT('thBeNone'), '#tax-filed-title');
+    if (rcStats) {
+      if (rcStats.total > 0 && rcStats.have >= rcStats.total) check('ok', window.ftT('thRc'), window.ftFmt('thRcOk', [rcStats.total]), '#receipt-section');
+      else check('todo', window.ftT('thRc'), window.ftFmt('thRcDet', [rcStats.have, rcStats.total, fmtRM(rcStats.missingSum)]), '#receipt-section');
+    }
+    var used = claimTotalFor(f.y), room = Math.max(0, CLAIM_CAP - used);
+    check(room > 0 ? 'ok' : 'todo', window.ftT('thCap'), window.ftFmt('thCapDet', [Math.floor(used / CLAIM_CAP * 100), fmtRM(room)]), '#claim-cap-title');
+  }
+  // Jumlah relief dari Filing pack: now = disokong resit hari ni, pot = potensi kalau semua resit dijumpai.
+  function fpTotals(m) {
+    var now = 0, pot = 0, missN = 0;
+    m.capped.forEach(function (g) { now += g.now; pot += g.pot; missN += g.missing; });
+    m.rebates.forEach(function (g) { missN += g.missing; });
+    return { now: now, pot: pot, missN: missN };
+  }
+  // ---- Anggaran cukai (page Tax) ----
+  // Kadar progresif penduduk LHDN (tax_rules.json -> income_tax) + relief individu + relief Filing pack + rebat + zakat + PCB.
+  // Anggaran sahaja: tak masuk pendapatan berkadar khas (cth dividen 2%) atau relief yg tak dijejak (pasangan/anak/ibu bapa).
+  var estF = null, estTouched = false;
+  function fmtRM0(v) { return (v < 0 ? '\u2212' : '') + 'RM\u00A0' + Math.round(Math.abs(v)).toLocaleString('en-MY'); }
+  function itRules(y) {
+    var R = (DATA.taxRules || {}).income_tax;
+    if (!R || !R.year_table) return null;
+    var ya = String(y), exact = !!R.year_table[ya];
+    if (!exact) { var ks = Object.keys(R.year_table).sort(); ya = ks[ks.length - 1]; }
+    return { bands: R.tables[R.year_table[ya]], ya: ya, exact: exact, R: R };
+  }
+  function itTax(bands, inc) {
+    if (!(inc > 0)) return { tax: 0, rate: 0 };
+    var i = 0;
+    while (i + 1 < bands.length && inc > bands[i + 1][0]) i++;
+    return { tax: bands[i][2] + (inc - bands[i][0]) * bands[i][1] / 100, rate: bands[i][1] };
+  }
+  function itCalc(income, relief, rl, zakat) {
+    var chargeable = Math.max(0, income - relief), t = itTax(rl.bands, chargeable), rb = rl.R.rebate;
+    var rebate = chargeable <= rb.ceiling ? Math.min(rb.amount, t.tax) : 0;   // rebat individu: hanya bila pendapatan bercukai <= siling
+    var zk = Math.min(zakat || 0, Math.max(0, t.tax - rebate));               // zakat = rebat, tak lebih cukai dikenakan
+    return { income: income, relief: relief, chargeable: chargeable, tax: t.tax, rate: t.rate, rebate: rebate + zk, payable: Math.max(0, t.tax - rebate - zk) };
+  }
+  function renderTaxEstimate(f) {
+    var tbl = document.getElementById('te-table');
+    if (!tbl) return;
+    estF = f;
+    var inp = document.getElementById('te-salary'), srcEl = document.getElementById('te-src'), notes = document.getElementById('te-notes');
+    inp.placeholder = window.ftT('tePh');
+    if (!inp.dataset.bound) {
+      inp.dataset.bound = '1';
+      inp.addEventListener('input', function () { estTouched = true; if (estF) renderTaxEstimate(estF); });
+    }
+    tbl.textContent = ''; notes.textContent = ''; srcEl.textContent = ''; srcEl.className = 'note';
+    function note(txt, priv) { var d = document.createElement('div'); d.className = 'note' + (priv ? ' priv' : ''); d.textContent = txt; notes.appendChild(d); }
+    var rl = f.y === 'all' ? null : itRules(f.y);
+    var m = (fpLast && fpLast.y === f.y) ? fpLast.m : null;
+    if (!rl || !m) { note(window.ftT('thPick')); return; }
+    var h = (DATA.taxHistory || {})[f.y] || {}, be = h.be, ec = h.ec;
+    if (!estTouched) inp.value = (be && be.income) ? '' : '5000';   // tahun tanpa BE: contoh RM5,000 (andaian, bukan data kau)
+    var sal = parseFloat(inp.value), what = sal > 0;
+    var income = what ? sal * 12 : ((be && be.income) || 0);
+    if (!(income > 0)) { note(window.ftT('teNoIncome')); return; }
+    srcEl.className = 'note priv';
+    srcEl.textContent = what ? window.ftFmt('teSrcWhat', [fmtRM0(sal), fmtRM0(income)]) : window.ftFmt('teSrcFiled', [fmtRM0(income)]);
+    var tt = fpTotals(m), rb = rl.R.rebate, zk = (h.zakat && h.zakat.total) || 0;
+    var pcb = (!what && ec && ec.pcb !== null && ec.pcb !== undefined) ? ec.pcb : null;
+    var cols = [];
+    if (be && !what) cols.push({ k: 'teFiled', income: be.income, relief: be.reliefs_total, chargeable: be.chargeable, tax: be.tax_before, rebate: be.tax_before - be.payable, payable: be.payable, pcb: pcb });
+    function scen(k, relief) { var c = itCalc(income, relief, rl, zk); c.k = k; c.pcb = pcb; cols.push(c); return c; }
+    var today = scen('teToday', rl.R.individual_relief + tt.now);
+    var pot = (tt.pot - tt.now > 0.005) ? scen('tePot', rl.R.individual_relief + tt.pot) : null;
+    tbl.style.setProperty('--te-n', cols.length);
+    function row(cls, label, vals, isAmt) {
+      var r = document.createElement('div'); r.className = 'te-r ' + cls; r.setAttribute('role', 'row');
+      var l = document.createElement('span'); l.textContent = label; r.appendChild(l);
+      vals.forEach(function (v) { var c = document.createElement('span'); c.className = isAmt ? 'amt' : ''; c.textContent = v; r.appendChild(c); });
+      tbl.appendChild(r);
+    }
+    row('h', '', cols.map(function (c) { return window.ftT(c.k); }), false);
+    [['teIncome', 'income', ''], ['teRelief', 'relief', ''], ['teChargeable', 'chargeable', 'tot'], ['teTax', 'tax', ''], ['teRebates', 'rebate', ''], ['tePayable', 'payable', 'tot']].forEach(function (d) {
+      row(d[2], window.ftT(d[0]), cols.map(function (c) { return fmtRM0(c[d[1]]); }), true);
+    });
+    if (pcb !== null) {
+      row('', window.ftT('tePcb'), cols.map(function (c) { return fmtRM0(c.pcb); }), true);
+      row('tot', window.ftT('teBal'), cols.map(function (c) { return fmtRM0(c.payable - c.pcb); }), true);
+    }
+    if (be) {   // semakan: jadual menghasilkan semula cukai Borang BE kau?
+      var chk = itTax(rl.bands, be.chargeable).tax;
+      if (Math.abs(chk - be.tax_before) < 0.5) note(window.ftFmt('teChkOk', [fmtRM(be.tax_before)]), true);
+      else note(window.ftFmt('teChkDiff', [fmtRM(chk), fmtRM(be.tax_before)]), true);
+    }
+    if (pot) {
+      if (today.payable < 0.5) note(window.ftFmt('teZero', [fmtRM(today.payable)]), true);
+      else if (today.payable - pot.payable > 0.5) note(window.ftFmt('teSave', [fmtRM(today.payable - pot.payable)]), true);
+    }
+    if (today.payable > 0.5 && today.rate > 0) note(window.ftFmt('teMarg', [fmtRM(today.rate * 10), today.rate]), true);
+    if (today.chargeable > rb.ceiling && today.chargeable - rb.ceiling <= 10000) note(window.ftFmt('teCliff', [fmtRM(today.chargeable - rb.ceiling), fmtRM(rb.ceiling), fmtRM(rb.amount)]), true);
+    if (what) note(window.ftT('teWhatNote'), true);
+    if (!rl.exact) note(window.ftFmt('teYa', [f.y, rl.ya]));
   }
   // Tab page Cukai (role=tablist): klik atau anak panah kiri/kanan.
   function initTabs() {
@@ -1590,7 +2093,7 @@
       var ring = document.createElement('span'); ring.className = 'rc-ring' + (g.miss.length ? ' warn' : ' ok');
       ring.textContent = (g.items.length - g.miss.length) + '/' + g.items.length;
       var nm = document.createElement('span'); nm.className = 'tx-name'; nm.textContent = window.ftCatLabel(g.cat);
-      var rt = document.createElement('span'); rt.className = 'rc-right';
+      var rt = document.createElement('span'); rt.className = 'rc-right priv';
       if (g.miss.length) rt.textContent = window.ftFmt('rcGroupMissing', [fmtRM(g.missSum)]);
       else { rt.textContent = window.ftT('rcDone'); rt.className += ' ok'; }
       sm.appendChild(ring); sm.appendChild(nm); sm.appendChild(rt); d.appendChild(sm);
@@ -1842,10 +2345,11 @@
     return wrap;
   }
   function fpRow(host, g) {
-    var scale = Math.max(g.cap || 0, g.pot, 1);
-    var valText = g.cap > 0 ? fmtRM(g.now) + ' / ' + fmtRM(g.cap) : fmtRM(g.now);
-    var row = txRow(g.name, valText, g.now / scale * 100, g.cap > 0 ? g.pot / scale * 100 : null,
-      g.missing ? 'var(--warn)' : 'var(--series-1)', function (det) {
+    // Meter bullet: trek penuh = had tahunan (semua baris sejajar pada skala sendiri); isian pekat = boleh dituntut dgn resit; segmen cerah = potensi.
+    // Baris tanpa had (rebat): tiada bar (bar penuh tanpa makna), hanya nilai.
+    var capped = g.cap > 0, scale = capped ? g.cap : 1;
+    var valText = capped ? fmtRM(g.now) + ' / ' + fmtRM(g.cap) : fmtRM(g.now);
+    var row = txRow(g.name, valText, capped ? g.now / scale * 100 : 0, null, 'var(--series-1)', function (det) {
         var s = document.createElement('div'); s.className = 'fp-sum';
         [[window.ftT('fpPool'), g.pool], [window.ftT('fpWithRc'), g.withRc], [window.ftT('fpPot'), g.pot]].forEach(function (p) {
           var sp = document.createElement('span'); sp.appendChild(document.createTextNode(p[0] + ': '));
@@ -1856,7 +2360,7 @@
         var n1 = document.createElement('div'); n1.className = 'note';
         n1.textContent = window.ftFmt('fpItemsLine', [g.items.length, g.missing]); det.appendChild(n1);
         det.appendChild(fpItemsTable(g));
-      });
+      }, { potPct: capped ? g.pot / scale * 100 : null, noBar: !capped, flag: g.missing ? window.ftFmt('rcGroupMissing', [g.missing]) : '' });
     var btn = row.querySelector('.tx-row'), det = row.querySelector('.tx-detail');
     if (fpOpen[g.id]) { det.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
     btn.addEventListener('click', function () { fpOpen[g.id] = !det.hidden; });
@@ -1865,23 +2369,12 @@
   function renderFilingPack(rows, f) {
     var host = document.getElementById('fp-body');
     if (!host) return;
-    var kp = document.getElementById('fp-kpis'), acts = document.getElementById('fp-actions');
-    host.innerHTML = ''; kp.innerHTML = '';
+    var acts = document.getElementById('fp-actions');
+    host.innerHTML = '';
     function note(t) { var d = document.createElement('div'); d.className = 'note'; d.textContent = t; host.appendChild(d); }
     if (f.y === 'all') { acts.hidden = true; note(window.ftT('fpPickYear')); return; }
     var m = fpBuild(rows, f); fpLast = { m: m, y: f.y };
     acts.hidden = false;
-    var h = (DATA.taxHistory || {})[f.y];
-    var now = 0, pot = 0, miss = 0, missN = 0;
-    m.capped.forEach(function (g) { now += g.now; pot += g.pot; miss += g.missSum; missN += g.missing; });
-    m.rebates.forEach(function (g) { miss += g.missSum; missN += g.missing; });
-    [[window.ftT('fpNow'), fmtRM(now)], [window.ftT('fpPotKpi'), fmtRM(pot)], [window.ftT('fpMissKpi'), fmtRM(miss) + ' (' + missN + ')'],
-     [window.ftT('fpFiled'), h && h.be ? fmtRM(h.be.reliefs_total) : '-']].forEach(function (p) {
-      var d = document.createElement('div'); d.className = 'kpi';
-      var l = document.createElement('div'); l.className = 'label'; l.textContent = p[0];
-      var v = document.createElement('div'); v.className = 'value amt'; v.textContent = p[1];
-      d.appendChild(l); d.appendChild(v); kp.appendChild(d);
-    });
     if (!m.capped.length && !m.rebates.length) { note(window.ftT('fpNone')); return; }
     var rr = ftRules(f.y);
     if (rr.ya) note(rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [f.y, rr.ya]));
@@ -2010,11 +2503,15 @@
     var f = currentFilter();
     var filteredReal = DATA.transactions.filter(function (t) { return !t.is_self_transfer && matchesFilter(t, f); });
     if (document.getElementById('tax-page-marker')) {   // page Cukai: tax block je
-      renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f);
+      renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f); renderTaxEstimate(f);
       updateChips(f); updateNote(f);
       return;
     }
     renderKPIs(filteredReal);
+    renderMix(filteredReal);
+    renderNetLine(filteredReal, f);
+    renderYoY();
+    renderCalendar();
     renderFreshness();
     renderBudget(filteredReal);
     renderNarrative(filteredReal, f);

@@ -21,6 +21,19 @@ def row(date, src, desc, out=0.0, inn=0.0, cat="Lain-lain", **kw):
     return r
 
 
+class TestCategoryGroups(unittest.TestCase):
+    def test_every_expense_category_has_exactly_one_group(self):
+        import json
+        import ft_core
+        data = json.loads(ft_core.CATEGORIES_PATH.read_text(encoding="utf-8"))
+        grouped = [c for v in data["category_groups"].values() for c in v]
+        self.assertEqual(len(grouped), len(set(grouped)), "kategori dlm >1 kumpulan")
+        expense = {k for k in data["categories"]} - ft_core.INCOME_CATEGORIES - {"Pindahan Akaun Sendiri"}
+        self.assertEqual(expense - set(grouped), set(), "kategori belanja tiada kumpulan")
+        self.assertEqual(set(grouped) - set(data["categories"]), set(), "kumpulan rujuk kategori tak wujud")
+        self.assertEqual(set(data["category_groups"]), {"fixed", "variable", "debt"})
+
+
 class TestBasics(unittest.TestCase):
     def test_clean_amount(self):
         self.assertEqual(ps.clean_amount("RM1,234.50"), 1234.5)
@@ -267,6 +280,22 @@ class TestLedgerEdit(unittest.TestCase):
                 e.m[self.r["txn_id"]]["source_file"] = ""
         self.assertEqual(ps.load_master()[self.r["txn_id"]]["category"], "Lain-lain")
 
+    def test_add_receipt_adds_and_rejects_duplicate_or_bad(self):
+        with self.le.Edit("ujian", backup=False) as e:
+            tid = e.add_receipt("2026-06-10", "Kedai X", "Telur", 6.5, "Barangan Runcit", "x_receipt.jpg", check_file=False)
+        row_ = ps.load_master()[tid]
+        self.assertEqual((row_["bank_source"], float(row_["money_out"])), ("Resit: Kedai X", 6.5))
+        for args in [("2026-06-10", "Kedai X", "Telur", 6.5),   # duplikat resit tadi
+                     ("2026-06-10", "Kedai Y", "Roti", 0.0),    # jumlah 0
+                     ("bukan-tarikh", "Kedai Y", "Roti", 3.0)]:
+            with self.assertRaises(ValueError):
+                with self.le.Edit("ujian", backup=False) as e:
+                    e.add_receipt(*args, "Barangan Runcit", "y_receipt.jpg", check_file=False)
+        with self.assertRaises(FileNotFoundError):
+            with self.le.Edit("ujian", backup=False) as e:
+                e.add_receipt("2026-07-01", "Kedai Z", "Gula", 4.0, "Barangan Runcit", "tiada_fail_receipt.jpg")
+        self.assertEqual(len(ps.load_master()), 2)
+
 
 class TestBackup(unittest.TestCase):
     def test_offsite_zip_and_restore_roundtrip(self):
@@ -374,6 +403,103 @@ class TestDashboardCss(unittest.TestCase):
         depth, bad = _css_stray_braces(css)
         self.assertEqual(bad, [], f"'}}' berlebihan di baris {bad}: peraturan selepasnya dibuang pelayar senyap")
         self.assertEqual(depth, 0, "kurungan '{' tak ditutup")
+
+
+class TestIncomeTaxRules(unittest.TestCase):
+    """tax_rules.json -> income_tax: jadual kadar progresif mesti konsisten (kumulatif = lapisan sebelum + kadar x lebar).
+    Menangkap salah taip nombor drpd jadual rasmi LHDN."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.rules = json.loads((Path(__file__).resolve().parent.parent / "tax_rules.json").read_text(encoding="utf-8"))
+        cls.it = cls.rules["income_tax"]
+
+    def test_tables_internally_consistent(self):
+        for name, bands in self.it["tables"].items():
+            self.assertEqual(bands[0], [0, 0, 0], name)
+            for a, b in zip(bands, bands[1:]):
+                self.assertGreater(b[0], a[0], f"{name}: lapisan mesti menaik")
+                self.assertAlmostEqual(b[2], a[2] + (b[0] - a[0]) * a[1] / 100, places=2, msg=f"{name}: kumulatif {b[0]}")
+
+    def test_every_relief_year_has_a_table(self):
+        for ya in self.rules["years"]:
+            self.assertIn(ya, self.it["year_table"], f"YA {ya} tiada jadual kadar")
+        for tbl in self.it["year_table"].values():
+            self.assertIn(tbl, self.it["tables"])
+
+    def test_rebate_and_individual_relief(self):
+        self.assertEqual(self.it["rebate"], {"amount": 400, "ceiling": 35000})
+        self.assertEqual(self.it["individual_relief"], 9000)
+
+
+class TestGeoVisits(unittest.TestCase):
+    """Peta minyak & tol: ekstrak nama lokasi + kira lawatan (data rekaan)."""
+
+    def _r(self, cat, desc, out=10.0, src="x", raw=""):
+        return {"category": cat, "description_clean": desc, "description_raw": raw, "money_out": out, "bank_source": src}
+
+    def test_place_of_formats(self):
+        import ft_geo
+        self.assertEqual(ft_geo.place_of(self._r("Tol", "RFID Payment | skve - ayer hitam | 01/01/2026 08:00 AM")), ("toll", "SKVE - AYER HITAM"))
+        self.assertEqual(ft_geo.place_of(self._r("Minyak/Petrol", "Petrol RON95 24.390 L - PETRONAS Sek 3 Bangi (Setel; resit, kad Visa)")), ("fuel", "PETRONAS Sek 3 Bangi"))
+        self.assertIsNone(ft_geo.place_of(self._r("Minyak/Petrol", "SETEL SELANGOR MY")))
+        self.assertIsNone(ft_geo.place_of(self._r("Makanan & Minuman", "RFID Payment | SKVE - X | 1")))
+
+    def test_visit_counts(self):
+        import ft_geo
+        rows = [self._r("Tol", "RFID Payment | PLUS - KAJANG | 01/01/2026 08:00 AM"),
+                self._r("Tol", "RFID Payment | PLUS - KAJANG | 02/01/2026 08:00 AM"),
+                self._r("Tol", "RFID Payment | PLUS - BANGI | 02/01/2026 08:00 AM"),
+                self._r("Tol", "Bayar balik tol PERKESO 2022-01", src="PERKESO claim"),
+                self._r("Minyak/Petrol", "SETEL SELANGOR MY"),
+                self._r("Minyak/Petrol", "PRE-AUTHDEBIT | PSSSKVE *", raw="PRE-AUTHDEBIT"),
+                self._r("Minyak/Petrol", "PSSSKVE refund", out=0.0)]
+        places = {"toll:PLUS - KAJANG": {"lat": 2.99, "lon": 101.79}}
+        v = ft_geo.visit_counts(rows, places)
+        self.assertEqual([(p["name"], p["visits"]) for p in v["points"]], [("PLUS - KAJANG", 2)])
+        self.assertEqual([u["name"] for u in v["unmapped"]], ["PLUS - BANGI"])
+        self.assertEqual(v["nameless"], 1)
+        self.assertEqual(v["total"], 4)
+
+
+class TestPatternsDaily(unittest.TestCase):
+    """Page Patterns: jumlah belanja harian (data rekaan)."""
+
+    def test_daily_spend(self):
+        import json, re
+        def r(date, cat, i, o, self_t=False):
+            return {"date": date, "category": cat, "money_in": i, "money_out": o, "is_self_transfer": self_t}
+        inc = sorted(ps.INCOME_CATEGORIES)[0]
+        rows = [r("2026-01-01", "Makanan & Minuman", 0, 10.0), r("2026-01-01", "Tol", 0, 5.5),
+                r("2026-01-01", "Tol", 2.0, 0),                       # bayar balik kurangkan belanja
+                r("2026-01-02", inc, 100.0, 0),                       # pendapatan: bukan belanja
+                r("2026-01-03", "Tol", 0, 50.0, True),                # pindahan sendiri: abaikan
+                r("2026-01-04", "Tol", 3.0, 0)]                       # refund sahaja: tiada belanja
+        html_out = ps._patterns_html(rows)
+        m = re.search(r'<script id="pt-data" type="application/json">(.*?)</script>', html_out, re.S)
+        data = json.loads(m.group(1))
+        self.assertEqual(data["days"], {"2026-01-01": 13.5})
+        self.assertEqual(data["cats"], {"Makanan & Minuman": {"2026-01": 10.0}, "Tol": {"2026-01": 0.5}})   # 5.5 - 2.0 - 3.0 (refund 4 Jan masuk bulan sama)
+        self.assertEqual(data["latest"], "2026-01-04")
+
+
+class TestTollPassages(unittest.TestCase):
+    """Tol hari x jam: tarikh/masa dari teks rekod (data rekaan)."""
+
+    def test_passages(self):
+        import ft_geo
+        def r(desc, cat="Tol", out=5.0, raw=""):
+            return {"category": cat, "description_clean": desc, "description_raw": raw, "money_out": out, "money_in": 0}
+        rows = [r("RFID Payment | PLUS - KAJANG | 03/12/2025 07:17 AM"),
+                r("RFID Payment | SKVE - AYER HITAM | 06/11/2026 03:24 PM"),
+                r("RFID Payment | X | 07/11/2026 12:05 AM"),          # 12 AM = jam 0
+                r("RFID Payment | X | 07/11/2026 12:40 PM"),          # 12 PM = jam 12
+                r("Tol RFID 28 Jan 2022 (T-JTKP Pahang)"),             # tiada masa: abaikan
+                r("RFID Payment | X | 08/11/2026 09:00 AM", cat="Makanan & Minuman")]
+        self.assertEqual(ft_geo.toll_passages(rows),
+                         [["2025-12-03", 7, "PLUS - KAJANG"], ["2026-11-06", 15, "SKVE - AYER HITAM"],
+                          ["2026-11-07", 0, "X"], ["2026-11-07", 12, "X"]])
 
 
 if __name__ == "__main__":

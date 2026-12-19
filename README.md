@@ -3,7 +3,7 @@
 A personal finance dashboard that runs **entirely on your own PC**. You drop in bank / e-wallet / investment
 statements and receipts; [Claude Code](https://claude.com/claude-code) reads them, categorises each transaction
 (LHDN tax-relief categories first), removes duplicates across sources and builds a static dashboard:
-Overview, Yearly, Monthly, Net Worth (with runway), Tax and Upload pages, in English and Bahasa Melayu.
+Overview, Yearly, Monthly, Transactions, Net Worth (with runway), Patterns, Fuel & Toll Map, Tax and Upload pages, in English and Bahasa Melayu.
 
 [![Demo: Financial Tracker in 33 seconds (fake data)](video/preview.gif)](video/where-did-my-money-go.mp4)
 *33-second demo with fake data. Click for the full-quality video with sound.*
@@ -35,10 +35,12 @@ duplicate decision is visible (date + amount + description).
 | Page | The question it answers | What you see |
 |---|---|---|
 | **Overview** | "Am I doing okay lately?" | KPIs (spending, income, net, savings rate), a 12-month trend and a category list. Click a category to open its transactions. A freshness card shows when each account's last statement ends. |
-| **Yearly / Monthly** | "Is my spending trending up or down?" | One screen, two columns: charts and categories. Charts have a Y-axis and clear month labels, on a phone too. |
+| **Yearly / Monthly** | "Is my spending trending up or down?" | One screen, two columns: charts and categories. Charts have a Y-axis and clear month labels, on a phone too. Category group tabs (fixed, variable, debt), a year-over-year table and a spending calendar heatmap on Overview. |
 | **Transactions** | "Where did that RM40 go?" | Forgiving search (`7-e` finds `7 e` too). Filters for category, date, direction and receipt status. |
-| **Net Worth** | "What am I actually worth?" | Assets minus liabilities, a net-worth trend, a month-end cash and wallets chart built from statement balances, and **runway**: how many months your reachable cash lasts without income. |
-| **Tax** | "What can I claim?" | Malaysian income-tax reliefs by year of assessment, the zakat rebate, and a **Filing pack** that separates what is claimed with receipts from what is only potential. |
+| **Net Worth** | "What am I actually worth?" | Assets grouped by type with a composition bar, liabilities against assets, a net-worth trend, a month-end cash and wallets chart built from statement balances, and **runway**: how many months your reachable cash lasts without income, as meters per scenario. |
+| **Patterns** | "When and where do I spend?" | A daily spending calendar, toll trips by weekday and hour, toll plazas by month and categories by month, all as heatmaps. |
+| **Fuel & Toll Map** | "Where do I fill up and pay tolls?" | A heat map of fuel and toll visits (counts, not amounts). Place coordinates come from a local file you build yourself; only the base map tiles load from OpenStreetMap. |
+| **Tax** | "What can I claim?" | Malaysian income-tax reliefs by year of assessment, the zakat rebate, and a **Filing pack** that separates what is claimed with receipts from what is only potential. An **estimate card** applies the published LHDN rate table to your income, reliefs and rebates (a guide, not a tax computation). |
 | **Upload** | "How do I get my data in?" | Drag and drop; the pipeline takes over. |
 
 ### What is different here
@@ -136,7 +138,7 @@ setiap satu dengan app sendiri. Time cukai pula, kau menyelongkar resit sampai p
 
 **Financial Tracker buat satu benda: kau letak penyata, dia susun semuanya dan tunjuk duit pergi mana.** Letak penyata bank/e-wallet/resit
 dalam `statements/raw/`, suruh Claude Code **"cek raw"**; dia baca, kategorikan (pelepasan cukai LHDN diutamakan), buang duplikat dan bina
-dashboard EN/BM: Overview, Yearly, Monthly, Transactions, Net Worth (termasuk runway), Tax (Filing pack) dan Upload.
+dashboard EN/BM: Overview, Yearly, Monthly, Transactions, Net Worth (termasuk runway), Patterns, Peta minyak & tol, Tax (Filing pack + anggaran cukai) dan Upload.
 
 - **Boleh dipercayai:** setiap parser ada semakan tally (baki awal +/- transaksi = baki akhir); kalau tak padan, fail ditolak.
 - **Kira sekali:** bayar kad kredit atau top-up dompet ialah pindahan, bukan belanja kedua; bayaran PayLater dipecah ikut item.

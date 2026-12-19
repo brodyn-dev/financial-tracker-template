@@ -2,6 +2,14 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (20 Dec 2026): new pages, redesigned Tax and Net Worth, audits
+- New pages: **Patterns** (daily spending calendar, toll trips by weekday x hour, plazas x month, categories x month) and **Fuel & Toll Map** (Leaflet heat map of visit counts; coordinates live in a local `geo_places.json` you build, not in git).
+- Overview, Yearly and Monthly: donut and running-net charts, category group tabs (`category_groups` in `categories.json`), a year-over-year table with delta pills and a spending calendar heatmap.
+- Tax page redesigned around "claimable today": bullet meters for the Filing pack, zakat per year and income by tax status, plus an **estimate card** that applies the LHDN resident rate table (`income_tax` in `tax_rules.json`, checked against hasil.gov.my) with a what-if salary input.
+- Net Worth: assets grouped by type with a composition bar, liabilities against assets, runway as month meters, and trend charts without the misleading filled area (the axis does not start at zero, so the chart says so).
+- Quality: `audit_contrast.py` (WCAG text plus graphics, privacy-mode leak check), `audit_i18n.py` (untranslated BM text) and `audit_errors.py` (JS errors) run under `check.py --full`; `ledger_edit.py add-receipt` adds a duplicate-guarded receipt row.
+- The map reads coordinates from a local `geo_places.json` (not shipped); `_FUEL_ALIAS` in `ft_geo.py` is empty by default so you can add your own station aliases.
+
 ## Update (15 Dec 2026): themes, charts, demo video
 - Midnight (default) and Light themes share one set of component rules; a theme is only a block of tokens. DM Sans is bundled (self-hosted, OFL).
 - Charts: Y-axis on the bar charts, all month labels on phones, the daily chart fits one screen, a redrawn Net Worth trend and a month-end Cash & wallets chart built from statement balances.

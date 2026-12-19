@@ -21,7 +21,7 @@ python scripts/process_statements.py   # parse raw/ -> ledger -> regenerate dash
 python scripts/tax_history.py          # parse Form BE/EC/zakat statements in statements/tax/
 python scripts/organize_receipts.py    # organise receipts + index
 python scripts/backup_data.py          # manual backup (also automatic at start of process_statements; also a zip outside the project in ~/FinancialTracker-backups/)
-python scripts/check.py [--full]       # pyflakes + unit tests + data audit (--full: parser golden test + amount verification)
+python scripts/check.py [--full]       # pyflakes + unit tests + data audit (--full: parser golden test, amount verification, contrast, BM-translation and JS-error audits in headless Edge/Chrome)
 python scripts/golden.py [--update]    # parser regression fingerprints on YOUR real statements (golden.json is gitignored)
 python -m unittest discover -s tests   # unit tests (synthetic data only)
 ```

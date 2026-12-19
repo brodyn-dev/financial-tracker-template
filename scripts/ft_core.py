@@ -50,6 +50,8 @@ YEARLY_PATH = ROOT / "dashboard" / "yearly.html"
 TAX_PATH = ROOT / "dashboard" / "tax.html"
 MONTHLY_PATH = ROOT / "dashboard" / "monthly.html"
 UPLOAD_PATH = ROOT / "dashboard" / "upload.html"
+MAP_PATH = ROOT / "dashboard" / "map.html"
+PATTERNS_PATH = ROOT / "dashboard" / "patterns.html"
 NET_WORTH_PATH = ROOT / "net_worth_snapshot.json"
 NET_WORTH_HISTORY_PATH = ROOT / "net_worth_history.json"
 PROFILE_PATH = ROOT / "dashboard" / "profile.html"
@@ -81,6 +83,13 @@ def load_categories():
     self_names = [n.upper() for n in data["self_names"]["names"] + force_internal]
     categories = data["categories"]
     return self_names, categories
+
+
+def load_category_groups():
+    """{kategori: 'fixed'|'variable'|'debt'} dari categories.json -> category_groups (tab senarai belanja)."""
+    with open(CATEGORIES_PATH, encoding="utf-8") as f:
+        data = json.load(f)
+    return {cat: grp for grp, cats in data.get("category_groups", {}).items() for cat in cats}
 
 
 def clean_amount(raw):

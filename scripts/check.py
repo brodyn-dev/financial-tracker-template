@@ -1,6 +1,6 @@
 """Satu arahan semak sebelum commit/tutup kerja:  python scripts/check.py [--full]
 1) pyflakes (nama tak ditakrif; langkau jika tak dipasang)  2) ujian unittest  3) audit_data
---full tambah: golden parser pada penyata sebenar (lambat ~2 min) dan semakan amaun (lambat).
+--full tambah: golden parser pada penyata sebenar (lambat ~2 min), semakan amaun (lambat) dan audit kontras UI + audit terjemahan BM (Edge/Chrome tanpa kepala, ~15s + ~10s).
 Kod keluar 1 jika mana-mana gagal."""
 import subprocess
 import sys
@@ -38,6 +38,9 @@ def main():
     if full:
         results.append(run("golden parser", PY + ["scripts/golden.py"], show_tail=8))
         results.append(run("semakan amaun", PY + ["scripts/verify_amounts.py"], show_tail=9))
+        results.append(run("audit kontras (Midnight + Light)", PY + ["scripts/audit_contrast.py", "--mobile"], show_tail=12))
+        results.append(run("audit terjemahan BM", PY + ["scripts/audit_i18n.py"], show_tail=12))
+        results.append(run("ralat JS dashboard", PY + ["scripts/audit_errors.py"], show_tail=12))
     print("\nKEPUTUSAN:", "SEMUA LULUS" if all(results) else "ADA YANG GAGAL")
     return 0 if all(results) else 1
 

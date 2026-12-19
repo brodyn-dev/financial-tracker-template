@@ -4,7 +4,9 @@
 (function () {
   var tip = document.getElementById('viz-tooltip');
   function show(el) {
-    tip.textContent = el.getAttribute('data-tooltip') || '';
+    var t = el.getAttribute('data-tooltip') || '';
+    if (!t) { tip.style.display = 'none'; return; }   // tooltip dibuang dlm mod privasi
+    tip.textContent = t;
     tip.style.display = 'block';
   }
   function hide() { tip.style.display = 'none'; }

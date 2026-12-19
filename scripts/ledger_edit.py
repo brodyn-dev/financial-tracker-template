@@ -9,9 +9,11 @@ Guna sbg pustaka (skrip sekali guna sepatutnya import ini, bukan tulis CSV sendi
         e.split(txn_id, [("Item A", 10.00, "Beli-belah"), ("Item B", 5.50, "Makan")])
         e.drop(txn_id, why="resit diserap")
         e.add(row_dict)
+        e.add_receipt("2026-12-18", "99 Speed Mart", "Telur - 99 Speed Mart", 6.50, "Barangan Runcit", "speedmart_20261218_receipt.jpg")
 Keluar `with` = semak (ID unik, source_file wujud, jumlah pecahan sama) -> simpan; ralat = ledger TAK disentuh.
 
 CLI:  python scripts/ledger_edit.py set-category <txn_id> "<Kategori>" --why "..." [--evidence fail]
+      python scripts/ledger_edit.py add-receipt <YYYY-MM-DD> "<Pedagang>" "<Label>" <jumlah> "<Kategori>" <fail_dlm_parsed> [--note "..."] --why "..."
       python scripts/ledger_edit.py history [N]
 """
 import argparse
@@ -81,6 +83,28 @@ class Edit:
         self.m[r["txn_id"]] = r
         self._j("add", r, "row", "", f'{r["bank_source"]} | {r["description_clean"][:60]}')
 
+    def add_receipt(self, date, merchant, label, amount, category, source_file, note="", check_file=True):
+        """Baris `Resit: <Pedagang>` utk resit tanpa baris bank (diserap auto bila penyata masuk).
+        Semak: jumlah > 0, tarikh sah, fail wujud dlm statements/parsed/, TIADA baris sedia ada yg padan
+        (find_near_duplicate; ada = ralat, jangan gandakan). Pulang txn_id."""
+        from datetime import date as _d
+        amount = round(float(amount), 2)
+        if amount <= 0:
+            raise ValueError("jumlah resit mesti > 0")
+        _d.fromisoformat(date)
+        if check_file and not (ps.ROOT / "statements" / "parsed" / source_file).exists():
+            raise FileNotFoundError(f"{source_file} tiada dlm statements/parsed/ (pindah + namakan guna type_first_name dulu)")
+        dup = ps.find_near_duplicate(self.m, date, amount, desc=f"{merchant} {label}", category=category)
+        if dup:
+            raise ValueError(f"resit nampak sama dgn baris sedia ada: {dup['date']} {dup['bank_source']} | {dup['description_clean'][:60]} - jangan gandakan")
+        bs = f"Resit: {merchant}"
+        raw = f"Resit {merchant} | {date} | {label}" + (f" | {note}" if note else "")
+        tid = ps.make_txn_id(date, bs, raw, 0.0, amount)
+        self.add(dict(txn_id=tid, date=date, bank_source=bs, source_file=source_file, description_raw=raw,
+                      description_clean=label + (f" ({note})" if note else ""), category=category, money_in=0.0,
+                      money_out=amount, amount_signed=-amount, balance="", is_self_transfer=False))
+        return tid
+
     def split(self, tid, parts):
         """parts = [(label, jumlah, kategori), ...]; jumlah mesti = jumlah baris asal (baki kekal)."""
         r = self._get(tid)
@@ -135,11 +159,18 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("set-category")
     s.add_argument("txn_id"); s.add_argument("category"); s.add_argument("--why", required=True); s.add_argument("--evidence", default="")
+    r = sub.add_parser("add-receipt")
+    r.add_argument("date"); r.add_argument("merchant"); r.add_argument("label"); r.add_argument("amount", type=float)
+    r.add_argument("category"); r.add_argument("source_file"); r.add_argument("--note", default="")
+    r.add_argument("--why", required=True)
     h = sub.add_parser("history"); h.add_argument("n", nargs="?", type=int, default=20)
     a = ap.parse_args()
     if a.cmd == "set-category":
         with Edit(a.why, a.evidence) as e:
             e.set_category(a.txn_id, a.category)
+    elif a.cmd == "add-receipt":
+        with Edit(a.why, f"statements/parsed/{a.source_file}") as e:
+            print("txn_id:", e.add_receipt(a.date, a.merchant, a.label, a.amount, a.category, a.source_file, a.note))
     else:
         if not JOURNAL.exists():
             print("Tiada jurnal lagi.")

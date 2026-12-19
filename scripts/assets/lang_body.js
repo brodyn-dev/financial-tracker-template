@@ -34,5 +34,40 @@
     });
     syncPrivacy();
   }
+
+  // Mod privasi: buang tooltip (title / data-tooltip) yg memuatkan amaun atau berada dlm elemen yg dikaburkan (Round 180).
+  // Asal disimpan dlm data-ft-title / data-ft-tooltip & dipulihkan bila mod dimatikan. Pemerhati menangkap kandungan yg dirender kemudian.
+  (function () {
+    var root = document.documentElement;
+    var MONEY = /(^|[^\w])[-+]?RM\s?-?\d|\d[\d,]*\.\d{2}(?!\d)/;
+    var ATTRS = [['title', 'data-ft-title'], ['data-tooltip', 'data-ft-tooltip']];
+    var busy = false;
+    function scrub(scope) {
+      busy = true;
+      ATTRS.forEach(function (a) {
+        (scope || document).querySelectorAll('[' + a[0] + ']').forEach(function (el) {
+          var v = el.getAttribute(a[0]) || '';
+          if (el.id === 'viz-tooltip') return;
+          if (MONEY.test(v) || el.closest('.desc, .amt, .priv, .bar-amount')) { el.setAttribute(a[1], v); el.removeAttribute(a[0]); }
+        });
+      });
+      busy = false;
+    }
+    function restore() {
+      busy = true;
+      ATTRS.forEach(function (a) {
+        document.querySelectorAll('[' + a[1] + ']').forEach(function (el) { el.setAttribute(a[0], el.getAttribute(a[1])); el.removeAttribute(a[1]); });
+      });
+      busy = false;
+      if (window.wireTooltips) window.wireTooltips();
+    }
+    function sync() { if (root.classList.contains('privacy')) scrub(); else restore(); }
+    new MutationObserver(function (ms) {
+      if (busy || !root.classList.contains('privacy')) return;
+      scrub();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'data-tooltip'] });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  })();
 })();
 </script>
