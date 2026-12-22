@@ -110,7 +110,7 @@ print(f"Ledger demo: {len(rows)} baris -> {DEMO / 'transactions_master.csv'}")
 code = ("import sys; sys.path.insert(0, 'scripts'); import process_statements as ps\n"
         "m = ps.load_master()\n"
         "for g in (ps.generate_overview, ps.generate_yearly, ps.generate_tax, ps.generate_monthly,\n"
-        "          ps.generate_profile, ps.generate_transactions): g(m)\n"
+        "          ps.generate_profile, ps.generate_transactions, ps.generate_patterns): g(m)\n"
         "ps.generate_upload()\n"
         "from pwa_assets import write_pwa_assets; write_pwa_assets(ps.UPLOAD_PATH.parent)\n"
         "print('Dashboard demo dijana:', ps.UPLOAD_PATH.parent)\n")

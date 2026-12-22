@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
-DUR = 33.4
+DUR = 37.4
 OUT = Path(__file__).resolve().parent / "out" / "music.wav"
 rng = np.random.default_rng(7)
 N = int(SR * DUR)

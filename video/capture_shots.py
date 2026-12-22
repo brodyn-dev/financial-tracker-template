@@ -1,6 +1,6 @@
 """Tangkap skrin dashboard DEMO (port 8790, dari demo_root) ikut saiz telefon 500x1000 @2x -> video/shots/*.png
 Interaksi disuntik sbg skrip kecil dlm salinan sementara HTML (dalam folder dashboard demo sahaja)."""
-import subprocess, sys
+import subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +22,8 @@ SHOTS = {
     "txn_q": ("transactions.html?q=7-e", ""),
     "profile": ("profile.html", ""),
     "tax": ("tax.html", ""),
+    "patterns": ("patterns.html", ""),
+    "yearly": ("yearly.html", ""),
     "privacy": ("index.html", "document.documentElement.classList.add('privacy');"),
 }
 import os
@@ -36,7 +38,7 @@ for name, (page, js) in SHOTS.items():
         html = html.replace("</body>", inj + "</body>")
     tmp.write_text(html, encoding="utf-8")
     url = f"http://127.0.0.1:{PORT}/{tmp.name}" + ("?" + page.split("?")[1] if "?" in page else "")
-    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--window-size=500,1000",
+    subprocess.run([EDGE, "--headless=new", "--user-data-dir=" + tempfile.mkdtemp(prefix="edge-shot-"), "--disable-gpu", "--hide-scrollbars", "--window-size=500,1000",
                     "--force-device-scale-factor=2", "--virtual-time-budget=8000", f"--screenshot={OUT / (name + '.png')}", url],
                    capture_output=True, timeout=90)
     tmp.unlink()

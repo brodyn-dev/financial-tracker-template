@@ -2,6 +2,9 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (22 Dec 2026): demo video refreshed
+- The demo video and GIF preview were rebuilt from the current dashboard (37 seconds, adds a Patterns scene). The demo generator now builds the Patterns page, and screenshots use a throwaway Edge profile. On Windows, run `video/capture_shots.py` from PowerShell; from Git Bash the screenshots came out broken.
+
 ## Update (20 Dec 2026): new pages, redesigned Tax and Net Worth, audits
 - New pages: **Patterns** (daily spending calendar, toll trips by weekday x hour, plazas x month, categories x month) and **Fuel & Toll Map** (Leaflet heat map of visit counts; coordinates live in a local `geo_places.json` you build, not in git).
 - Overview, Yearly and Monthly: donut and running-net charts, category group tabs (`category_groups` in `categories.json`), a year-over-year table with delta pills and a spending calendar heatmap.

@@ -5,8 +5,8 @@ statements and receipts; [Claude Code](https://claude.com/claude-code) reads the
 (LHDN tax-relief categories first), removes duplicates across sources and builds a static dashboard:
 Overview, Yearly, Monthly, Transactions, Net Worth (with runway), Patterns, Fuel & Toll Map, Tax and Upload pages, in English and Bahasa Melayu.
 
-[![Demo: Financial Tracker in 33 seconds (fake data)](video/preview.gif)](video/where-did-my-money-go.mp4)
-*33-second demo with fake data. Click for the full-quality video with sound.*
+[![Demo: Financial Tracker in 37 seconds (fake data)](video/preview.gif)](video/where-did-my-money-go.mp4)
+*37-second demo with fake data. Click for the full-quality video with sound.*
 
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.
@@ -128,7 +128,7 @@ statements/     raw/ (drop here) -> parsed/ (renamed) ; tax/ (BE/EC/zakat statem
 dashboard/      generated pages (gitignored)
 deploy/         docker-compose + nginx (+ Cloudflare Tunnel)
 examples/       demo data generator
-video/          33-second demo video (fake data) + the scripts that render it
+video/          37-second demo video (fake data) + the scripts that render it
 ```
 
 ## Bahasa Melayu (ringkas)

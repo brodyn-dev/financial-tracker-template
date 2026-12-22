@@ -146,7 +146,7 @@ def s4(t):   # Tap any category
     k = clamp((t - 2.0) / 0.5)
     phone(img, PX, PTOP, [("overview_list", 1), ("overview_cat", k)], rise=(t - 0.2) / 0.8)
     # titik tekan pada baris Groceries (y skrin ~27.7%)
-    tap(img, PX + 40, PTOP + PH * 0.277, t, 1.7)
+    tap(img, PX + 40, PTOP + PH * 0.33, t, 1.7)
     float_card(img, 28, 1330, 480, "Groceries", "RM 6,390.32", t, 2.3, 0.0, accent=ACCENT_L)
     return img
 
@@ -161,8 +161,8 @@ def s5(t):   # Search that just works
         d = ImageDraw.Draw(img)
         typed = "7-e"[: int(clamp((t - 0.9) / 0.5) * 3 + 0.001)]
         if t < 1.4:
-            bx, by = (PX - PW / 2 + 28), PTOP + PH * 0.093
-            d.rounded_rectangle([bx * S, by * S, (bx + 290) * S, (by + 48) * S], 10 * S, fill=(14, 22, 44), outline=(60, 96, 170), width=2 * S)
+            bx, by = (PX - PW / 2 + 21), PTOP + PH * 0.188
+            d.rounded_rectangle([bx * S, by * S, (bx + 332) * S, (by + 44) * S], 10 * S, fill=(14, 22, 44), outline=(60, 96, 170), width=2 * S)
             d.text(((bx + 16) * S, (by + 4) * S), typed + ("|" if int(t * 3) % 2 == 0 else ""), font=font(30, False), fill=(235, 240, 250))
     pill(img, 205, 1160, "7-ELEVEN", t, 2.0, tick=True)
     pill(img, 235, 1275, "7 ELEVEN", t, 2.3, tick=True)
@@ -178,11 +178,19 @@ def s6(t):   # Know what you're worth
     return img
 
 
+def s_pat(t):   # See your spending patterns
+    img = canvas(LIGHT_BG)
+    headline(img, [[("See", 0), ("your", 0)], [("patterns", 1)]], t, LIGHT_BG, INK, ACCENT_L)
+    phone(img, PX, PTOP, [("patterns", 1)], rise=(t - 0.2) / 0.8, drift=0.015 * t / 4)
+    float_card(img, 560, 1560, 470, "Biggest day (demo)", "RM 2,419.59", t, 1.5, 0.3, accent=ACCENT_L)
+    return img
+
+
 def s7(t):   # Tax season? Know your reliefs
     img = canvas(LIGHT_BG)
     headline(img, [[("Tax", 0), ("season?", 0)], [("Know", 0), ("your", 0), ("reliefs", 1)]], t, LIGHT_BG, INK, ACCENT_L, size=100)
     phone(img, PX, PTOP, [("tax", 1)], rise=(t - 0.2) / 0.8, drift=0.015 * t / 4)
-    float_card(img, 560, 1330, 470, "Potential reliefs", "RM 7,745.00", t, 1.5, 0.2, accent=ACCENT_L)
+    float_card(img, 560, 1330, 470, "Potential reliefs", "RM 7,644.00", t, 1.5, 0.2, accent=ACCENT_L)
     return img
 
 
@@ -218,8 +226,8 @@ def s9(t):   # Take control
 
 # garis masa: (mula, tempoh, fungsi)
 SEGS = [(0.0, 3.2, A.scene1), (3.2, 3.8, A.scene2), (7.0, 4.0, s3), (11.0, 4.0, s4), (15.0, 4.0, s5),
-        (19.0, 4.0, s6), (23.0, 4.0, s7), (27.0, 3.0, s8), (30.0, 3.4, s9)]
-TOTAL = 33.4
+        (19.0, 4.0, s6), (23.0, 4.0, s_pat), (27.0, 4.0, s7), (31.0, 3.0, s8), (34.0, 3.4, s9)]
+TOTAL = 37.4
 XF = 0.35
 
 
