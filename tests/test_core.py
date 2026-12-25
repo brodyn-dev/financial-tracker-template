@@ -435,6 +435,15 @@ def _css_stray_braces(css):
     return depth, bad
 
 
+class TestScriptJson(unittest.TestCase):
+    def test_script_tag_in_data_is_escaped(self):
+        from viz_common import to_json
+        data = {"d": "x </script><img src=x onerror=alert(1)> <!--"}
+        out = to_json(data)
+        self.assertNotIn("<", out)
+        self.assertEqual(json.loads(out), data)
+
+
 class TestDashboardCss(unittest.TestCase):
     def test_base_css_braces_balanced(self):
         css = (Path(__file__).resolve().parent.parent / "scripts" / "assets" / "base.css").read_text(encoding="utf-8")

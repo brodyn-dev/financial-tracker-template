@@ -2296,7 +2296,8 @@
   }
   function fpDownloadCsv(model, y) {
     var NL = String.fromCharCode(10), Q = String.fromCharCode(34);
-    function cell(s) { s = String(s === null || s === undefined ? '' : s); return Q + s.split(Q).join(Q + Q) + Q; }
+    // A leading = + - @ (or tab/CR) would run as a formula in Excel: prefix an apostrophe.
+    function cell(s) { s = String(s === null || s === undefined ? '' : s); if (/^[=+\-@\t\r]/.test(s) && isNaN(Number(s))) s = "'" + s; return Q + s.split(Q).join(Q + Q) + Q; }
     var lines = [['relief', 'yearly_cap_rm', 'category', 'date', 'description', 'amount_rm', 'qualifies', 'has_receipt', 'receipt_file'].map(cell).join(',')];
     model.capped.concat(model.rebates).forEach(function (g) {
       if (!g.items.length) { lines.push([g.name, g.cap, '', '', 'payslip', g.pool.toFixed(2), 'yes', 'yes', ''].map(cell).join(',')); return; }

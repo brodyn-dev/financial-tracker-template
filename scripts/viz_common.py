@@ -66,7 +66,9 @@ def mask_acct(label):
 
 
 def to_json(data):
-    return json.dumps(data, ensure_ascii=False)
+    """JSON for embedding inside an inline <script>. "<" is escaped so statement text such as
+    "</script>" cannot close the tag and run as markup (stored XSS)."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
 _KEEP_UPPER = {"asb", "asnb", "kwsp", "epf", "ptptn", "sspn", "gst", "sst", "rm", "tng", "cimb", "bsn"}

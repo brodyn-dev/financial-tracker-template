@@ -9,6 +9,7 @@ Dashboard = fail HTML statik dalam `../dashboard/` (dijana `scripts/process_stat
 2. **Cloudflare Zero Trust → Networks → Tunnels → Create tunnel** (jenis Cloudflared). Nama cth `fintracker`. Pilih **Docker**, salin token.
    Letak dalam `deploy/.env` sebagai `TUNNEL_TOKEN=...` (salin dari `.env.example`). Jangan tampal token dalam chat.
 3. Tab **Published application / Public hostname**: hostname cth `fin.example.com` → Service `http://web:80`.
+   Hostname yang sama MESTI ditambah dalam `server_name` di `nginx.conf` (Host lain ditolak), kemudian `docker compose restart web`.
 4. **WAJIB sebelum hidupkan tunnel — Cloudflare Access:** Zero Trust → Access → Applications → Add → Self-hosted.
    Domain = hostname tadi. Policy: **Allow → Emails → emel anda sahaja**. Login method: One-time PIN (percuma).
 5. Hidupkan tunnel: `docker compose --profile tunnel up -d`.

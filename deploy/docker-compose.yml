@@ -34,7 +34,8 @@ services:
 
   # Pintu masuk dari luar tanpa buka port router. Hanya hidup dgn --profile tunnel.
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    # Pinned by digest (version 2026.11.2). To upgrade: pull, test, then update the digest.
+    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     container_name: fintracker-cloudflared
     restart: unless-stopped
     profiles: [tunnel]
