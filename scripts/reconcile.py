@@ -61,6 +61,30 @@ def best_receipt(master, bank, tol_days=3, tol_amt=0.05):
     return best
 
 
+def best_setel_row(master, bank, tol_days=1, tol_amt=0.05):
+    """(txn_id, row) of the card-paid "Setel App" row that is the same purchase as this card statement row, or None.
+    Wallet/cash Setel purchases and wallet top-ups never match: they are different money movements."""
+    text = bank["description_raw"].upper()
+    amt_b = float(bank["money_out"] or 0)
+    if amt_b <= 0 or "SETEL" not in text or "TOP-UP" in text or "TOPUP" in text:
+        return None
+    hits = []
+    for tid, r in master.items():
+        if r["bank_source"] != "Setel App":
+            continue
+        card = r["description_raw"].upper().rsplit("|", 1)[-1]
+        if "VISA" not in card or card.strip()[-4:] not in bank["bank_source"]:
+            continue
+        d = _days(r["date"], bank["date"])
+        if d is None or d > tol_days or abs(float(r["money_out"] or 0) - amt_b) >= tol_amt:
+            continue
+        hits.append((d, tid))
+    if not hits:
+        return None
+    tid = min(hits)[1]
+    return tid, master[tid]
+
+
 def to_cents(x):
     """Wang -> sen integer (elak ralat apungan). Terima float/str/int."""
     return int(round(float(str(x).replace(",", "") or 0) * 100))

@@ -5,6 +5,8 @@ import csv
 import sys
 import tempfile
 import unittest
+import json
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -103,6 +105,42 @@ class TestMatching(unittest.TestCase):
         bank = row("2026-03-11", "Setel App", "PETRONAS", out=50.0, cat="Petrol")
         m = {rec["txn_id"]: rec}
         self.assertIsNone(ps.absorb_matching_receipt(m, bank))
+
+
+class TestSetelMerge(unittest.TestCase):
+    """A card-paid Setel purchase shows up again on the card statement: it must be counted once."""
+
+    def _setel(self, method="Setel CardTerus VISA ****1234", out=40.0):
+        return row("2026-03-10", "Setel App", f"Fuel - PETRONAS X | {method}", out=out, cat="Petrol")
+
+    def _bank(self, desc="SETEL FUEL PASSTHROUGH", out=40.0):
+        return row("2026-03-10", "BSN Credit Card (...1234)", desc, out=out, cat="Petrol")
+
+    def test_card_row_replaces_setel_row_and_keeps_detail(self):
+        setel, bank = self._setel(), self._bank()
+        m = {setel["txn_id"]: setel, bank["txn_id"]: bank}
+        self.assertIs(ps.absorb_matching_receipt(m, bank), setel)
+        self.assertEqual(list(m), [bank["txn_id"]])
+        self.assertEqual(bank["description_clean"], setel["description_clean"])
+
+    def test_wallet_topup_and_other_merchant_stay_separate(self):
+        cases = [(self._setel("Setel Wallet Updated balance: RM60"), self._bank()),
+                 (self._setel(), self._bank("SETEL TOP-UP-3D-EC")),
+                 (self._setel(), self._bank("SHELL MY"))]
+        for setel, bank in cases:
+            m = {setel["txn_id"]: setel, bank["txn_id"]: bank}
+            self.assertIsNone(ps.absorb_matching_receipt(m, bank))
+            self.assertEqual(len(m), 2)
+
+    def test_manual_links_follow_the_surviving_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "receipts").mkdir()
+            links = root / "receipts" / "manual_links.json"
+            links.write_text('{"fuel_receipt.pdf": ["old", "other"]}', encoding="utf-8")
+            with patch.object(ft_ledger, "ROOT", root), patch.object(ft_ledger, "PARSED_DIR", root):
+                ft_ledger._link_absorbed_receipt({"txn_id": "old", "source_file": "s.csv"}, {"txn_id": "new"})
+            self.assertEqual(json.loads(links.read_text(encoding="utf-8")), {"fuel_receipt.pdf": ["new", "other"]})
 
 
 class TestReconcile(unittest.TestCase):

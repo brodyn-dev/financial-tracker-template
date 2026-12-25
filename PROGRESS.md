@@ -2,6 +2,10 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (25 Dec 2026): no more double-counted fuel
+- A card-paid Setel purchase that later appears on the card statement is now merged into the statement row (station and litre detail kept). Wallet and cash purchases and wallet top-ups stay separate.
+- Receipt files linked to a merged row now follow it, so merging no longer leaves broken links in `receipts/manual_links.json`.
+
 ## Update (22 Dec 2026): demo video refreshed
 - The demo video and GIF preview were rebuilt from the current dashboard (37 seconds, adds a Patterns scene). The demo generator now builds the Patterns page, and screenshots use a throwaway Edge profile. On Windows, run `video/capture_shots.py` from PowerShell; from Git Bash the screenshots came out broken.
 

@@ -5,7 +5,7 @@ import os
 
 
 from ft_core import CATEGORIES_PATH, MASTER_FIELDS, MASTER_PATH, PARSED_DIR, ROOT, make_txn_id, PAYSLIP_DEDUCTIONS_PATH, TAX_HISTORY_PATH
-from reconcile import best_receipt
+from reconcile import best_receipt, best_setel_row
 
 LEDGER_STATE = {"saved": False}   # True sebaik ledger disimpan (selepas itu ingest tak diundur)
 
@@ -41,19 +41,27 @@ def drop_redundant_advice(master):
 
 
 def _link_absorbed_receipt(gone, bank_row):
-    """Resit yg diserap (barisnya dibuang) -> tulis pautan fail resit ke baris bank dlm receipts/manual_links.json
-    supaya fail resit tak jadi yatim (organize_receipts.py baca fail ni). Tulis selamat (.tmp + os.replace)."""
-    src = gone.get("source_file")
-    if not src or not (PARSED_DIR / src).exists():
-        return
+    """A receipt or Setel row was merged into bank_row (and removed): keep its receipt files attached.
+    Repoints every receipts/manual_links.json entry from the removed txn_id to the bank row, and links the
+    removed row's own receipt file. organize_receipts.py reads this file. Written atomically."""
     path = ROOT / "receipts" / "manual_links.json"
     try:
         links = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     except ValueError:
         return
-    ids = set(links.get(src, []))
-    ids.add(bank_row["txn_id"])
-    links[src] = sorted(ids)
+    old_id, new_id = gone.get("txn_id"), bank_row["txn_id"]
+    changed = False
+    for name, ids in links.items():
+        if old_id in ids:
+            links[name] = list(dict.fromkeys(new_id if i == old_id else i for i in ids))
+            changed = True
+    src = gone.get("source_file") or ""
+    if src and not src.lower().endswith(".csv") and (PARSED_DIR / src).exists() and new_id not in links.get(src, []):
+        links[src] = sorted([*links.get(src, []), new_id])
+        changed = True
+    if not changed:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(links, indent=1, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
@@ -81,6 +89,14 @@ def absorb_matching_receipt(master, bank_row, tol_days=3, tol_amt=0.05):
         if bank_row["description_clean"] == bank_row["description_raw"] or bank_row["category"] == r["category"]:
             if r["description_clean"] and not r["description_clean"].startswith("Transfer (resit"):
                 bank_row["description_clean"] = r["description_clean"]
+        del master[tid]
+        return r
+    hit = best_setel_row(master, bank_row)
+    if hit:   # same card payment seen twice: keep the bank row, take Setel's station/litre detail
+        tid, r = hit
+        if bank_row["category"] in ("Lain-lain", "Beli-belah"):
+            bank_row["category"] = r["category"]
+        bank_row["description_clean"] = r["description_clean"]
         del master[tid]
         return r
     return None
