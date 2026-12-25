@@ -26,6 +26,8 @@ services:
       - ../receipts:/usr/share/nginx/receipts:ro
       # Peti masuk muat naik dokumen (page Upload): tulis sahaja ke statements/raw (nginx PUT, tiada baca balik).
       - ../statements/raw:/usr/share/nginx/inbox
+      # Peti cadangan kategori (page Transaksi): tulis sahaja (nginx PUT). Ledger tak dipasang ke container.
+      - ../suggestions:/usr/share/nginx/suggest
     ports:
       # 127.0.0.1 sahaja - JANGAN tukar ke 0.0.0.0 (akan dedah data kat WiFi/LAN).
       - "127.0.0.1:8788:80"

@@ -46,6 +46,8 @@ python -m unittest discover -s tests   # unit tests (synthetic data only)
 - Parsed file names: `<YYYYMMDD>_<institution>_<account-type>[-<suffix>].<ext>` (latest date in the document). `raw/` must be empty after processing.
 - `merchant_labels` in `categories.json`: when the user tells you what a merchant is, add a label so the info is not lost.
 
+- **Category suggestions:** the Transactions page writes small files to `suggestions/` and never touches the ledger. Run `python scripts/apply_suggestions.py` to list them, show the user, then `--apply` and update the keywords in `categories.json`.
+
 ## 6. Category and tax rules
 - LHDN first: prefer categories that map to LHDN reliefs (`tax_relief`, `income_tax` in `categories.json`). Cite source + check date; mark "unverified" if the Year of Assessment is not published yet. Guide only, not tax advice. Do not invent caps or rules.
 - Zakat is an expense. EPF/SOCSO are contributions, not expenses. Employer's Form EC is the official income figure.

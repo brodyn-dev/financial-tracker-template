@@ -104,6 +104,8 @@ python examples/make_demo_data.py --clean   # remove demo data before using real
 3. Put statements/receipts in `statements/raw/` (or use the Upload page), then tell Claude: **"check raw"**.
 4. Claude parses, renames files into `statements/parsed/`, updates the ledger and rebuilds the dashboard.
 
+**Fixing a category:** with Docker running, click a category on the Transactions page to suggest a new one, then run `python scripts/apply_suggestions.py` to review and `--apply` to update the ledger (a backup is made first).
+
 ### Supported formats out of the box
 
 Maybank (savings/current/eAdvice/term financing), CIMB Clicks CSV, BSN credit card, Touch 'n Go eWallet, ASNB, KWSP, several receipt types.
