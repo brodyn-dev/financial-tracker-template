@@ -307,9 +307,8 @@
     // Lebih 8 bulan - label tiap kolum jadi padat/bertindih pada skrin
     // sempit, jadi papar setiap-N label je (bar tetap render semua bulan).
     var labelEvery = yearlyTrend() ? 1 : (months.length > 16 ? 3 : (months.length > 8 ? 2 : 1));
-    // Skrin sempit: lajur ~26px, label "Jan 2026" (~49px) bertindih. Guna nama bulan PENDEK ("Jan", ~20px) utk
-    // SEMUA bulan (bukan selang-seli); tooltip kekal penuh dgn tahun. Desktop tak berubah.
-    var narrowLabels = window.matchMedia('(max-width: 60rem)').matches && !yearlyTrend() && months.length > 6;
+    // Nama bulan PENDEK ("Jan") utk semua bulan; tahun di baris kedua pada bulan pertama dan setiap Januari.
+    var shortLabels = !yearlyTrend();
     months.forEach(function (mk, idx) {
       var yy = mk.slice(0, 4), mm = mk.slice(5, 7);
       var selected = (f.y === 'all' || f.y === yy) && (f.m === 'all' || f.m === mm) && (!f.from || mk >= f.from.slice(0, 7));
@@ -329,8 +328,8 @@
       col.appendChild(bars);
       var label = document.createElement('div');
       label.className = 'month-label' + (selected && anyFilter ? ' selected' : '');
-      if (narrowLabels) {
-        label.textContent = monthNames()[mm];
+      if (shortLabels) {
+        label.textContent = monthNames()[mm] + (idx === 0 || mm === '01' ? '\n' + yy : '');
       } else if (idx % labelEvery === 0 || (selected && anyFilter)) {
         label.textContent = monthLabel;
       }
@@ -603,7 +602,7 @@
     function q(p) { return pos.length ? pos[Math.min(pos.length - 1, Math.floor(p * pos.length))] : 0; }
     var th = [q(0.25), q(0.5), q(0.75)];
     var lead = (cells[0].date.getDay() + 6) % 7, weeks = Math.ceil((cells.length + lead) / 7);
-    var body = document.createElement('div'); body.className = 'pt-body';
+    var body = document.createElement('div'); body.className = 'pt-body'; body.style.setProperty('--pt-weeks', weeks);
     var wd = document.createElement('div'); wd.className = 'pt-wd';
     for (var i = 0; i < 7; i++) {
       var s = document.createElement('span'); s.textContent = new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'short' }); wd.appendChild(s);

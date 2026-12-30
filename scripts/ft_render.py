@@ -214,7 +214,7 @@ _YOY_HTML = """
 _CAL_HTML = """
   <div class="tx-card" id="cal-card">
     <h2 data-i18n data-en="Spending calendar" data-ms="Kalendar belanja">Spending calendar</h2>
-    <div class="note" data-i18n data-en="Each square is one day. Darker means you spent more (net of refunds, excluding transfers between your own accounts). Days after the newest statement look empty because nothing is recorded yet." data-ms="Setiap petak ialah satu hari. Lebih gelap bermaksud belanja lebih tinggi (tolak bayar balik, tanpa pindahan antara akaun sendiri). Hari selepas penyata terkini nampak kosong sebab belum direkod.">Each square is one day. Darker means you spent more (net of refunds, excluding transfers between your own accounts). Days after the newest statement look empty because nothing is recorded yet.</div>
+    <div class="note" data-i18n data-en="Each square is one day, shaded from less to more spending (net of refunds, excluding transfers between your own accounts). Days after the newest statement look empty because nothing is recorded yet." data-ms="Setiap petak ialah satu hari, warnanya ikut belanja dari kurang ke lebih (tolak bayar balik, tanpa pindahan antara akaun sendiri). Hari selepas penyata terkini nampak kosong sebab belum direkod.">Each square is one day, shaded from less to more spending (net of refunds, excluding transfers between your own accounts). Days after the newest statement look empty because nothing is recorded yet.</div>
     <div class="pt-wrap" id="cal-wrap"></div>
     <div class="pt-legend"><span data-i18n data-en="Less" data-ms="Kurang">Less</span>
       <i class="pt-cell lv0"></i><i class="pt-cell lv1"></i><i class="pt-cell lv2"></i><i class="pt-cell lv3"></i><i class="pt-cell lv4"></i>
@@ -382,6 +382,7 @@ def generate_yearly(records_by_id):
     data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload()})
 
     body_html = f"""
+  <div class="ctl-row">
   <div class="chip-row" id="quick-filters"></div>
   <div class="filter-bar">
     <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
@@ -390,6 +391,7 @@ def generate_yearly(records_by_id):
     <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
       data-en="Next year" data-ms="Tahun selepas" aria-label="Next year">&rsaquo;</button>
     <span class="filter-note" id="f-note"></span>
+  </div>
   </div>
 
   <div class="narrative" id="narrative"></div>
@@ -456,6 +458,7 @@ def generate_tax(records_by_id):
     <div class="note" data-i18n data-en="Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my." data-ms="Pautan disemak 3 Dis 2026. LHDN mungkin ubah susunan laman web; kalau pautan berubah, cari tajuk di hasil.gov.my.">Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my.</div>
     </div>
   </details>
+  <div class="ctl-row">
   <div class="chip-row" id="quick-filters"></div>
   <div class="filter-bar">
     <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
@@ -464,6 +467,7 @@ def generate_tax(records_by_id):
     <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
       data-en="Next year" data-ms="Tahun selepas" aria-label="Next year">&rsaquo;</button>
     <span class="filter-note" id="f-note"></span>
+  </div>
   </div>
 
   <div class="kpi-row kpi-hero-row tax-sum" id="tax-sum">
@@ -622,6 +626,7 @@ def generate_monthly(records_by_id):
     data_js_content = _txn_data_js(rows)
 
     body_html = f"""
+  <div class="ctl-row">
   <div class="chip-row" id="quick-filters"></div>
   <div class="filter-bar">
     <button id="f-prev" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
@@ -631,6 +636,7 @@ def generate_monthly(records_by_id):
     <button id="f-next" class="step" type="button" data-i18n data-i18n-target="ariaLabel"
       data-en="Next month" data-ms="Bulan selepas" aria-label="Next month">&rsaquo;</button>
     <span class="filter-note" id="f-note"></span>
+  </div>
   </div>
 
   <div class="narrative" id="narrative"></div>

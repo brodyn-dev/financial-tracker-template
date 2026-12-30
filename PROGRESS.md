@@ -2,6 +2,11 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (31 Dec 2026): dashboard design refresh
+- One headline KPI panel instead of four boxes, the summary as plain text, theme/language controls on the title row, category and trend columns as cards, larger donut and calendar, one select and scrollbar style, and phone tab labels that fit.
+- Fixed: bars in the Monthly, Yearly and Daily Trend charts floated above the axis, so their heights did not match the gridlines (tooltips were correct). The calendar note no longer says "darker means more", which was reversed in the Midnight theme.
+- The demo video and GIF still show the previous design.
+
 ## Update (31 Dec 2026, later): race photos are not sports relief
 - The LHDN sports relief covers equipment, facility rental or entrance, registration for competitions by licensed organisers, and gym or training (checked on hasil.gov.my, 31 Dec 2026). Race photos are not listed, so rows labelled `gambar larian` or `race photo` are no longer ticked as qualifying. They still count as spending. Guide only, not tax advice.
 

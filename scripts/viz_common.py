@@ -131,8 +131,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     title_en, title_ms = title
     sub_en, sub_ms = subtitle
 
-    _SHORT = {"overview": ("Home", "Utama"), "yearly": ("Yearly", "Tahunan"), "monthly": ("Monthly", "Bulanan"),
-              "profile": ("Worth", "Nilai"), "transactions": ("Search", "Cari"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Patterns", "Corak")}
+    _SHORT = {"overview": ("Home", "Utama"), "yearly": ("Year", "Tahun"), "monthly": ("Month", "Bulan"),
+              "profile": ("Worth", "Nilai"), "transactions": ("Search", "Cari"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Habits", "Corak")}
 
     def link(href, label, key):
         short = _SHORT[key]
@@ -180,7 +180,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 </div>
 <div class="app-shell">
   <aside class="app-sidebar">
-    <div class="brand">Financial Tracker</div>
+    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>Financial Tracker</div>
     <div class="brand-sub" data-i18n data-en="Personal finance dashboard" data-ms="Dashboard kewangan peribadi">Personal finance dashboard</div>
     <nav>
       {link("index.html", ("Overview", "Ringkasan"), "overview")}

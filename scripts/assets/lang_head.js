@@ -58,12 +58,12 @@
 
   window.FT_I18N = {
     en: {
-      ptCatAria: "Spending by category and month. Darker squares mean more spending.", ptCatCount: "Showing the {0} biggest of {1} categories.", ptCatAll: "Showing all {0} categories.",
+      ptCatAria: "Spending by category and month. Shades run from less to more spending, as in the legend.", ptCatCount: "Showing the {0} biggest of {1} categories.", ptCatAll: "Showing all {0} categories.",
       ptAll: "All time", ptYear: "Year",
-      ptPlazaAria: "Toll trips by plaza and month. Darker squares mean more trips.", ptPlazaCount: "Showing the {0} busiest of {1} plazas.", ptPlazaAll: "Showing all {0} plazas.",
-      ptTollAria: "Toll trips by weekday and hour. Darker squares mean more trips.",
+      ptPlazaAria: "Toll trips by plaza and month. Shades run from fewer to more trips, as in the legend.", ptPlazaCount: "Showing the {0} busiest of {1} plazas.", ptPlazaAll: "Showing all {0} plazas.",
+      ptTollAria: "Toll trips by weekday and hour. Shades run from fewer to more trips, as in the legend.",
       ptTrip: "trip", ptTrips: "trips",
-      ptLast12: "Last 12 months", ptAria: "Daily spending calendar. Darker squares mean more spending. Use arrow keys to move between days.", ptNoSpend: "No spending",
+      ptLast12: "Last 12 months", ptAria: "Daily spending calendar. Shades run from less to more spending, as in the legend. Use arrow keys to move between days.", ptNoSpend: "No spending",
       mapLibFail: "Map library failed to load.", mapTilesFail: "Map tiles could not load (offline or blocked). Points and heat still show.", mapNone: "No fuel or toll locations to map yet.", mapVisit: "visit", mapVisits: "visits", mapApprox: "approx. location",
       noData: "No data for this period.", refundsNet: "Refunds & reimbursements (net)", catTotal: "Total", noPriorMonth: "No prior month data",
       pctOfExpense: "% of expenses this period", pctOfIncome: "% of income this period",
@@ -125,12 +125,12 @@
       ccScope: "Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice."
     },
     ms: {
-      ptCatAria: "Belanja ikut kategori dan bulan. Petak lebih gelap bermaksud lebih banyak belanja.", ptCatCount: "Memaparkan {0} kategori terbesar daripada {1} kategori.", ptCatAll: "Memaparkan kesemua {0} kategori.",
+      ptCatAria: "Belanja ikut kategori dan bulan. Warna petak ikut petunjuk Kurang ke Lebih.", ptCatCount: "Memaparkan {0} kategori terbesar daripada {1} kategori.", ptCatAll: "Memaparkan kesemua {0} kategori.",
       ptAll: "Semua masa", ptYear: "Tahun",
-      ptPlazaAria: "Perjalanan tol ikut plaza dan bulan. Petak lebih gelap bermaksud lebih banyak perjalanan.", ptPlazaCount: "Memaparkan {0} plaza tersibuk daripada {1} plaza.", ptPlazaAll: "Memaparkan kesemua {0} plaza.",
-      ptTollAria: "Perjalanan tol ikut hari dan jam. Petak lebih gelap bermaksud lebih banyak perjalanan.",
+      ptPlazaAria: "Perjalanan tol ikut plaza dan bulan. Warna petak ikut petunjuk Kurang ke Lebih.", ptPlazaCount: "Memaparkan {0} plaza tersibuk daripada {1} plaza.", ptPlazaAll: "Memaparkan kesemua {0} plaza.",
+      ptTollAria: "Perjalanan tol ikut hari dan jam. Warna petak ikut petunjuk Kurang ke Lebih.",
       ptTrip: "perjalanan", ptTrips: "perjalanan",
-      ptLast12: "12 bulan terkini", ptAria: "Kalendar belanja harian. Petak lebih gelap bermaksud belanja lebih tinggi. Guna kekunci anak panah untuk bergerak antara hari.", ptNoSpend: "Tiada belanja",
+      ptLast12: "12 bulan terkini", ptAria: "Kalendar belanja harian. Warna petak ikut petunjuk Kurang ke Lebih. Guna kekunci anak panah untuk bergerak antara hari.", ptNoSpend: "Tiada belanja",
       mapLibFail: "Pustaka peta gagal dimuatkan.", mapTilesFail: "Tile peta tak dapat dimuatkan (luar talian atau disekat). Titik dan haba masih dipaparkan.", mapNone: "Belum ada lokasi minyak atau tol untuk dipeta.", mapVisit: "lawatan", mapVisits: "lawatan", mapApprox: "lokasi anggaran",
       noData: "Tiada data untuk tempoh ni.", refundsNet: "Bayar balik & refund (bersih)", catTotal: "Jumlah", noPriorMonth: "Tiada bulan lepas",
       pctOfExpense: "% drpd belanja tempoh ni", pctOfIncome: "% drpd pendapatan tempoh ni",
