@@ -65,6 +65,10 @@ class Edit:
         r = self._get(tid)
         self._j("set_category", r, "category", r["category"], cat)
         r["category"] = cat
+        own = cat == "Pindahan Akaun Sendiri"   # bendera & kategori mesti selari: bendera yg tentukan ia dikira belanja/tidak
+        if (str(r["is_self_transfer"]) == "True") != own:
+            self._j("set_category", r, "is_self_transfer", r["is_self_transfer"], own)
+            r["is_self_transfer"] = own
 
     def set_label(self, tid, label):
         r = self._get(tid)

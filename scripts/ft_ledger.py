@@ -202,7 +202,9 @@ def apply_merchant_labels(rows):
     for r in rows:
         hay = (r["description_raw"] + r["description_clean"]).lower().replace(" ", "")
         for m in labels:
-            if m["match"].lower().replace(" ", "") in hay and not r["description_clean"].startswith(m["label"] + " - "):
+            key = m["match"].lower().replace(" ", "")   # awalan "=" -> description_raw mesti SAMA TEPAT
+            hit = r["description_raw"].lower().replace(" ", "") == key[1:] if key.startswith("=") else key in hay
+            if hit and not r["description_clean"].startswith(m["label"] + " - "):
                 r["description_clean"] = m["label"] + " - " + r["description_clean"]
                 changed = True
                 break

@@ -522,6 +522,15 @@ class TestScriptJson(unittest.TestCase):
         self.assertEqual(json.loads(out), data)
 
 
+class TestExactTransferKeyword(unittest.TestCase):
+    def test_equals_prefix_matches_whole_description_only(self):
+        import ft_core
+        cats = {"Pinjaman & Ansuran": {"keywords": ["loan payment"]}}
+        names = ["=ESIPYMTDEBIT"]
+        self.assertEqual(ft_core.categorize("ESIPYMTDEBIT", names, cats), ("Pindahan Akaun Sendiri", True))
+        self.assertEqual(ft_core.categorize("ESIPYMTDEBIT | OTHER PERSON", names, cats), ("Lain-lain", False))
+
+
 class TestBillDay(unittest.TestCase):
     def test_steady_and_month_end_wrap(self):
         import ft_render

@@ -8,7 +8,7 @@
     ]
   },
   "force_internal_transfer_keywords": {
-    "_readme": "Keyword yang auto force kategori 'Pindahan Akaun Sendiri' - untuk kes duit bergerak antara 'akaun' sendiri yang statement WALLET/akaun lain dah catat details lagi tepat (contoh top-up TNG eWallet dari bank - usage sebenar RFID/payment wallet ada dalam statement TNG, so entry top-up kat sisi bank ni exclude supaya tak double-count).",
+    "_readme": "Keyword yang auto force kategori 'Pindahan Akaun Sendiri' - untuk kes duit bergerak antara 'akaun' sendiri yang statement WALLET/akaun lain dah catat details lagi tepat (contoh top-up TNG eWallet dari bank - usage sebenar RFID/payment wallet ada dalam statement TNG, so entry top-up kat sisi bank ni exclude supaya tak double-count). Awalan '=' = padanan TEPAT seluruh deskripsi (cth '=ESIPYMTDEBIT' utk arahan tetap Maybank tanpa nama penerima, jika ia masuk simpanan sendiri).",
     "keywords": [
       "tng-ewallet",
       "tng ewallet"
@@ -20,7 +20,7 @@
       "label": "Example label (delete or replace)"
     }
   ],
-  "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
+  "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Awalan '=' pada 'match' = description_raw mesti sama tepat. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
   "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 ditambah dari Public Ruling 5/2026 (4 Nov 2026) utk fi masuk pelancongan & CCTV sahaja; item lain YA 2026 (insurans hayat anak, dll) belum disahkan. Medan ya2025_cap_rm dipakai juga utk had YA 2026. Medan tax_relief tak digunakan dalam logik categorize().",
   "category_groups": {
     "fixed": ["Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Langganan & Perisian", "Nafkah Isteri", "Zakat", "Yuran Perniagaan/Kerajaan"],

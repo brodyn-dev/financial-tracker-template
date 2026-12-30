@@ -153,6 +153,10 @@ def categorize(description_clean, self_names, categories):
     is_forced_external = any(kw in desc_upper_squashed.lower() for kw in FORCE_EXTERNAL_PAYMENT_KEYWORDS)
     if not is_forced_external:
         for name in self_names:
+            if name.startswith("="):   # padanan TEPAT (cth "=ESIPYMTDEBIT": eSI tanpa nama penerima), bukan substring
+                if desc_upper_squashed.strip() == name[1:].replace(" ", ""):
+                    return "Pindahan Akaun Sendiri", True
+                continue
             # Sesetengah statement (contoh Maybank savings) tulis nama tanpa space
             # ("YOURNAMEHERE*") - check versi squashed juga.
             if name in desc_upper or name.replace(" ", "") in desc_upper_squashed:
