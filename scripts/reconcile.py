@@ -120,3 +120,25 @@ def find_duplicate(master, date_str, amount, tol_days=4, tol_amt=1.5, field="mon
         if best_key is None or key > best_key:
             best, best_key = r, key
     return best
+
+
+def cross_file_duplicates(rows):
+    """Same account + date + amounts recorded from more than one source file (e.g. an online transaction
+    history printout AND the official statement). txn_id differs because the text/source differs, so the
+    ledger cannot notice by itself. Repeats inside ONE file are genuine (two equal purchases on one day).
+    `Resit:` rows are skipped: each has its own file and find_near_duplicate already guards them.
+    Returns {(file_a, file_b): [(row_a, row_b), ...]}, files sorted by name."""
+    groups = {}
+    for r in rows:
+        money_in, money_out = to_cents(r["money_in"] or 0), to_cents(r["money_out"] or 0)
+        if r["bank_source"].startswith("Resit:") or not (money_in or money_out):
+            continue
+        key = (r["bank_source"], r["date"], money_in, money_out)
+        groups.setdefault(key, {}).setdefault(r["source_file"], []).append(r)
+    out = {}
+    for by_file in groups.values():
+        names = sorted(by_file)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                out.setdefault((a, b), []).extend(zip(by_file[a], by_file[b]))
+    return out

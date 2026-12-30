@@ -163,6 +163,84 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(r.to_cents(0.1) + r.to_cents(0.2), r.to_cents(0.3))
 
 
+class TestCrossFileDuplicates(unittest.TestCase):
+    """Same charge imported from two overlapping documents (made-up data)."""
+
+    @staticmethod
+    def r(src, date="2026-10-08", out=30.2, inn=0.0, bank="BSN Credit Card (...1234)"):
+        return {"bank_source": bank, "date": date, "money_out": str(out), "money_in": str(inn), "source_file": src}
+
+    def test_overlapping_documents_are_paired(self):
+        from reconcile import cross_file_duplicates
+        rows = [self.r("a.pdf"), self.r("b.pdf"), self.r("a.pdf", "2026-10-09", 5), self.r("b.pdf", "2026-10-09", "5.00")]
+        dups = cross_file_duplicates(rows)
+        self.assertEqual({k: len(v) for k, v in dups.items()}, {("a.pdf", "b.pdf"): 2})
+
+    def test_genuine_repeats_are_not_flagged(self):
+        from reconcile import cross_file_duplicates
+        rows = [self.r("a.pdf"), self.r("a.pdf"),                                  # two equal buys, one statement
+                self.r("b.pdf", bank="TNG eWallet"),                               # other account
+                self.r("b.pdf", out=0, inn=30.2),                                  # refund, not a charge
+                self.r("c.pdf", bank="Resit: Shopee"), self.r("d.pdf", bank="Resit: Shopee")]
+        self.assertEqual(cross_file_duplicates(rows), {})
+
+    def test_only_the_overlap_is_counted(self):
+        from reconcile import cross_file_duplicates
+        dups = cross_file_duplicates([self.r("a.pdf"), self.r("a.pdf"), self.r("b.pdf")])
+        self.assertEqual(len(dups[("a.pdf", "b.pdf")]), 1)
+
+
+class TestUpdateRunner(unittest.TestCase):
+    """scripts/update.py: step order and stop-on-failure (steps faked, no real data)."""
+
+    def go(self, codes=None, relink=False, ledger=True):
+        import contextlib
+        import io
+        import types
+        import update
+        calls = []
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "raw").mkdir()
+            (t / "raw" / "photo.jpg").write_bytes(b"x")
+            if ledger:
+                (t / "m.csv").write_text("txn_id\n")
+
+            def fake(script, log):
+                calls.append(script)
+                if relink and script == "organize_receipts.py":
+                    (t / "index.json").write_text("{}")
+                return types.SimpleNamespace(returncode=(codes or {}).get(script, 0), stdout="  RALAT   x" if codes else "", stderr="")
+            out = io.StringIO()
+            with patch.multiple(update, RAW=t / "raw", INDEX=t / "index.json", LEDGER=t / "m.csv", step=fake), \
+                    contextlib.redirect_stdout(out):
+                rc = update.run([])
+        return rc, calls, out.getvalue()
+
+    def test_renders_again_only_when_links_changed(self):
+        base = ["process_statements.py", "organize_receipts.py"]
+        self.assertEqual(self.go()[1], base + ["audit_data.py"])
+        rc, calls, out = self.go(relink=True)
+        self.assertEqual((rc, calls), (0, base + ["process_statements.py", "audit_data.py"]))
+        self.assertIn("photo.jpg", out)
+
+    def test_failed_import_stops_everything(self):
+        rc, calls, out = self.go({"process_statements.py": 1})
+        self.assertEqual((rc, calls), (1, ["process_statements.py"]))
+        self.assertNotIn("DONE", out)
+
+    def test_empty_project_skips_the_audit(self):
+        rc, calls, out = self.go(ledger=False)
+        self.assertEqual((rc, calls), (0, ["process_statements.py", "organize_receipts.py"]))
+        self.assertIn("No transactions yet", out)
+
+    def test_audit_error_is_reported(self):
+        rc, _, out = self.go({"audit_data.py": 1})
+        self.assertEqual(rc, 1)
+        self.assertIn("NEEDS A LOOK", out)
+        self.assertNotIn("DONE", out)
+
+
 class TestFindDuplicate(unittest.TestCase):
     def test_same_amount_other_merchant_not_duplicate(self):
         m = {"a": row("2026-03-10", "BSN", "TRANSFER SSPN SIMPANAN", out=50.0, cat="Simpanan")}

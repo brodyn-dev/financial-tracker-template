@@ -2,6 +2,10 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (31 Dec 2026): one-click update, overlap check
+- `Update Dashboard.bat` (or `python scripts/update.py`) imports `statements/raw/`, organises receipts, rebuilds the dashboard and runs the audit. It stops at the first failure and names the document that caused it.
+- `audit_data.py` now flags charges recorded from two documents (same account, date and amount). The older check needed a balance column, so credit cards were not covered.
+
 ## Update (25 Dec 2026): no more double-counted fuel
 - A card-paid Setel purchase that later appears on the card statement is now merged into the statement row (station and litre detail kept). Wallet and cash purchases and wallet top-ups stay separate.
 - Receipt files linked to a merged row now follow it, so merging no longer leaves broken links in `receipts/manual_links.json`.

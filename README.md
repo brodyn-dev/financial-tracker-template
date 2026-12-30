@@ -104,6 +104,13 @@ python examples/make_demo_data.py --clean   # remove demo data before using real
 3. Put statements/receipts in `statements/raw/` (or use the Upload page), then tell Claude: **"check raw"**.
 4. Claude parses, renames files into `statements/parsed/`, updates the ledger and rebuilds the dashboard.
 
+**Without Claude (Windows):** once your statement formats are supported, drop the files in `statements/raw/` and double-click
+**`Update Dashboard.bat`** (or run `python scripts/update.py` on any system). It imports, organises receipts, rebuilds the dashboard and audits the ledger.
+It stops and names the file if a document cannot be read. Images and unknown formats stay in `raw/` and are listed for you.
+
+**Overlapping documents:** the audit flags charges recorded from two documents (same account, date and amount), for example an online
+transaction history and the official statement. It reports them after import and does not delete anything. It cannot see a repeat when the dates differ or one side was split into items.
+
 **Fixing a category:** with Docker running, click a category on the Transactions page to suggest a new one, then run `python scripts/apply_suggestions.py` to review and `--apply` to update the ledger (a backup is made first).
 
 ### Supported formats out of the box
@@ -124,7 +131,7 @@ Employer-specific example: the payslip parser (`parse_payslip`) is an example bu
 ## Folder map
 
 ```
-scripts/        process_statements.py (main), ft_core/ft_parsers/ft_ledger/ft_render.py (layered modules), reconcile.py (scored receipt matching), ledger_edit.py (journaled manual edits), check.py + golden.py (quality checks), viz_common.py + assets/ (dashboard JS/CSS/i18n), pwa_assets.py (installable phone app: manifest, icons), tax_history.py, organize_receipts.py, backup_data.py
+scripts/        process_statements.py (main), update.py (one-click run, used by Update Dashboard.bat), ft_core/ft_parsers/ft_ledger/ft_render.py (layered modules), reconcile.py (scored receipt matching), ledger_edit.py (journaled manual edits), check.py + golden.py (quality checks), viz_common.py + assets/ (dashboard JS/CSS/i18n), pwa_assets.py (installable phone app: manifest, icons), tax_history.py, organize_receipts.py, backup_data.py
 categories.json categories, keywords, tax-relief tags, income tax status, merchant labels
 statements/     raw/ (drop here) -> parsed/ (renamed) ; tax/ (BE/EC/zakat statements)
 dashboard/      generated pages (gitignored)

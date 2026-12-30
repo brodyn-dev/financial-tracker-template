@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from reconcile import cross_file_duplicates
+
 ROOT = Path(__file__).resolve().parent.parent
 ERR, WARN = [], []
 
@@ -60,6 +62,17 @@ def main():
     n = int((grp > 1).sum())
     warn(f"{n} kumpulan baris sama (tarikh+jumlah+baki+akaun) dari >1 fail sumber - kemungkinan pendua") if n else \
         ok("tiada pendua merentas fail (tarikh+jumlah+baki)")
+    # Without a balance column (credit cards) the check above is blind. Two or more shared transactions between the
+    # same two files = the documents overlap (error); a single one can be a real coincidence (warning).
+    dups = cross_file_duplicates(d.to_dict("records"))
+    for (a, b), pairs in sorted(dups.items()):
+        net = sum(float(x["money_out"] or 0) - float(x["money_in"] or 0) for x, _ in pairs if x["is_self_transfer"] != "True")
+        days = sorted(x["date"] for x, _ in pairs)
+        msg = (f"caj berganda: {len(pairs)} transaksi sama (akaun+tarikh+jumlah) dlm {a} DAN {b} "
+               f"({days[0]} hingga {days[-1]}; belanja terlebih kira RM{net:,.2f})")
+        err(msg) if len(pairs) > 1 else warn(msg + " - semak, mungkin kebetulan")
+    if not dups:
+        ok("tiada caj berganda antara penyata (akaun+tarikh+jumlah)")
     n = pd.to_datetime(d.date, errors="coerce").isna().sum()
     err(f"tarikh tak sah: {n}") if n else ok("semua tarikh sah")
     n = ((d.money_in_f > 0) & (d.money_out_f > 0)).sum()

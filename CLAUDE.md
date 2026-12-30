@@ -18,6 +18,7 @@ Local-first personal finance tracker for Malaysian users. Statements/receipts ->
 ## 3. Commands
 ```powershell
 python scripts/process_statements.py   # parse raw/ -> ledger -> regenerate dashboard
+python scripts/update.py               # one-click run (Update Dashboard.bat): import -> organise receipts -> render -> audit
 python scripts/tax_history.py          # parse Form BE/EC/zakat statements in statements/tax/
 python scripts/organize_receipts.py    # organise receipts + index
 python scripts/backup_data.py          # manual backup (also automatic at start of process_statements; also a zip outside the project in ~/FinancialTracker-backups/)

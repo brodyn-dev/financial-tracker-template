@@ -144,6 +144,7 @@ def move_to_parsed(path, new_name):
     return target.name
 
 
+_CURRENT_FILE = []    # name of the raw/ file being read, so an error can say which document broke the import
 _MOVE_LOG = []        # (lokasi baru, lokasi asal) bagi setiap fail dipindah dlm satu larian
 
 
@@ -181,6 +182,7 @@ def main():
     """Ingest ATOMIK: jika ralat sebelum ledger disimpan, semua fail yg sudah dipindah dipulangkan ke raw/
     dan manual_links.json dipulihkan - tiada keadaan separuh jalan (pernah: 14 fail terpindah, ledger tak disimpan)."""
     _MOVE_LOG.clear()
+    _CURRENT_FILE.clear()
     LEDGER_STATE["saved"] = False
     links_path = ROOT / "receipts" / "manual_links.json"
     links_before = links_path.read_bytes() if links_path.exists() else None
@@ -191,7 +193,8 @@ def main():
             n = _rollback_moves()
             if links_before is not None:
                 links_path.write_bytes(links_before)
-            print(f"RALAT: {type(e).__name__}: {e}\n  -> ingest dibatalkan; {n} fail dipulangkan ke raw/, ledger tak berubah.")
+            where = f" (semasa baca {_CURRENT_FILE[0]})" if _CURRENT_FILE else ""
+            print(f"RALAT{where}: {type(e).__name__}: {e}\n  -> ingest dibatalkan; {n} fail dipulangkan ke raw/, ledger tak berubah.")
         raise
 
 
@@ -211,6 +214,7 @@ def _main_impl():
     processed_count = 0
     new_rows_count = 0
     for path in all_files:
+        _CURRENT_FILE[:] = [path.name]
         if path.suffix.lower() == ".csv":
             with open(path, encoding="utf-8-sig", newline="") as f:
                 reader = csv.reader(f)
@@ -437,6 +441,7 @@ def _main_impl():
         new_rows_count += added
         processed_count += 1
 
+    _CURRENT_FILE.clear()   # every file read; later errors are not about a document
     if drop_redundant_advice(master):
         processed_count += 1  # paksa save_master()
 
