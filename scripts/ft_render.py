@@ -1231,10 +1231,15 @@ def _detect_recurring(rows):
         if any(not o["variable"] and not m["variable"] and m["category"] == o["category"] and abs(m["amount"] - o["amount"]) < 0.5 for m in merged):
             continue
         merged.append(o)
-    for o in merged:   # hari bayaran: kira juga baris bil sama yg ditulis dgn nama lain (cth resit vs penyata), supaya julat ikut bulan terkini
+    # Bil sama yg ditulis dgn nama lain (cth resit vs penyata bank) turut dikira, supaya hari, bilangan bulan & tarikh terakhir ikut bayaran terkini.
+    for o in merged:
         same = [] if o["variable"] or o["category"] in _RECUR_MANY_PAYEES else [r for r in live if r["category"] == o["category"] and abs(float(r["money_out"]) - o["amount"]) < 0.5]
         if same:
             o["days"] = _recent_days(same)
+            o["months"] = max(o["months"], len({r["date"][:7] for r in same if mi(latest) - mi(r["date"][:7]) <= 11}))
+            o["last"] = max(r["date"] for r in same)
+            y, m = divmod(int(o["last"][:4]) * 12 + int(o["last"][5:7]), 12)   # bulan selepas bayaran terakhir, pada hari biasa bil itu
+            o["next"] = f"{y}-{m + 1:02d}-{min(bill_day(o['days'])[0], 28):02d}"
     return sorted(merged, key=lambda o: -o["amount"])
 
 

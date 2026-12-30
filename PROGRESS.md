@@ -2,6 +2,9 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (31 Dec 2026): recurring bill dates
+- The recurring commitments list now uses the latest payment of a bill even when another document names it differently (for example a bank statement and a loan statement). Matching is by category and amount.
+
 ## Update (31 Dec 2026): category icons and bill timeline
 - Every category has a line icon in the category lists and transaction tables. Icons are drawn for this project (`scripts/assets/cat_icons.js`); add new categories to its `MAP` (a test fails if one is missing).
 - Net Worth: "When the bills go out" places each recurring payment on days 1 to 31, with the usual day, the range over the last 6 recorded months and a total per stretch. It is estimated from past payments, not official due dates.

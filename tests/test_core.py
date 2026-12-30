@@ -535,6 +535,15 @@ class TestBillDay(unittest.TestCase):
         rows = [{"date": d} for d in ("2026-01-05", "2026-02-05", "2026-02-20", "2026-03-06")]
         self.assertEqual(ft_render._recent_days(rows, 2), [20, 6])
 
+    def test_last_payment_counts_the_same_bill_under_another_name(self):
+        import ft_render
+        def row(date, name):
+            return {"date": date, "category": "PTPTN", "description_clean": name, "description_raw": name, "bank_source": "Demo",
+                    "money_out": 200.0, "money_in": 0, "is_self_transfer": False}
+        rows = [row("2026-%02d-02" % m, "DEMO BANK TRANSFER") for m in (9, 10, 11)] + [row("2026-12-07", "Loan statement payment")]
+        items = ft_render._detect_recurring(rows)
+        self.assertEqual([(i["months"], i["last"], i["next"]) for i in items], [(4, "2026-12-07", "2027-01-02")])
+
     def test_similar_price_from_another_payee_is_not_the_same_bill(self):
         import ft_render
         def row(date, name, amount):
