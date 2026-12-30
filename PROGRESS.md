@@ -2,6 +2,10 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (31 Dec 2026): category icons and bill timeline
+- Every category has a line icon in the category lists and transaction tables. Icons are drawn for this project (`scripts/assets/cat_icons.js`); add new categories to its `MAP` (a test fails if one is missing).
+- Net Worth: "When the bills go out" places each recurring payment on days 1 to 31, with the usual day, the range over the last 6 recorded months and a total per stretch. It is estimated from past payments, not official due dates.
+
 ## Update (31 Dec 2026): dashboard design refresh
 - One headline KPI panel instead of four boxes, the summary as plain text, theme/language controls on the title row, category and trend columns as cards, larger donut and calendar, one select and scrollbar style, and phone tab labels that fit.
 - Fixed: bars in the Monthly, Yearly and Daily Trend charts floated above the axis, so their heights did not match the gridlines (tooltips were correct). The calendar note no longer says "darker means more", which was reversed in the Midnight theme.

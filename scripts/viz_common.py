@@ -161,6 +161,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <title data-i18n data-en="{esc(title_en)} - Financial Tracker" data-ms="{esc(title_ms)} - Financial Tracker">{esc(title_en)} - Financial Tracker</title>
 <style>{BASE_CSS}</style>
 {LANG_JS_HEAD}
+<script>{CAT_ICONS_JS}</script>
 <script>try{{if(localStorage.getItem('ftPrivacy')==='1')document.documentElement.classList.add('privacy')}}catch(e){{}}</script>
 {extra_head}
 </head>
@@ -208,6 +209,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 </html>
 """
 
+
+CAT_ICONS_JS = _asset("cat_icons.js")
 
 ALIGN_JS = _asset("align.html")
 

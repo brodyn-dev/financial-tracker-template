@@ -177,11 +177,11 @@ html.privacy .cat-card .amt, html.privacy .priv { filter: blur(7px); user-select
 /* Senarai kategori tersusun (Monthly): satu baris = nama | bar | RM | % | naik/turun. Gantikan graf bar + kad berganda. */
 .cat-list { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
 .cat-row {
-  display: grid; grid-template-columns: minmax(110px, 200px) minmax(40px, 1fr) 92px 40px 62px; align-items: center; gap: 8px;
+  display: grid; grid-template-columns: minmax(110px, 228px) minmax(40px, 1fr) 92px 40px 62px; align-items: center; gap: 8px;
   width: 100%; padding: 8px 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
   font: inherit; font-size: 13px; color: var(--text-primary); text-align: left; cursor: pointer;
 }
-.cat-list.no-delta .cat-row { grid-template-columns: minmax(120px, 200px) minmax(40px, 1fr) 92px 40px; }
+.cat-list.no-delta .cat-row { grid-template-columns: minmax(120px, 228px) minmax(40px, 1fr) 92px 40px; }
 .cat-row.cat-sum { cursor: default; font-size: 13px; }
 .cat-row.cat-sum:hover { background: transparent; }
 .cat-row.cat-sum .cr-track { background: transparent; }
@@ -191,6 +191,12 @@ html.privacy .cat-card .amt, html.privacy .priv { filter: blur(7px); user-select
 .cat-row.active { background: var(--surface-2); border-color: var(--series-2); }
 .cat-row.income.active { border-color: var(--series-1); }
 .cat-row .cr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+/* Ikon kategori (cat_icons.js): garis, satu warna redup; nama sentiasa di sebelah. */
+.cat-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--series-1); }
+.cr-name > .cat-ic { margin-right: var(--sp-3); vertical-align: -3px; }
+.cat-row.cat-sum .cr-name { padding-left: 28px; }
+.cat-lab, .tx-catbtn { vertical-align: middle; }
+.cat-lab { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .cat-row .cr-track { background: var(--gridline); border-radius: 3px; height: 6px; overflow: hidden; }
 .cat-row .cr-fill { height: 100%; background: var(--bar-neutral); border-radius: 3px; }
 .cat-row.active .cr-fill { background: var(--text-primary); }
@@ -926,6 +932,34 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 .up-input:focus-visible + .up-btn { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .up-list { list-style: none; padding: 0; margin: var(--sp-4) 0 0; }
 .up-item { padding: var(--sp-2) 0; border-top: 1px solid var(--border); display: flex; gap: var(--sp-3); justify-content: space-between; }
+
+/* ---- Garis masa bil (Net Worth): nama | hari 1-31 | amaun. Baris tanpa jurang supaya garisan minggu & hari ini bersambung. ---- */
+.bl-title { font-size: 16px; font-weight: var(--w-h2); }
+.bl-lead { margin: var(--sp-1) 0 var(--sp-4); font-size: 13px; color: var(--text-secondary); }
+.bl-row { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr) 92px; column-gap: var(--sp-4); align-items: stretch; font-size: 13px; }
+.bl-name { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: var(--sp-2) 0; }
+.bl-txt { min-width: 0; }
+.bl-txt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.bl-txt > small { display: block; font-size: 12px; color: var(--text-muted); }
+.bl-amt { align-self: center; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-track { position: relative; border-bottom: 1px solid var(--gridline);
+  background: linear-gradient(var(--gridline), var(--gridline)) 22.58% 0 / 1px 100% no-repeat, linear-gradient(var(--gridline), var(--gridline)) 45.16% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--gridline), var(--gridline)) 67.74% 0 / 1px 100% no-repeat; }
+.has-today .bl-track::before { content: ""; position: absolute; inset-block: 0; left: calc((var(--today) - 0.5) / 31 * 100%); border-left: 1px dashed var(--text-muted); }
+.bl-band { position: absolute; top: calc(50% - 3px); height: 6px; border-radius: var(--radius-xs); background: var(--series-1); opacity: 0.35; }
+.bl-dot { position: absolute; top: calc(50% - 6px); width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--series-1); }
+.bl-dot.vary { background: var(--surface-1); border: 2px solid var(--series-1); }
+.bl-weeks { display: grid; grid-template-columns: 7fr 7fr 7fr 10fr; border-bottom: 1px solid var(--baseline); }
+.bl-weeks > span { padding: 0 var(--sp-1) var(--sp-2); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-weeks small { display: block; font-size: 11px; color: var(--text-muted); }
+.bl-weeks > .on { color: var(--text-primary); font-weight: 600; }
+#bill-line .note { margin-top: var(--sp-3); }
+@media (max-width: 60rem) {
+  .bl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .bl-track, .bl-weeks { grid-column: 1 / -1; grid-row: 2; }
+  .bl-track { height: 20px; }
+  .bl-name { padding: var(--sp-2) 0 0; }
+}
 
 /* ---- Dropdown: anak panah sendiri (token), seragam di semua pelayar. Longhand sahaja; latar warna kekal pada peraturan asal. ---- */
 body select:not([multiple]), #tx-dlg select {

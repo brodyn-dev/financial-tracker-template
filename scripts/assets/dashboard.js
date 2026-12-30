@@ -809,6 +809,7 @@
       row.className = 'cat-row' + (kind === 'income' ? ' income' : '') + (idx >= 3 ? ' tail' : '') + (state.category === cat ? ' active' : '');
       row.setAttribute('aria-pressed', state.category === cat ? 'true' : 'false');
       var name = document.createElement('span'); name.className = 'cr-name'; name.textContent = label_text; name.title = label_text;
+      name.insertBefore(window.ftCatIcon(cat), name.firstChild);
       var track = document.createElement('span'); track.className = 'cr-track';
       var fill = document.createElement('span'); fill.className = 'cr-fill'; fill.style.display = 'block';
       fill.style.width = Math.max(val / maxV * 100, 2) + '%'; track.appendChild(fill);
@@ -1449,7 +1450,7 @@
     var tdDesc = document.createElement('td'); tdDesc.className = 'desc'; tdDesc.textContent = (isPre ? window.ftT('preauthLbl') + ' - ' : '') + r.description;
     var tdRc = document.createElement('td'); tdRc.className = 'rc-cell';
     window.ftReceiptChips(tdRc, r.date, r.description, r.money_out);
-    var tdCat = document.createElement('td'); tdCat.textContent = window.ftCatLabel(r.category);
+    var tdCat = document.createElement('td'); window.ftCatCell(tdCat, r.category);
     var tdAmt = document.createElement('td'); tdAmt.className = 'amt';
     var out = r.money_out > 0;
     tdAmt.textContent = (out ? '-' : '+') + fmtRM(out ? r.money_out : r.money_in);

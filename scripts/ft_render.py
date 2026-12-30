@@ -698,7 +698,7 @@ def _label_pair(name):
 
 
 # ---- Runway (berapa lama simpanan tahan bila tiada gaji) ----
-# Unit ASB yang dicagar untuk ASBF (Maybank). Pembiayaan RM10,240 ~ 10,000 unit (PROGRESS 2 Dis 2026).
+# Unit ASB yang dicagar untuk pembiayaan ASBF.
 # BELUM disahkan dgn Maybank/ASNB - tukar nilai ni kalau berbeza.
 ASBF_PLEDGED_UNITS_RM = 0.0   # anggaran unit ASB yg dicagar utk pembiayaan ASBF (set ikut keadaan sendiri)
 RUNWAY_ESSENTIAL_CATS = {
@@ -1094,15 +1094,85 @@ def _cash_trend_html(rows):
 
 _RECUR_VARIABLE_CATS = {"Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "U Mobile", "Unifi", "Langganan & Perisian"}
 # Komitmen = KEWAJIPAN tetap (ansuran, insurans, bil, langganan, simpanan berjadual, nafkah). BUKAN belanja pilihan yg kebetulan kerap
-# (petrol, makan, runcit, beli-belah...) - user tegur 14 Dis 2026: petrol bayar tiap bulan tapi bukan komitmen.
+# (petrol, makan, runcit, beli-belah...): petrol bayar tiap bulan tapi bukan komitmen.
 # Bil satu penyedia per kategori: bayaran sama muncul dgn deskripsi berbeza ikut sumber (FPX Maybank, kad BSN, resit) -> kumpul ikut KATEGORI
 # (bukan deskripsi) supaya Unifi / Bil Air dikesan; amaun = purata 3 bayaran terkini (bil lama/yuran awal tak menyimpang).
-# Langganan baru (cth Claude Pro mula Okt 2026) cukup 2 bulan berturut untuk dikira komitmen; kategori lain 3 bulan.
+# Langganan baru cukup 2 bulan berturut untuk dikira komitmen; kategori lain 3 bulan.
 _RECUR_MIN_MONTHS = {"Perniagaan": 2, "Langganan & Perisian": 2}
 _RECUR_BY_CAT = {"Unifi", "Bil Air", "Bil Elektrik", "U Mobile"}
 _RECUR_COMMIT_CATS = {"Pinjaman & Ansuran", "PTPTN", "Kos Faedah/Profit Pinjaman", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful",
                       "Insurans Perubatan/Pendidikan", "SSPN", "Simpanan & Pelaburan", "Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Unifi",
                       "U Mobile", "Bil & Utiliti Lain", "Langganan & Perisian", "Perniagaan", "Nafkah Isteri", "Yuran Perniagaan/Kerajaan"}
+
+
+# Kategori dgn banyak penerima berbeza: amaun hampir sama BUKAN bukti bil yang sama.
+_RECUR_MANY_PAYEES = {"Perniagaan", "Langganan & Perisian"}
+
+
+def _recent_days(rs, months=6):
+    """Hari-dalam-bulan bayaran, satu setiap bulan (yang terkini), `months` bulan terakhir."""
+    by_month = {r["date"][:7]: int(r["date"][8:10]) for r in sorted(rs, key=lambda r: r["date"])}
+    return [by_month[m] for m in sorted(by_month)[-months:]]
+
+
+def bill_day(days):
+    """(hari biasa, paling awal, paling lewat) dari senarai hari. Jarak dikira membulat (30 hb dekat dgn 1 hb);
+    awal/lewat = sisihan bertanda dari hari biasa (cth -2, +3)."""
+    def dev(d, c):
+        return (d - c + 15) % 31 - 15
+    centre = min(sorted(set(days)), key=lambda c: (sum(abs(dev(d, c)) for d in days), -days.count(c)))
+    devs = [dev(d, centre) for d in days]
+    return centre, min(devs), max(devs)
+
+
+_BILL_WEEKS = ((1, 7), (8, 14), (15, 21), (22, 31))
+
+
+def _bill_timeline_html(items):
+    """Garis masa bil: satu baris = satu bil, titik = hari biasa, jalur = julat 6 bulan terakhir. Anggaran dari ledger, bukan tarikh akhir rasmi."""
+    rows = sorted(((*bill_day(i["days"]), i) for i in items), key=lambda t: (t[0], -t[3]["amount"]))
+    sums = [sum(i["amount"] for d, _, _, i in rows if a <= d <= b) for a, b in _BILL_WEEKS]
+    top = sums.index(max(sums))
+    a, b = _BILL_WEEKS[top]
+    total = sum(sums)
+    head = "".join(f'<span class="{"on" if k == top else ""}"><small>{x}–{y}</small><span class="priv">RM {v:,.0f}</span></span>'
+                   for k, ((x, y), v) in enumerate(zip(_BILL_WEEKS, sums)))
+    out = []
+    for day, lo, hi, i in rows:
+        # Jalur yang melepasi hujung bulan dipecah dua (cth 28 hb hingga 3 hb).
+        x0, x1 = day + lo, day + hi
+        spans = [(x0, x1)] if 1 <= x0 and x1 <= 31 else [(x0 + 31, 31), (1, x1)] if x0 < 1 else [(x0, 31), (1, x1 - 31)]
+        band = "".join(f'<i class="bl-band" style="left:{(p - 1) / 31 * 100:.2f}%;width:{(q - p + 1) / 31 * 100:.2f}%"></i>' for p, q in spans) if hi > lo else ""
+        vary = hi - lo > 10
+        # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
+        many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
+        name = f'<span data-user>{esc(i["name"])}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
+        when = ("day varies", "hari berubah") if vary else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
+        out.append(f'<div class="bl-row"><span class="bl-name"><span data-cat-icon="{esc(i["category"])}"></span><span class="bl-txt">{name}'
+                   f'<small data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</small></span></span>'
+                   f'<span class="bl-track" aria-hidden="true">{band}<i class="bl-dot{" vary" if vary else ""}" style="left:{(day - 0.5) / 31 * 100:.2f}%"></i></span>'
+                   f'<span class="bl-amt priv">{"~" if i["variable"] else ""}RM {i["amount"]:,.2f}</span></div>')
+    end_en, end_ms = f"days {a} to {b if b < 31 else 'month end'}", f"{a} hb hingga {str(b) + ' hb' if b < 31 else 'hujung bulan'}"
+    note_en = ("Dot = usual payment day, band = earliest to latest day in the last 6 months recorded, hollow dot = no fixed day, dashed line = today. "
+               "Estimated from past payments, not official due dates.")
+    note_ms = ("Titik = hari biasa bayar, jalur = hari paling awal hingga paling lewat dalam 6 bulan terakhir yang direkod, titik kosong = tiada hari tetap, garis putus = hari ini. "
+               "Anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.")
+    return f"""<div class="tx-card" id="bill-line">
+    <div class="bl-title" data-i18n data-en="When the bills go out" data-ms="Bila bil keluar">When the bills go out</div>
+    <div class="bl-lead"><span data-i18n data-en="Heaviest stretch: {end_en}" data-ms="Paling berat: {end_ms}">Heaviest stretch: {end_en}</span><span class="priv">, RM {sums[top]:,.2f} / RM {total:,.2f}</span></div>
+    <div class="bl-row bl-head"><span class="bl-name"></span><span class="bl-weeks">{head}</span><span class="bl-amt"></span></div>
+    {"".join(out)}
+    <div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>
+  </div>
+  <script>
+  (function () {{
+    var box = document.getElementById('bill-line');
+    box.style.setProperty('--today', new Date().getDate()); box.classList.add('has-today');
+    box.querySelectorAll('[data-cat-icon]').forEach(function (el) {{ el.replaceWith(window.ftCatIcon(el.getAttribute('data-cat-icon'))); }});
+    function labels() {{ box.querySelectorAll('[data-cat-label]').forEach(function (el) {{ el.textContent = window.ftCatLabel(el.getAttribute('data-cat-label')); }}); }}
+    window.ftOnLangChange = labels; labels();
+  }})();
+  </script>"""
 
 
 def _detect_recurring(rows):
@@ -1142,12 +1212,11 @@ def _detect_recurring(rows):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
         day = min(int(last["date"][8:10]), 28)
         out.append({"name": re.sub(r"\s*\|\s*", " ", re.sub(r"\b[A-Za-z]*\d{6,}\w*", "", last["description_clean"])).strip()[:60] or last["description_clean"][:30], "category": cat, "amount": round(float(last["money_out"]) if stable else avg, 2),
-                    "variable": not stable, "months": len(months), "last": last["date"], "next": f"{y}-{m:02d}-{day:02d}"})
-    # Ansuran ASBF (RM106/bulan): dicatat sbg pindahan akaun sendiri, jadi tapisan belanja di atas tak nampak. Tetap KOMITMEN hutang (macam PTPTN).
-    # Dua sumber: debit `ESIPYMTDEBIT ... 6538` dlm penyata simpanan Maybank (lebih terkini) + kredit dlm akaun pembiayaan ASBF (penyata lapuk).
-    asbf = sorted((r for r in rows if r["is_self_transfer"] in (True, "True") and (
-        ("ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0) or
-        ("ESIPYMTDEBIT" in r["description_raw"] and r["description_raw"].rstrip().endswith("6538") and float(r["money_out"] or 0) > 0))),
+                    "variable": not stable, "months": len(months), "last": last["date"], "next": f"{y}-{m:02d}-{day:02d}", "days": _recent_days(rs)})
+    # Ansuran ASBF: dicatat sbg pindahan akaun sendiri, jadi tapisan belanja di atas tak nampak. Tetap KOMITMEN hutang (macam PTPTN).
+    # Sumber: kredit dlm penyata akaun pembiayaan ASBF.
+    asbf = sorted((r for r in rows if r["is_self_transfer"] in (True, "True") and 
+        "ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0),
         key=lambda r: r["date"])
     if len({r["date"][:7] for r in asbf}) >= 3:
         last = asbf[-1]
@@ -1155,13 +1224,17 @@ def _detect_recurring(rows):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
         out.append({"name": "Ansuran pembiayaan ASBF (Maybank Islamic)", "category": "Pinjaman & Ansuran",
                     "amount": round(float(last["money_in"] or 0) or float(last["money_out"]), 2),
-                    "variable": False, "months": len({r["date"][:7] for r in asbf}), "last": last["date"], "next": f"{y}-{m:02d}-{last['date'][8:10]}"})
+                    "variable": False, "months": len({r["date"][:7] for r in asbf}), "last": last["date"], "next": f"{y}-{m:02d}-{last['date'][8:10]}", "days": _recent_days(asbf)})
     # Bayaran sama dilihat dua cara (cth resit + penyata bank): kategori & amaun sama, bukan berubah-ubah -> satu sahaja (yg lebih banyak bulan).
     merged = []
     for o in sorted(out, key=lambda o: -o["months"]):
         if any(not o["variable"] and not m["variable"] and m["category"] == o["category"] and abs(m["amount"] - o["amount"]) < 0.5 for m in merged):
             continue
         merged.append(o)
+    for o in merged:   # hari bayaran: kira juga baris bil sama yg ditulis dgn nama lain (cth resit vs penyata), supaya julat ikut bulan terkini
+        same = [] if o["variable"] or o["category"] in _RECUR_MANY_PAYEES else [r for r in live if r["category"] == o["category"] and abs(float(r["money_out"]) - o["amount"]) < 0.5]
+        if same:
+            o["days"] = _recent_days(same)
     return sorted(merged, key=lambda o: -o["amount"])
 
 
@@ -1194,7 +1267,7 @@ def _recurring_html(rows):
     total_row = (f"<div class='fund-row'><span><b data-i18n data-en='Monthly commitment (total)' data-ms='Jumlah komitmen bulanan'>Monthly commitment (total)</b>"
                  f"<br><small class='acct-date priv' data-i18n data-en=\"{esc(sub_en)}\" data-ms=\"{esc(sub_ms)}\">{esc(sub_en)}</small></span>"
                  f"<span class='priv' style='font-size:18px;font-weight:600'>RM {total:,.2f}</span></div>")
-    return (head + f"<div class='acct'>{total_row}</div>" + f'<div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>' + det)
+    return (head + f"<div class='acct'>{total_row}</div>" + _bill_timeline_html(items) + f'<div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>' + det)
 
 
 # Jenis aset utk page Profile. Padanan PERTAMA menang ('cash trade' pelaburan mesti sebelum 'maybank' simpanan).

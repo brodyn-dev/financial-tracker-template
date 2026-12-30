@@ -522,6 +522,42 @@ class TestScriptJson(unittest.TestCase):
         self.assertEqual(json.loads(out), data)
 
 
+class TestBillDay(unittest.TestCase):
+    def test_steady_and_month_end_wrap(self):
+        import ft_render
+        self.assertEqual(ft_render.bill_day([9, 9, 9]), (9, 0, 0))
+        self.assertEqual(ft_render.bill_day([10, 10, 17, 10]), (10, 0, 7))
+        day, lo, hi = ft_render.bill_day([30, 31, 1, 2, 31])
+        self.assertEqual((day, lo, hi), (31, -1, 2))   # around month end, not the middle of the month
+
+    def test_one_day_per_month(self):
+        import ft_render
+        rows = [{"date": d} for d in ("2026-01-05", "2026-02-05", "2026-02-20", "2026-03-06")]
+        self.assertEqual(ft_render._recent_days(rows, 2), [20, 6])
+
+    def test_similar_price_from_another_payee_is_not_the_same_bill(self):
+        import ft_render
+        def row(date, name, amount):
+            return {"date": date, "category": "Perniagaan", "description_clean": name, "description_raw": name, "bank_source": "Demo",
+                    "money_out": amount, "money_in": 0, "is_self_transfer": False}
+        rows = [row("2026-0%d-22" % m, "DEMO SUBSCRIPTION", 91.0) for m in (3, 4, 5)] + [row("2026-04-12", "OTHER SHOP", 91.2)]
+        items = ft_render._detect_recurring(rows)
+        self.assertEqual([i["days"] for i in items], [[22, 22, 22]])
+
+
+class TestCategoryIcons(unittest.TestCase):
+    def test_every_category_has_an_icon(self):
+        import json
+        import re
+        root = Path(__file__).resolve().parent.parent
+        js = (root / "scripts" / "assets" / "cat_icons.js").read_text(encoding="utf-8")
+        shapes = set(re.findall(r"^    (\w+): '", js, re.M))
+        used = dict(re.findall(r"'([^']+)': '(\w+)'", js))
+        self.assertEqual(set(used.values()) - shapes, set())
+        cats = json.loads((root / "categories.json").read_text(encoding="utf-8"))["categories"]
+        self.assertEqual([c for c in cats if c not in used], [])
+
+
 class TestDashboardCss(unittest.TestCase):
     def test_base_css_braces_balanced(self):
         css = (Path(__file__).resolve().parent.parent / "scripts" / "assets" / "base.css").read_text(encoding="utf-8")

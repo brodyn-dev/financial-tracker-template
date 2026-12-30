@@ -100,7 +100,7 @@
       var s = document.createElement('td'); s.className = 'desc'; s.textContent = r.description;
       var k = document.createElement('td');
       var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tx-catbtn';
-      cb.textContent = window.ftCatLabel(r.category) + '\u00a0'; var ed = document.createElement('span'); ed.className = 'tx-ed'; ed.setAttribute('aria-hidden', 'true'); ed.textContent = '✎'; cb.appendChild(ed); cb.setAttribute('aria-label', window.ftT('sgTitle') + ': ' + r.description.slice(0, 40));
+      var ed = document.createElement('span'); ed.className = 'tx-ed'; ed.setAttribute('aria-hidden', 'true'); ed.textContent = '✎'; window.ftCatCell(cb, r.category, ed); cb.setAttribute('aria-label', window.ftT('sgTitle') + ': ' + r.description.slice(0, 40));
       cb.addEventListener('click', function () { openSuggest(r); });
       k.appendChild(cb);
       var sg = loadSug()[r.id];
