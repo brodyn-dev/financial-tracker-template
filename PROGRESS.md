@@ -2,6 +2,9 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (31 Dec 2026, later): race photos are not sports relief
+- The LHDN sports relief covers equipment, facility rental or entrance, registration for competitions by licensed organisers, and gym or training (checked on hasil.gov.my, 31 Dec 2026). Race photos are not listed, so rows labelled `gambar larian` or `race photo` are no longer ticked as qualifying. They still count as spending. Guide only, not tax advice.
+
 ## Update (31 Dec 2026): one-click update, overlap check
 - `Update Dashboard.bat` (or `python scripts/update.py`) imports `statements/raw/`, organises receipts, rebuilds the dashboard and runs the audit. It stops at the first failure and names the document that caused it.
 - `audit_data.py` now flags charges recorded from two documents (same account, date and amount). The older check needed a balance column, so credit cards were not covered.

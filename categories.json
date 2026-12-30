@@ -217,9 +217,9 @@
           "relief": "Gaya hidup: sukan",
           "relief_en": "Lifestyle: sports",
           "ya2025_cap_rm": 1000,
-          "note": "Pendaftaran larian/sukan, gim, latihan; penganjur diluluskan Pesuruhjaya Sukan. Resit larian dimasukkan terus kategori ni",
-          "note_en": "Race/sports registration, gym, training; organiser approved by the Commissioner of Sports. Race receipts go straight to this category; sports shoes/footwear are NOT eligible until YA 2027 (RM300 within the RM1,000) - tick manually if claiming",
-          "auto_exclude": ["kasut", "shoe", "footwear"]
+          "note": "Pendaftaran larian/sukan, gim, latihan; penganjur diluluskan Pesuruhjaya Sukan. Resit larian dimasukkan terus kategori ni. Gambar larian TIDAK disenaraikan dalam jadual LHDN (disemak 31 Dis 2026)",
+          "note_en": "Race/sports registration, gym, training; organiser approved by the Commissioner of Sports. Race receipts go straight to this category; sports shoes/footwear are NOT eligible until YA 2027 (RM300 within the RM1,000) - tick manually if claiming. Race photos are NOT listed in the LHDN table (checked 31 Dec 2026)",
+          "auto_exclude": ["kasut", "shoe", "footwear", "gambar larian", "race photo"]
         }
       ],
       "keywords": [
