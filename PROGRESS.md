@@ -3,6 +3,8 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- `profile.json` also sets the app name and accent colour (`blue` or `plum`), so two people's apps are easy to tell apart. Icons follow the accent.
+- Transaction lists on a phone show the amount without sideways scrolling.
 - Personal settings moved out of the code into `profile.json` (copy `profile.example.json`). `FT_HOME` runs the same app on another person's data folder.
 - New Home page with a short summary of the latest month. The former Overview is now History.
 - Optional online copy on Cloudflare that opens with the PC off (`deploy/cloudflare/`).

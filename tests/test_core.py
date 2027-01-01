@@ -730,8 +730,18 @@ class TestDataFolder(unittest.TestCase):
             (home / "profile.json").write_text('{"offsite_dir": "Someone-backups"}', encoding="utf-8")
             r = self.run_paths(home)
             self.assertEqual(r.stdout.split("\n")[:2], [str((home / "transactions_master.csv").resolve()), "Someone-backups"], r.stderr)
-            (home / "profile.json").write_text('{"offsite_dri": "typo"}', encoding="utf-8")
-            self.assertNotEqual(self.run_paths(home).returncode, 0)
+            for bad in ('{"offsite_dri": "typo"}', '{"accent": "pink"}'):
+                (home / "profile.json").write_text(bad, encoding="utf-8")
+                self.assertNotEqual(self.run_paths(home).returncode, 0)
+
+    def test_every_accent_has_colours(self):
+        import ft_paths
+        root = Path(__file__).resolve().parent.parent / "scripts"
+        css, pwa = (root / "assets" / "base.css").read_text(encoding="utf-8"), (root / "pwa_assets.py").read_text(encoding="utf-8")
+        for a in ft_paths.ACCENTS:
+            self.assertIn(f'"{a}": (', pwa)
+            if a != "blue":   # blue is the base palette
+                self.assertEqual(css.count(f':root[data-accent="{a}"]'), 2)
 
 
 if __name__ == "__main__":

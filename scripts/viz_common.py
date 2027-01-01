@@ -145,7 +145,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
                 f'<span class="nl-short" aria-hidden="true" data-i18n data-en="{esc(short[0])}" data-ms="{esc(short[1])}">{esc(short[0])}</span></a>')
 
     return f"""<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-accent="{PROFILE["accent"]}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,7 +160,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}})}})</script>
-<title data-i18n data-en="{esc(title_en)} - Financial Tracker" data-ms="{esc(title_ms)} - Financial Tracker">{esc(title_en)} - Financial Tracker</title>
+<title data-i18n data-en="{esc(title_en)} - {esc(PROFILE["app_name"])}" data-ms="{esc(title_ms)} - {esc(PROFILE["app_name"])}">{esc(title_en)} - {esc(PROFILE["app_name"])}</title>
 <style>{BASE_CSS}</style>
 {LANG_JS_HEAD}
 <script>window.FT_PROFILE = {to_json({"fullFrom": PROFILE["full_records_from"]})}; Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE["category_labels_en"])});</script>
@@ -184,7 +184,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 </div>
 <div class="app-shell">
   <aside class="app-sidebar">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>Financial Tracker</div>
+    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>{esc(PROFILE["app_name"])}</div>
     <div class="brand-sub" data-i18n data-en="Personal finance dashboard" data-ms="Dashboard kewangan peribadi">Personal finance dashboard</div>
     <nav>
       {link("index.html", ("Overview", "Ringkasan"), "overview")}

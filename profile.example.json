@@ -1,4 +1,7 @@
 {
+ "app_name": "Financial Tracker",
+ "short_name": "FinTracker",
+ "accent": "blue",
  "language": "en",
  "full_records_from": "",
  "offsite_dir": "FinancialTracker-backups",

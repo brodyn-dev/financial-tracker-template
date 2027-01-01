@@ -11,13 +11,15 @@ import struct
 import zlib
 from pathlib import Path
 
-BG = (249, 244, 239)       # --page-plane (light)
-BAR_1 = (2, 8, 38)         # --text-primary
-BAR_2 = (168, 107, 0)      # --warn (aksen)
+from ft_paths import PROFILE
+
+BG = {"blue": (26, 98, 204), "plum": (138, 48, 145)}[PROFILE["accent"]]   # --series-1 (light) of that accent
+BAR_1 = tuple((v * 3 + 255 * 7) // 10 for v in BG)   # soft bars
+BAR_2 = (255, 255, 255)
 
 MANIFEST = {
-    "name": "Financial Tracker",
-    "short_name": "FinTracker",
+    "name": PROFILE["app_name"],
+    "short_name": PROFILE["short_name"],
     "description": "Dashboard kewangan peribadi",
     "start_url": "./index.html",
     "scope": "./",
@@ -40,7 +42,7 @@ self.addEventListener('fetch', function (e) { e.respondWith(fetch(e.request)); }
 
 
 def _png(size, margin_frac):
-    """Ikon: latar krim + 3 bar menaik. margin_frac = ruang selamat (maskable guna lebih besar)."""
+    """Ikon: latar warna aksen + 3 bar menaik. margin_frac = ruang selamat (maskable guna lebih besar)."""
     rows = []
     m = int(size * margin_frac)
     inner = size - 2 * m
