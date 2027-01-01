@@ -125,7 +125,7 @@
       var ar = th.querySelector('.sort-arrow'); if (ar) ar.textContent = on ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : '';
     });
   }
-  // Cadang kategori: hantar fail kecil ke peti cadangan (nginx PUT). Ledger TAK disentuh; Claude semak + terap melalui apply_suggestions.py.
+  // Cadang kategori: hantar fail kecil ke peti cadangan (nginx PUT). Ledger TAK disentuh; disemak + diterap melalui apply_suggestions.py.
   function loadSug() { try { return JSON.parse(localStorage.getItem('ftSuggested') || '{}') || {}; } catch (e) { return {}; } }
   var cur = null, dlg = $('tx-dlg');
   function pad(n) { return (n < 10 ? '0' : '') + n; }

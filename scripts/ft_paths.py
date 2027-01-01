@@ -15,7 +15,6 @@ if not (ROOT / "categories.json").is_file():   # a typo must never create a seco
 
 DEFAULTS = {
     "owner": "",                    # whose money this is: greeted by name, shown under the app name. "" = no name
-    "helper": "",                   # who processes the documents, when that is not the owner (changes the instructions)
     "full_records_from": "",        # "YYYY-MM": first month with complete bank statements; earlier Net is hidden
     "language": "en",               # messages of update.py: "en" or "ms" (pages switch language by themselves)
     "offsite_dir": "FinancialTracker-backups",   # second backup, inside the user's home folder. One per person.

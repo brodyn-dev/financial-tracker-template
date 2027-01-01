@@ -126,17 +126,13 @@ _NAV_ICONS = {
 }
 
 
-OWNER, HELPER = PROFILE["owner"], PROFILE["helper"]
+OWNER = PROFILE["owner"]
 
 
 def _who_js():
-    """Names for the pages' own sentences; with a helper, the texts that would say "tell Claude" name that person."""
-    js = f"window.FT_PROFILE = {to_json({'fullFrom': PROFILE['full_records_from'], 'owner': OWNER})}; "
-    js += f"Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE['category_labels_en'])});"
-    if HELPER:
-        js += (f" Object.assign(window.FT_I18N.en, {to_json({'sgSent': f'Suggestion sent. {HELPER} will check it.', 'sgFail': 'Could not send. Please try again later.'})});"
-               f" Object.assign(window.FT_I18N.ms, {to_json({'sgSent': f'Cadangan dihantar. {HELPER} akan semak.', 'sgFail': 'Gagal hantar. Cuba lagi nanti.'})});")
-    return js
+    """Name and settings the pages' own sentences use."""
+    return (f"window.FT_PROFILE = {to_json({'fullFrom': PROFILE['full_records_from'], 'owner': OWNER})}; "
+            f"Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE['category_labels_en'])});")
 
 
 def app_shell(active, title, subtitle, body_html, extra_head=""):

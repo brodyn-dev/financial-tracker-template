@@ -580,20 +580,29 @@ class TestCategoryIcons(unittest.TestCase):
 
 
 class TestOwnerName(unittest.TestCase):
-    def page(self, owner, helper=""):
+    def page(self, owner):
         import viz_common as v
         from unittest import mock
-        with mock.patch.object(v, "OWNER", owner), mock.patch.object(v, "HELPER", helper):
+        with mock.patch.object(v, "OWNER", owner):
             return v.app_shell("tax", ("Tax", "Cukai"), ("a", "b"), "")
 
     def test_name_is_shown_only_when_set(self):
-        named, plain = self.page("Ali <b>", "Abu"), self.page("")
+        named, plain = self.page("Ali <b>"), self.page("")
         self.assertIn('<div class="brand-owner" data-user>Ali &lt;b&gt;</div>', named)
-        self.assertIn("Abu will check it", named)
         self.assertNotIn('class="brand-owner"', plain)
         self.assertIn(">Tax - Financial Tracker</title>", plain)
         for html in (named, plain):   # the app itself keeps one name for everyone
             self.assertIn("</svg>Financial Tracker</div>", html)
+
+
+class TestPagesStandAlone(unittest.TestCase):
+    def test_no_text_depends_on_someone_else(self):
+        """Anyone runs this app alone: pages never tell the reader to ask Claude, a helper or a file on the PC."""
+        import ft_render
+        import viz_common as v
+        shown = " ".join([v.LANG_JS_HEAD, ft_render.UPLOAD_BODY, *ft_render.UPLOAD_SUB, ft_render._LAIN_LAIN_HTML])
+        for word in ("Claude", "statements/raw", "categories.json"):
+            self.assertNotIn(word, shown)
 
 
 class TestDashboardCss(unittest.TestCase):

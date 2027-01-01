@@ -10,7 +10,7 @@ import pdfplumber
 from ft_paths import CODE, PROFILE
 from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
 import ft_geo
-from viz_common import HELPER, DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
+from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
 
 def _income_tax_map():
     """{kategori pendapatan: {status, note, note_en, source}} dari categories.json.
@@ -176,8 +176,8 @@ _KPI_ROW_HTML = _asset("kpi_row.html")
 
 _TXN_TABLE_HEADER_HTML = _asset("txn_table_header.html")
 
-_ASK_EN = f"tell {esc(HELPER)} what each one was." if HELPER else "tell Claude the correct category so categories.json can be updated."
-_ASK_MS = f"beritahu {esc(HELPER)} setiap satu itu untuk apa." if HELPER else "beritahu Claude kategori yang betul supaya categories.json boleh dikemas kini."
+_ASK_EN = "set the right category with the edit button on the Transactions page."
+_ASK_MS = "pilih kategori yang betul dengan butang edit di page Transaksi."
 _LAIN_LAIN_HTML = f"""
   <h2 id="lain-lain-heading" class="warn" style="display:none"></h2>
   <div class="note warn" id="lain-lain-note" style="display:none" data-i18n
@@ -1523,19 +1523,8 @@ def generate_profile(records_by_id):
 
 
 UPLOAD_BODY = _asset("upload_body.html")
-UPLOAD_SUB = ("Send statements, receipts and tax documents to the raw folder from any device.",
-              "Hantar penyata, resit dan dokumen cukai ke folder raw dari mana-mana peranti.")
-if HELPER:   # someone else processes the documents: say who, without the folder and command details
-    UPLOAD_SUB = (f"Send your receipts and bills here. {HELPER} adds them to your records.",
-                  f"Hantar resit dan bil awak di sini. {HELPER} akan masukkan ke dalam rekod awak.")
-    _up = (f"Your files wait in a private inbox until {HELPER} collects them, so new spending does not appear straight away. "
-           "Allowed: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, up to 25 MB each. Uploaded files cannot be opened again from this page.",
-           f"Fail awak menunggu dalam peti masuk peribadi sampai {HELPER} mengambilnya, jadi belanja baru tak terus muncul. "
-           "Dibenarkan: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, maks 25 MB setiap satu. Fail yang dihantar tak boleh dibuka semula dari page ni.")
-    UPLOAD_BODY, _n = re.subn(r'<div class="note" data-i18n data-en="Opened on your PC.*?</div>',
-                              lambda m: f'<div class="note" data-i18n data-en="{esc(_up[0])}" data-ms="{esc(_up[1])}">{esc(_up[0])}</div>',
-                              UPLOAD_BODY, flags=re.S)
-    assert _n == 1, "upload_body.html: note not found"
+UPLOAD_SUB = ("Send your statements, receipts and bills here, from any device.",
+              "Hantar penyata, resit dan bil awak di sini, dari mana-mana peranti.")
 
 
 TXN_PAGE_BODY = _asset("txn_page_body.html")
