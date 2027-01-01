@@ -12,7 +12,7 @@ from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOM
 from ft_core import hide_numbers, own_account_re
 import ft_entries
 import ft_geo
-from viz_common import DASHBOARD_JS, MAP_JS, PATTERNS_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
+from viz_common import DASHBOARD_JS, MAP_JS, PATTERNS_JS, app_shell, esc, mask_acct, smart_title, to_json
 
 def _income_tax_map():
     """{kategori pendapatan: {status, note, note_en, source}} dari categories.json.
@@ -1219,7 +1219,6 @@ def _detect_recurring(rows):
     """Komitmen berulang dari ledger (belanja sahaja, pindahan sendiri dibuang). Satu 'bil' = penerima yg sama (deskripsi dinormalkan)
     muncul >=3 bulan dlm 12 bulan akhir, ~1 transaksi/bulan, aktif (bulan terakhir <=2 bulan dari data terbaru), amaun purata >= RM5.
     Amaun mesti stabil (<=15% beza) kecuali kategori bil/telco (purata). Hanya kategori kewajipan tetap (_RECUR_COMMIT_CATS), bukan belanja pilihan spt petrol. Heuristik: panduan, bukan jadual rasmi."""
-    import datetime
     import statistics
     live = [r for r in rows if r["is_self_transfer"] not in (True, "True") and float(r["money_out"] or 0) > 0]
     if not live:
@@ -1330,61 +1329,91 @@ def _fund_labels(names):
     return [smart_title(s if short.count(s) == 1 else n) for s, n in zip(short, names)]
 
 
-def _holding_detail_html(asset, max_v, color):
-    """Funds inside one holding, on the same bar scale as the assets around them; closed until asked for."""
-    funds = asset["detail"]
-    labels = _fund_labels([f["fund"] for f in funds])
-    bars = ranked_bars([(n, n, f["value_rm"]) for n, f in zip(labels, funds)], max_v=max_v, color=color)
-    name = asset["name"].split(" ")[0]
-    kind = ("accounts", "akaun") if name == "KWSP" else ("funds", "dana")
-    en, ms = f"See the {len(funds)} {name} {kind[0]}", f"Lihat {len(funds)} {kind[1]} {name}"
-    return (f'<details class="how pf-more"><summary data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</summary>{bars}</details>')
+_PF_SHOWN = 4   # rows listed before the smaller ones fold into one line
+
+
+def _pf_rows_html(items):
+    """Name and amount, largest first. items: (label_en, label_ms, value, as_at); small ones fold once there are 6 or more."""
+    items = sorted(items, key=lambda it: -it[2])
+    def line(it):
+        en, ms = mask_acct(it[0]), mask_acct(it[1])
+        tip_en, tip_ms = f"As at {it[3]}", f"Setakat {it[3]}"
+        return (f'<div class="pf-item" data-tooltip="{esc(tip_en)}" data-tooltip-en="{esc(tip_en)}" data-tooltip-ms="{esc(tip_ms)}">'
+                f'<span data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</span><span class="priv">{it[2]:,.2f}</span></div>')
+    if len(items) <= _PF_SHOWN + 1:
+        return "".join(map(line, items))
+    rest = items[_PF_SHOWN:]
+    en, ms = f"{len(rest)} smaller ones", f"{len(rest)} lagi yang kecil"
+    return ("".join(map(line, items[:_PF_SHOWN]))
+            + f'<details class="pf-rest"><summary class="pf-item"><span data-i18n data-en="{en}" data-ms="{ms}">{en}</span>'
+              f'<span class="priv">{sum(it[2] for it in rest):,.2f}</span></summary>{"".join(map(line, rest))}</details>')
+
+
+def _pf_card_html(head, parts, aria):
+    """One card: total, one stacked bar, one row per part. parts: dicts with en, ms, value, fill (inline style), body (html or "")."""
+    total = sum(max(x["value"], 0) for x in parts)
+    segs, rows = [], []
+    for x in parts:
+        pct = f"{max(x['value'], 0) / total * 100:.0f}%" if total else ""
+        tip_en, tip_ms = (f"{n}: RM {x['value']:,.2f} ({pct})" for n in (x["en"], x["ms"]))
+        if x["value"] > 0:
+            segs.append(f'<span style="flex:{x["value"]:.2f};{x["fill"]}" data-tooltip-en="{esc(tip_en)}" '
+                        f'data-tooltip-ms="{esc(tip_ms)}" data-tooltip="{esc(tip_en)}"></span>')
+        amount = f"{x['value']:,.0f}" if x["body"] else f"{x['value']:,.2f}"   # cents are inside the row when it opens
+        cells = (f'<i class="pf-dot" style="{x["fill"]}"></i><span class="pf-name" data-i18n data-en="{esc(x["en"])}" data-ms="{esc(x["ms"])}">{esc(x["en"])}</span>'
+                 f'<span class="pf-amt priv">RM&nbsp;{amount}</span><span class="pf-pct priv">{pct}</span>')
+        rows.append(f'<details class="pf-part"><summary class="pf-row">{cells}</summary><div class="pf-body">{x["body"]}</div></details>' if x["body"]
+                    else f'<div class="pf-part pf-row">{cells}</div>')
+    bar = f'<div class="tx-stack pf-stack" role="img" aria-label="{esc(aria)}">{"".join(segs)}</div>' if segs else ""
+    return f'<div class="tx-card pf-card">{head}{bar}{"".join(rows)}</div>'
+
+
+def _pf_head(en, ms, value, sub=None):
+    extra = f'<span class="pf-sub priv" data-i18n data-en="{esc(sub[0])}" data-ms="{esc(sub[1])}">{esc(sub[0])}</span>' if sub else ""
+    return (f'<div class="pf-head"><span class="pf-sub" data-i18n data-en="{en}" data-ms="{ms}">{en}</span>'
+            f'<span class="pf-total priv">RM&nbsp;{value:,.0f}</span>{extra}</div>')
 
 
 def _asset_groups_html(assets):
-    """Aset dikumpul ikut jenis: bar komposisi bertindan + tajuk kumpulan (titik warna, jumlah, %) +
-    baris bar pada skala SAMA merentas kumpulan (bar kecil kekal kecil)."""
-    total = sum(max(a["value"], 0) for a in assets)
-    items_all = [(*_label_pair(a["name"]), a["value"], a["as_at"]) for a in assets]
-    if total <= 0:
-        return ranked_bars(items_all)
+    """Assets by kind: one bar, one row per kind; the accounts and funds of a kind open under its row."""
+    if not assets:
+        return '<div class="note" data-i18n data-en="No data." data-ms="Tiada data.">No data.</div>'
     groups = {}
     for a in assets:
         groups.setdefault(_asset_group(a["name"]), []).append(a)
-    order = sorted(groups.items(), key=lambda kv: -sum(x["value"] for x in kv[1]))
-    max_v = max(a["value"] for a in assets)
-    segs, blocks = [], []
-    for g, members in order:
-        gv = sum(x["value"] for x in members)
-        pct = max(gv, 0) / total * 100
-        tip_en, tip_ms = f"{g[1]}: RM {gv:,.2f} ({pct:.0f}%)", f"{g[2]}: RM {gv:,.2f} ({pct:.0f}%)"
-        if gv > 0:
-            segs.append(f'<span style="flex:{gv:.2f};background:{g[3]}" data-tooltip-en="{esc(tip_en)}" '
-                        f'data-tooltip-ms="{esc(tip_ms)}" data-tooltip="{esc(tip_en)}"></span>')
-        rows = "".join(ranked_bars([(*_label_pair(x["name"]), x["value"], x["as_at"])], max_v=max_v, color=g[3])
-                       + (_holding_detail_html(x, max_v, g[3]) if x.get("detail") else "")
-                       for x in sorted(members, key=lambda x: -x["value"]))
-        blocks.append(
-            f'<div class="pf-grp"><div class="tx-grp"><i class="tx-dot" style="background:{g[3]}"></i>'
-            f'<b data-i18n data-en="{esc(g[1])}" data-ms="{esc(g[2])}">{esc(g[1])}</b>'
-            f'<span class="priv">RM&nbsp;{gv:,.2f} &middot; {pct:.0f}%</span></div>{rows}</div>')
-    return f'<div class="tx-stack pf-stack" role="img" aria-label="Asset composition">{"".join(segs)}</div>' + "".join(blocks)
+    parts = []
+    for g, members in sorted(groups.items(), key=lambda kv: -sum(x["value"] for x in kv[1])):
+        items = []
+        for a in members:
+            if a.get("detail"):
+                items += [(n, n, f["value_rm"], a["as_at"]) for n, f in zip(_fund_labels([f["fund"] for f in a["detail"]]), a["detail"])]
+            else:
+                items.append((*_label_pair(a["name"]), a["value"], a["as_at"]))
+        only = f" ({members[0]['name']})" if len(members) == 1 and members[0].get("detail") else ""
+        parts.append({"en": g[1] + only, "ms": g[2] + only, "value": sum(x["value"] for x in members),
+                      "fill": f"background:{g[3]}", "body": _pf_rows_html(items)})
+    return _pf_card_html(_pf_head("Total assets", "Jumlah aset", sum(a["value"] for a in assets)), parts, "Asset composition")
+
+
+_DEBT_SHADES = (100, 72, 50, 30)   # % red, the rest is the text colour: every shade stays at least 3:1 on both themes
 
 
 def _liabilities_html(liabilities, total_assets):
-    """Hutang: jumlah + nisbah kepada aset (terbitan, bukan angka direka) + baris bar merah."""
+    """Debts in the same card as assets: one bar in shades of red, one row per debt, and the ratio to assets."""
     if not liabilities:
         return ('<div class=\'note\' data-i18n data-en="No liabilities recorded." '
                 'data-ms="Tiada hutang direkod.">No liabilities recorded.</div>')
     total_l = sum(l["value"] for l in liabilities)
-    rows = ranked_bars([(*_label_pair(l["name"]), l["value"], l["as_at"]) for l in liabilities], negative=True)
-    ratio_en = ratio_ms = f"RM {total_l:,.2f}"
+    sub = None
     if total_assets > 0:
-        ratio_en = f"RM {total_l:,.2f} \u00b7 {total_l / total_assets * 100:.0f}% of assets"
-        ratio_ms = f"RM {total_l:,.2f} \u00b7 {total_l / total_assets * 100:.0f}% daripada aset"
-    return (f'<div class="pf-grp"><div class="tx-grp"><i class="tx-dot" style="background:var(--series-neg)"></i>'
-            f'<b data-i18n data-en="Total liabilities" data-ms="Jumlah hutang">Total liabilities</b>'
-            f'<span class="priv" data-i18n data-en="{esc(ratio_en)}" data-ms="{esc(ratio_ms)}">{esc(ratio_en)}</span></div>{rows}</div>')
+        pct = f"{total_l / total_assets * 100:.0f}%"
+        sub = (f"{pct} of assets", f"{pct} daripada aset")
+    parts = []
+    for k, l in enumerate(sorted(liabilities, key=lambda l: -l["value"])):
+        en, ms = _label_pair(l["name"])
+        parts.append({"en": mask_acct(en), "ms": mask_acct(ms), "value": l["value"], "body": "",
+                      "fill": f"background:color-mix(in srgb, var(--series-neg) {_DEBT_SHADES[min(k, len(_DEBT_SHADES) - 1)]}%, var(--text-primary))"})
+    return _pf_card_html(_pf_head("Total liabilities", "Jumlah hutang", total_l, sub), parts, "Debt composition")
 
 
 def generate_profile(records_by_id):
@@ -1484,11 +1513,10 @@ def generate_profile(records_by_id):
   {trend_html}
   {cash_trend_html}
 
-  <h2 data-i18n data-en="Assets" data-ms="Aset">Assets</h2>
-  {_asset_groups_html(assets)}
-
-  <h2 data-i18n data-en="Liabilities" data-ms="Hutang">Liabilities</h2>
-  {_liabilities_html(liabilities, total_assets)}
+  <div class="pf-pair">
+    <section><h2 data-i18n data-en="Assets" data-ms="Aset">Assets</h2>{_asset_groups_html(assets)}</section>
+    <section><h2 data-i18n data-en="Liabilities" data-ms="Hutang">Liabilities</h2>{_liabilities_html(liabilities, total_assets)}</section>
+  </div>
 
   {runway_html}
 

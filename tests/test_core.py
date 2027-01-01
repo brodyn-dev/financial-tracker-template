@@ -670,12 +670,21 @@ class TestNetWorthLabels(unittest.TestCase):
         self.assertEqual(ft_render._payee_label("Ansuran demo (nota panjang)"), "Ansuran demo")
         self.assertEqual(ft_render._payee_label("(nota)"), "(nota)")
 
-    def test_holding_funds_sit_under_their_asset(self):
+    def test_small_holdings_fold_and_nothing_is_lost(self):
         import ft_render
-        html = ft_render._asset_groups_html([{"name": "KWSP", "value": 30.0, "as_at": "2026-01-01", "detail": [
-            {"fund": "Akaun 1", "value_rm": 20.0}, {"fund": "Akaun 2", "value_rm": 10.0}]}])
-        self.assertIn("Lihat 2 akaun KWSP", html)
-        self.assertEqual(html.count('class="bar-row"'), 3)
+        funds = [{"fund": "Demo %d" % n, "value_rm": float(n)} for n in range(1, 8)]
+        html = ft_render._asset_groups_html([{"name": "KWSP", "value": 28.0, "as_at": "2026-01-01", "detail": funds}])
+        self.assertIn("3 lagi yang kecil", html)
+        self.assertIn('<span class="priv">6.00</span></summary>', html)
+        self.assertEqual(html.count('<div class="pf-item"'), 7)
+        self.assertEqual(html.count('class="pf-amt'), 1)
+
+    def test_debts_use_the_same_card(self):
+        import ft_render
+        html = ft_render._liabilities_html([{"name": "Demo loan", "value": 25.5, "as_at": "2026-01-01"}], 100.0)
+        self.assertIn("RM&nbsp;25.50", html)
+        self.assertNotIn("<details", html)
+        self.assertEqual(ft_render._asset_groups_html([]).count("pf-card"), 0)
 
 
 class TestCategoryIcons(unittest.TestCase):

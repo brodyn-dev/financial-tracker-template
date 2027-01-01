@@ -291,34 +291,3 @@ PATTERNS_JS = shared("patterns.js", _asset("patterns.js"))
 MAP_JS = shared("map.js", _asset("map.js"))
 
 
-def ranked_bars(items, negative=False, max_v=None, color=None):
-    """items: list of (label_en, label_ms, value) or (..., value, as_at).
-    One hue, ranked largest-first, hover tooltip, rounded 4px data-end (via
-    CSS), value at the tip. Used for server-rendered pages (profile).
-    label_en/label_ms differ only for the handful of app-assigned snapshot
-    names (ASNB/KWSP/etc, see _label_pair()) - raw bank/account source
-    names are identical in both and just pass through unchanged.
-    max_v: skala bersama (bar antara beberapa panggilan boleh dibandingkan);
-    color: token warna isian (cth var(--cat-1)), lalai = warna bar biasa."""
-    if not items:
-        return "<div class='note' data-i18n data-en=\"No data.\" data-ms=\"Tiada data.\">No data.</div>"
-    items = sorted(items, key=lambda it: -it[2])
-    max_v = max_v or max(it[2] for it in items) or 1
-    out = []
-    for it in items:
-        label_en, label_ms, value = mask_acct(it[0]), mask_acct(it[1]), it[2]
-        as_at = it[3] if len(it) > 3 else None
-        pct = max(value / max_v * 100, 1.5)
-        cls = "neg" if negative else ""
-        fill = f";background:{color}" if color else ""
-        tooltip_en = f"{label_en}: RM {value:,.2f}" + (f" (as at {as_at})" if as_at else "")
-        tooltip_ms = f"{label_ms}: RM {value:,.2f}" + (f" (setakat {as_at})" if as_at else "")
-        out.append(
-            f'<div class="bar-row"><div class="bar-label" data-i18n data-en="{esc(label_en)}" '
-            f'data-ms="{esc(label_ms)}" title="{esc(label_en)}">{esc(label_en)}</div>'
-            f'<div class="bar-track"><div class="bar-fill {cls}" style="width:{pct:.1f}%{fill}" '
-            f'data-tooltip-en="{esc(tooltip_en)}" data-tooltip-ms="{esc(tooltip_ms)}" '
-            f'data-tooltip="{esc(tooltip_en)}"></div></div>'
-            f'<div class="bar-amount">RM&nbsp;{value:,.2f}</div></div>'
-        )
-    return "\n".join(out)
