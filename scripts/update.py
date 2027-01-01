@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 import cloud_sync
+import secure_backup
 
 from ft_paths import CODE, PROFILE, ROOT
 
@@ -99,6 +100,17 @@ def publish():
     return 0
 
 
+def weekly_backup():
+    """Encrypted copy on another disk, once a week. A missing disk is a warning, not a reason to fail the update."""
+    if not secure_backup.due():
+        return
+    print(say("\n[Backup] Encrypted copy on the other disk ...", "\n[Sandaran] Salinan bersulit ke cakera lain ..."), flush=True)
+    try:
+        print(f"   {secure_backup.make()}")
+    except (secure_backup.BackupError, OSError) as e:
+        print(say(f"   WARNING: no encrypted backup was made. {e}", f"   AMARAN: sandaran bersulit tak dibuat. {e}"))
+
+
 def run(log):
     online = cloud_sync.configured()
     if online:
@@ -173,7 +185,9 @@ def main():
         return 1
     log = []
     try:
-        return run(log)
+        code = run(log)
+        weekly_backup()
+        return code
     finally:
         LOG.parent.mkdir(exist_ok=True)
         LOG.write_text("\n".join(log), encoding="utf-8")

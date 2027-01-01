@@ -1,4 +1,5 @@
 """Teras: laluan, pemalar, kategori, ID transaksi, semak pendua dokumen (dipecah dari process_statements.py)."""
+import csv
 import hashlib
 import json
 import re
@@ -182,6 +183,28 @@ def parse_date(raw):
     # "30-Nov-2026" -> "2026-11-30" (sortable ISO format)
     from datetime import datetime
     return datetime.strptime(raw.strip('"'), "%d-%b-%Y").strftime("%Y-%m-%d")
+
+
+def own_account_re(rows=()):
+    """Matches a full number of one of the owner's own accounts, known from the "(...1234)" endings in the ledger
+    (the saved ledger too, because some pages hold only the latest months). None when there are no accounts."""
+    sources = {r["bank_source"] for r in rows}
+    if MASTER_PATH.exists():
+        with open(MASTER_PATH, encoding="utf-8", newline="") as f:
+            sources |= {r["bank_source"] for r in csv.DictReader(f)}
+    ends = sorted({m for s in sources for m in re.findall(r"\(\.\.\.(\d{4})\)", s)})
+    return re.compile(r"(?<!\d)\d{6,15}(" + "|".join(ends) + r")(?!\d)") if ends else None
+
+
+# An identity number written without dashes: birth date (1940-1999), state code, four digits.
+IC_PLAIN_RE = re.compile(r"(?<!\d)[4-9]\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-6]|[2-5]\d)\d{4}(?!\d)")
+
+
+def hide_numbers(text, accounts):
+    """Statement text for a page: own account numbers and identity numbers keep only their last four digits."""
+    if accounts:
+        text = accounts.sub(r"****\1", text)
+    return IC_PLAIN_RE.sub("****", text)
 
 
 def make_txn_id(date, bank_source, description_raw, money_in, money_out):

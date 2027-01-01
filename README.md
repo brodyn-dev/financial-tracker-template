@@ -133,6 +133,8 @@ Employer-specific example: the payslip parser (`parse_payslip`) is an example bu
 
 ## Privacy and safety
 
+- **Encrypted backup on another disk (optional, Windows + 7-Zip).** Set `encrypted_backup_dir` in `profile.json`; `update.py` then makes one weekly. Run `python scripts/secure_backup.py copy-password` once and keep the password in a password manager: without it the copies cannot be opened.
+- Your own account numbers show only their last four digits on the pages.
 - Statements, ledger, tax documents, receipts and backups are **gitignored**. Check `git status` before every push.
 - Nothing is sent to third parties unless you set up the optional online copy (`deploy/cloudflare/README.md`). That copy holds your transactions, on your own Cloudflare account. Do not paste your statements into online converters either.
 - If you enable the Cloudflare Tunnel you **must** protect the hostname with Cloudflare Access (email login) first. See `deploy/README.md`.

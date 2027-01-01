@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 import ft_entries
+from ft_core import own_account_re
 from ft_paths import ROOT  # noqa: E402
 CONFIG = ROOT / "deploy" / "cloudflare" / "wrangler.jsonc"
 DASH = ROOT / "dashboard"
@@ -133,12 +134,17 @@ def pull():
 
 def build(dest):
     """Copy the allow-listed dashboard files to dest."""
+    accounts = own_account_re()
     for name in FILES:
         src = DASH / name
         if not src.exists():
             raise CloudError(f"dashboard/{name} tiada; jana dashboard dulu")
-        if name.endswith(".html") and IC_RE.search(src.read_text(encoding="utf-8")):
-            raise CloudError(f"dashboard/{name} ada corak nombor IC; tiada apa-apa dihantar")
+        if name.endswith(".html"):
+            text = src.read_text(encoding="utf-8")
+            if IC_RE.search(text):
+                raise CloudError(f"dashboard/{name} ada corak nombor IC; tiada apa-apa dihantar")
+            if accounts and accounts.search(text):
+                raise CloudError(f"dashboard/{name} ada nombor akaun penuh; tiada apa-apa dihantar")
         shutil.copyfile(src, dest / name)
     for name in FOLDERS:
         if (DASH / name).is_dir():

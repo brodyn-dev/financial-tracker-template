@@ -558,6 +558,48 @@ class TestScriptJson(unittest.TestCase):
         self.assertEqual(json.loads(out), data)
 
 
+class TestSecureBackup(unittest.TestCase):
+    def test_copy_opens_only_with_the_password_and_restores(self):
+        import secure_backup as sb
+        try:
+            z = sb.seven_zip()
+        except sb.BackupError:
+            self.skipTest("7-Zip not installed")
+        if os.name != "nt":
+            self.skipTest("Windows only")
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "data" / "dashboard").mkdir(parents=True)
+            (t / "data" / "a.txt").write_text("private", encoding="utf-8")
+            (t / "data" / "dashboard" / "b.txt").write_text("rebuilt", encoding="utf-8")
+            with patch.multiple(sb, ROOT=t / "data", KEY=t / "k" / "backup.key", PROFILE={"encrypted_backup_dir": str(t / "out")}):
+                self.assertTrue(sb.due())
+                made, pw = sb.make(), sb.password()
+                self.assertFalse(sb.due())
+                self.assertEqual(sb.copies(), [made])
+                self.assertNotIn(pw.encode(), (t / "k" / "backup.key").read_bytes())
+            self.assertNotIn(b"a.txt", made.read_bytes())
+            self.assertNotEqual(subprocess.run([z, "t", "-pwrong", str(made)], capture_output=True).returncode, 0)
+            subprocess.run([z, "x", "-p" + pw, f"-o{t / 'back'}", str(made)], capture_output=True, check=True)
+            self.assertEqual((t / "back" / "a.txt").read_text(encoding="utf-8"), "private")
+            self.assertFalse((t / "back" / "dashboard").exists())
+
+
+class TestHiddenNumbers(unittest.TestCase):
+    def test_own_account_and_identity_numbers_keep_last_digits_only(self):
+        import ft_core
+        from ft_render import _txn_data_js
+        with patch.object(ft_core, "MASTER_PATH", Path("no-such-ledger.csv")):
+            own = ft_core.own_account_re([{"bank_source": "Bank (...1234)"}])
+            self.assertIsNone(ft_core.own_account_re([{"bank_source": "TNG eWallet"}]))
+        self.assertEqual(ft_core.hide_numbers("TO 0012345" + "61234 OK 987654" + "321000", own), "TO ****1234 OK 987654" + "321000")
+        self.assertEqual(ft_core.hide_numbers("REF 900101" + "141234 X", None), "REF **** X")
+        self.assertEqual(ft_core.hide_numbers("REF 260101" + "141234", None), "REF 260101" + "141234")   # a time stamp
+        row = dict(txn_id="a", date="2026-01-01", bank_source="Bank (...1234)", source_file="a.pdf", description_clean="TO 0012345" + "61234",
+                   category="Lain-lain", money_in=0.0, money_out=1.0, is_self_transfer=False)
+        self.assertNotIn("0012345" + "61234", _txn_data_js([row]))
+
+
 class TestExactTransferKeyword(unittest.TestCase):
     def test_equals_prefix_matches_whole_description_only(self):
         import ft_core

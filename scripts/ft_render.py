@@ -9,6 +9,7 @@ import pdfplumber
 
 from ft_paths import CODE, PROFILE
 from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
+from ft_core import hide_numbers, own_account_re
 import ft_entries
 import ft_geo
 from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
@@ -101,11 +102,12 @@ def _receipt_links(rows):
     if not idx_path.exists():
         return {}
     idx = json.loads(idx_path.read_text(encoding="utf-8"))
+    accounts = own_account_re(rows)   # the key must equal the text shown on the page
     out = {}
     for r in rows:
         files = idx.get(r["txn_id"])
         if files:
-            key = f'{r["date"]}|{r["description_clean"]}|{float(r["money_out"]):.2f}'
+            key = f'{r["date"]}|{hide_numbers(r["description_clean"], accounts)}|{float(r["money_out"]):.2f}'
             out[key] = [f"receipts/{p}" for p in files]
     return out
 
@@ -163,9 +165,10 @@ def _txn_data_js(rows, extra=None):
     # ribuan kali dalam JSON (~2000+ baris), supaya fail HTML kekal bawah had
     # saiz pane preview (data: URL tool ni gagal muat fail besar - diuji ~500KB+).
     # Urutan: [tarikh, kategori, masuk, keluar, deskripsi, pindahan_sendiri]
+    accounts = own_account_re(rows)
     txn_payload = [[
         r["date"], r["category"], round(float(r["money_in"]), 4), round(float(r["money_out"]), 4),
-        r["description_clean"], r["is_self_transfer"] in (True, "True"),
+        hide_numbers(r["description_clean"], accounts), r["is_self_transfer"] in (True, "True"),
     ] for r in rows]
     return (
         "window.APP_DATA = "
