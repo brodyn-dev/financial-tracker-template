@@ -2510,6 +2510,9 @@
       track.appendChild(fill); row.appendChild(top); row.appendChild(track); host.appendChild(row);
     });
     var sum = document.getElementById('bg-sum');
+    // No budget yet: a small closed button. With budgets: open on load, then the user's own open/close is kept.
+    box.classList.toggle('none', !keys.length);
+    if (!box.dataset.ready) { box.dataset.ready = '1'; box.open = keys.length > 0; }
     if (!keys.length) {
       sum.textContent = window.ftT('bgTitle');
       var n = document.createElement('div'); n.className = 'note'; n.textContent = window.ftT('bgNone'); host.appendChild(n);

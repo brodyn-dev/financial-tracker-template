@@ -685,7 +685,7 @@ def generate_monthly(records_by_id):
 
   <div class="narrative" id="narrative"></div>
   {_KPI_ROW_HTML}
-  <details class="fresh" id="budget" open>
+  <details class="fresh none" id="budget">
     <summary id="bg-sum"></summary>
     <div class="bg-body">
       <div class="bg-form">

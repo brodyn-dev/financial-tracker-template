@@ -379,6 +379,7 @@ html.privacy .cat-row .cr-amt, html.privacy .desc, html.privacy #sg-desc { filte
 .fresh > summary::-webkit-details-marker { display: none; }
 .fresh > summary::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 .fresh.behind { border-color: var(--warn); }
+.fresh.none > summary::before { content: '+'; width: auto; height: auto; border-radius: 0; background: none; color: var(--series-1); font-size: 16px; line-height: 1; }
 .fresh.behind > summary::before { background: var(--warn); }
 .fresh > summary:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-lg); }
 .bg-body { padding: 0 12px 12px; }
