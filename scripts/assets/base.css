@@ -997,22 +997,24 @@ html.i18n-wait body { visibility: hidden; }
 a.chip { text-decoration: none; }
 @media (max-width: 60rem) { .hm-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } }
 
-/* Transactions page on a phone: each row is two lines (what + amount, then date, category, receipt), so nothing needs sideways scrolling.
+/* Transaction tables on a phone (Transactions, Monthly, Yearly, History): each row is two lines (what + amount, then date, category, receipt), so nothing needs sideways scrolling.
    The header row stays as the sort buttons. */
 @media (max-width: 40rem) {
-  table[data-table="tx"], table[data-table="tx"] tbody { display: block; }
-  table[data-table="tx"] thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--surface-1); border-bottom: 1px solid var(--gridline); }
-  table[data-table="tx"] thead tr { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--sp-2); }
-  .table-wrap table[data-table="tx"] thead th { position: static; padding: var(--sp-3) var(--sp-1); border: 0; }
-  table[data-table="tx"] tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "s s a" "d k r"; gap: var(--sp-1) var(--sp-2); align-items: center; padding: var(--sp-3); border-bottom: 1px solid var(--gridline); }
-  .table-wrap table[data-table="tx"] tbody td { padding: 0; border: 0; min-width: 0; }
-  table[data-table="tx"] td:nth-child(1) { grid-area: d; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-  table[data-table="tx"] tr.self-transfer td:nth-child(1) { color: inherit; }   /* the row is already faded: muted on top fails contrast */
-  table[data-table="tx"] td:nth-child(2) { grid-area: s; align-self: start; font-weight: 500; overflow-wrap: anywhere; }
-  table[data-table="tx"] td:nth-child(3) { grid-area: k; font-size: 12px; }
-  table[data-table="tx"] td:nth-child(3) * { min-width: 0; overflow-wrap: anywhere; }
-  table[data-table="tx"] tbody tr:has(td:nth-child(4) .rc-chip ~ .rc-chip) { grid-template-areas: "s s a" "d k k" "r r r"; }   /* several receipts: own line */
-  table[data-table="tx"] td:nth-child(4) { grid-area: r; text-align: right; }
-  table[data-table="tx"] td.amt { grid-area: a; align-self: start; font-weight: 600; text-align: right !important; }   /* align.html sets it inline */
-  table[data-table="tx"] td:only-child { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
+  table[data-table], table[data-table] tbody { display: block; }
+  table[data-table] thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--surface-1); border-bottom: 1px solid var(--gridline); }
+  table[data-table] thead tr { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--sp-2); }
+  .table-wrap table[data-table] thead th { position: static; padding: var(--sp-3) var(--sp-1); border: 0; }
+  table[data-table] tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "s s a" "d k r"; gap: var(--sp-1) var(--sp-2); align-items: center; padding: var(--sp-3); border-bottom: 1px solid var(--gridline); }
+  .table-wrap table[data-table] tbody td { padding: 0; border: 0; min-width: 0; }
+  table[data-table] td:nth-child(1) { grid-area: d; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  table[data-table] :is(tr.self-transfer, tr.preauth) td:nth-child(1) { color: inherit; }   /* the row is already faded: muted on top fails contrast */
+  table[data-table] td:nth-child(2) { grid-area: s; align-self: start; font-weight: 500; overflow-wrap: anywhere; }
+  table[data-table] td:nth-child(3) { grid-area: k; font-size: 12px; }
+  table[data-table] td:nth-child(3) * { min-width: 0; overflow-wrap: anywhere; }
+  table[data-table] tbody tr:has(td:nth-child(4) .rc-chip ~ .rc-chip) { grid-template-areas: "s s a" "d k k" "r r r"; }   /* several receipts: own line */
+  table[data-table] td:nth-child(4) { grid-area: r; text-align: right; }
+  table[data-table] td.amt { grid-area: a; align-self: start; font-weight: 600; text-align: right !important; }   /* align.html sets it inline */
+  table[data-table] td:only-child { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
+  #txn-slot .table-wrap thead th { padding: var(--sp-3) var(--sp-1); }   /* the one-category list has its own padding rule */
+  #txn-slot .table-wrap tbody td { padding: 0; }
 }
