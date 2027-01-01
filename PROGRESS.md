@@ -3,6 +3,8 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- Malay and English terms checked against LHDN Form BE 2025 and the DBP dictionary, for example "chargeable income" and "nilai bersih". "Net" on the cards is now "Income minus spending". Labels use one capital letter at the start.
+- The Budget box stays a small button until a budget is set. The receipt list and the "Year by year" table fit a phone screen.
 - Plain wording on every page in both languages: for example "Filing pack" is now "e-Filing summary" and "Runway" is "How many months you can last without income". Long method notes moved behind "How this is worked out".
 - Phone layout: five items in the bottom bar (the rest, theme and language are under "More"), Transactions as short rows grouped by day with filters behind one button, larger touch targets.
 - Security: nginx updated to 1.30.9, own account numbers hidden on the pages, optional encrypted backup on another disk (`scripts/secure_backup.py`).
@@ -12,7 +14,7 @@
 - Personal settings moved out of the code into `profile.json` (copy `profile.example.json`). `FT_HOME` runs the same app on another person's data folder.
 - New Home page with a short summary of the latest month. The former Overview is now History.
 - Optional online copy on Cloudflare that opens with the PC off (`deploy/cloudflare/`).
-- Net and Savings Rate stay hidden until income is recorded. Runway stays hidden until an asset is recorded.
+- Income minus spending and the savings rate stay hidden until income is recorded. Runway stays hidden until an asset is recorded.
 - Light is now the default theme and Malay the default language; both can be switched at the top of each page.
 - Medical relief is ticked only for items LHDN lists, such as dental and vaccination. Domestic tourism relief ends after YA 2026.
 - New categories: baby supplies, breastfeeding equipment, childcare, education, car service, business, PTPTN, Unifi, U Mobile and Cuckoo.
