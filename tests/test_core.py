@@ -200,6 +200,25 @@ class TestReloadFees(unittest.TestCase):
         self.assertEqual(split_reload_fees(m), [])
 
 
+class TestAlreadyRecorded(unittest.TestCase):
+    def r(self, tid, f, out, bal, date="2026-10-02"):
+        return {"txn_id": tid, "source_file": f, "bank_source": "Demo Bank", "date": date, "money_in": 0.0, "money_out": out, "balance": bal}
+
+    def test_same_balance_and_amount_is_the_same_payment(self):
+        from reconcile import already_recorded
+        old = [self.r("a", "h.csv", 200.0, "800.00"), self.r("s1", "h.csv", 21.6, ""), self.r("s2", "h.csv", 5.36, 773.04)]
+        new = [self.r("n1", "s.pdf", 200.0, 800.0), self.r("n2", "s.pdf", 26.96, 773.04)]
+        found = already_recorded(new, old)
+        self.assertEqual({k: [r["txn_id"] for r in v] for k, v in found.items()}, {"n1": ["a"], "n2": ["s2", "s1"]})
+
+    def test_real_new_payments_are_kept(self):
+        from reconcile import already_recorded
+        old = [self.r("a", "h.csv", 200.0, 800.0)]
+        new = [self.r("n1", "s.pdf", 200.0, 600.0), self.r("n2", "s.pdf", 200.0, 800.0, "2026-10-03"),
+               self.r("n3", "s.pdf", 50.0, 800.0), self.r("n4", "s.pdf", 200.0, "")]
+        self.assertEqual(already_recorded(new, old), {})
+
+
 class TestCrossFileDuplicates(unittest.TestCase):
     """Same charge imported from two overlapping documents (made-up data)."""
 
@@ -698,6 +717,17 @@ class TestNetWorthLabels(unittest.TestCase):
         html = ft_render._runway_html(rows, [cash, kwsp], [], {})
         self.assertIn("Tambah KWSP Akaun 3", html)
         self.assertIn('data-en="3.5 months"', html)
+
+    def test_bills_by_week_add_up(self):
+        import ft_render
+        def bill(name, amount, days, variable=False):
+            return {"name": name, "category": "Langganan & Perisian", "amount": amount, "variable": variable, "months": 4, "last": "2026-12-%02d" % days[-1], "days": days}
+        html = ft_render._bill_weeks_html([bill("Demo A", 10.0, [3, 3, 3]), bill("Demo B", 20.5, [7, 6, 7], True), bill("Demo C", 5.0, [31, 30, 31])])
+        self.assertEqual(html.count("<details"), 2)   # weeks without bills are left out
+        self.assertEqual(html.count('class="bw-bill"'), 3)
+        self.assertIn('data-ms="2 bil"', html)
+        self.assertIn("~20.50", html)
+        self.assertIn("22 hb hingga hujung bulan", html)
 
 
 class TestCategoryIcons(unittest.TestCase):

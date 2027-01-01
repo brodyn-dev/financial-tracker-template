@@ -102,6 +102,7 @@
     ['#cal-wrap .pt-cell.lv1', 'backgroundColor', 'calendar level 1'], ['#cal-wrap .pt-cell.lv2', 'backgroundColor', 'calendar level 2'],
     ['#cal-wrap .pt-cell.lv3', 'backgroundColor', 'calendar level 3'], ['#cal-wrap .pt-cell.lv4', 'backgroundColor', 'calendar level 4'],
     ['#cal-card .pt-legend .pt-cell.lv1', 'backgroundColor', 'calendar legend 1'], ['#cal-card .pt-legend .pt-cell.lv4', 'backgroundColor', 'calendar legend 4'],
+    ['.pt-bar', 'backgroundColor', 'patterns bar'], ['#pt-cal-card .pt-grid .pt-cell.lv1', 'backgroundColor', 'patterns calendar level 1'],
     ['#th-meter .th-m-now', 'backgroundColor', 'tax hero meter (backed)'], ['#th-meter .th-m-pot', 'backgroundColor', 'tax hero meter (to find)'],
     ['#filing-pack .tx-fill-now', 'backgroundColor', 'relief meter (claimable)'], ['#filing-pack .tx-fill-pot', 'backgroundColor', 'relief meter (potential)'],
     ['#th-leg .tx-sw', 'backgroundColor', 'tax hero legend swatch'], ['.fp-leg .tx-sw', 'backgroundColor', 'filing pack legend swatch'],

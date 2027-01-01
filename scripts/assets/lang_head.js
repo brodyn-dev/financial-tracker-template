@@ -79,10 +79,9 @@
 
   window.FT_I18N = {
     en: {
-      ptCatAria: "Spending by category and month. Shades run from less to more spending, as in the legend.", ptCatCount: "Showing the {0} biggest of {1} categories.", ptCatAll: "Showing all {0} categories.",
+      ptHighest: "Highest in {0},", ptSameMonth: "Same every month,", ptSameYear: "Same every year,", ptMoreCat: "{0} more category", ptMoreCats: "{0} more categories",
+      ptPeakHour: "Most often around {0}", ptPeakSub: "{0} of {1} trips. Busiest day: {2}.", ptMorePlaza: "{0} more plaza", ptMorePlazas: "{0} more plazas",
       ptAll: "All time", ptYear: "Year",
-      ptPlazaAria: "Toll trips by plaza and month. Shades run from fewer to more trips, as in the legend.", ptPlazaCount: "Showing the {0} busiest of {1} plazas.", ptPlazaAll: "Showing all {0} plazas.",
-      ptTollAria: "Toll trips by weekday and hour. Shades run from fewer to more trips, as in the legend.",
       ptTrip: "trip", ptTrips: "trips",
       ptLast12: "Last 12 months", ptAria: "Daily spending calendar. Shades run from less to more spending, as in the legend. Use arrow keys to move between days.", ptNoSpend: "No spending",
       mapLibFail: "The map could not load.", mapTilesFail: "Map images could not load. Points and colours still show.", mapNone: "No fuel or toll locations to map yet.", mapVisit: "visit", mapVisits: "visits", mapApprox: "approx. location",
@@ -150,10 +149,9 @@
       ccScope: "Counts mileage/petrol/toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only, not tax advice."
     },
     ms: {
-      ptCatAria: "Belanja ikut kategori dan bulan. Warna petak ikut petunjuk Kurang ke Lebih.", ptCatCount: "Memaparkan {0} kategori terbesar daripada {1} kategori.", ptCatAll: "Memaparkan kesemua {0} kategori.",
+      ptHighest: "Paling tinggi {0},", ptSameMonth: "Sama setiap bulan,", ptSameYear: "Sama setiap tahun,", ptMoreCat: "{0} kategori lain", ptMoreCats: "{0} kategori lain",
+      ptPeakHour: "Paling kerap jam {0}", ptPeakSub: "{0} daripada {1} perjalanan. Hari paling kerap: {2}.", ptMorePlaza: "{0} plaza lain", ptMorePlazas: "{0} plaza lain",
       ptAll: "Semua masa", ptYear: "Tahun",
-      ptPlazaAria: "Perjalanan tol ikut plaza dan bulan. Warna petak ikut petunjuk Kurang ke Lebih.", ptPlazaCount: "Memaparkan {0} plaza tersibuk daripada {1} plaza.", ptPlazaAll: "Memaparkan kesemua {0} plaza.",
-      ptTollAria: "Perjalanan tol ikut hari dan jam. Warna petak ikut petunjuk Kurang ke Lebih.",
       ptTrip: "perjalanan", ptTrips: "perjalanan",
       ptLast12: "12 bulan terkini", ptAria: "Kalendar belanja harian. Warna petak ikut petunjuk Kurang ke Lebih. Guna kekunci anak panah untuk bergerak antara hari.", ptNoSpend: "Tiada belanja",
       mapLibFail: "Peta tak dapat dimuatkan.", mapTilesFail: "Gambar peta tak dapat dimuatkan. Titik dan warna masih dipaparkan.", mapNone: "Belum ada lokasi minyak atau tol untuk dipeta.", mapVisit: "lawatan", mapVisits: "lawatan", mapApprox: "lokasi anggaran",

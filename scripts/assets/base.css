@@ -100,12 +100,12 @@ h2 { font-size: 16px; margin: 32px 0 12px; color: var(--text-secondary); font-we
 .sub { color: var(--text-muted); margin-bottom: 20px; font-size: 13px; }
 /* Irama menegak SATU tempat: blok peringkat atas = 24 (--sp-5), notis berturutan = 16 (--sp-4), bahagian (h2) = 32 (--sp-6).
    Jangan tetapkan margin-top/bottom sendiri pada blok peringkat atas; tambah kelas ke senarai ini. */
-.app-main > :is(.narrative, .add-row, .kpi-row, .fresh, .lain-badge, .chart-band, .mo-grid, .hm-grid, .tx-card,.acct, .table-wrap, .tax-disc, .card, .pt-wrap, .pt-hh-wrap, .ft-map) {
+.app-main > :is(.narrative, .add-row, .kpi-row, .fresh, .lain-badge, .chart-band, .mo-grid, .hm-grid, .tx-card,.acct, .table-wrap, .tax-disc, .card, .pt-wrap, .ft-map) {
   margin-top: var(--sp-5); margin-bottom: 0;
 }
 .app-main > :is(.fresh, .lain-badge) + :is(.fresh, .lain-badge) { margin-top: var(--sp-4); }
 /* Isi yang melekat pada kepalanya (tajuk, subtajuk, kapsyen) kekal rapat: jarak ditentukan oleh kepala itu sendiri. */
-.app-main > :is(h2, .sub) + :is(.narrative, .kpi-row, .fresh, .table-wrap, .card, .acct, .tx-card, .pt-hh-wrap) { margin-top: 0; }
+.app-main > :is(h2, .sub) + :is(.narrative, .kpi-row, .fresh, .table-wrap, .card, .acct, .tx-card) { margin-top: 0; }
 .app-main > .tx-summary + .table-wrap { margin-top: var(--sp-2); }
 /* Legenda terus di bawah carta/peta = kapsyen (8). */
 .app-main > :is(.pt-legend, .map-legend) { margin-top: var(--sp-2); }
@@ -350,12 +350,24 @@ summary.pf-item > span:first-child::after { margin-left: var(--sp-2); }
 .pf-rest > div.pf-item { padding-left: var(--sp-3); }
 /* Months without income: the answer first, then money used x two ways of spending. */
 .rw-main { display: block; font-size: 21px; font-weight: 600; margin: var(--sp-1) 0 var(--sp-4); }
-@media (min-width: 75rem) { .rw-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--sp-5) + 2 * var(--sp-5)); align-items: start; grid-template-rows: auto 1fr; } .rw-card > :nth-child(2) { grid-area: 1 / 2 / 3; } }
+@media (min-width: 75rem) { .pf-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--sp-5) + 2 * var(--sp-5)); align-items: start; grid-template-rows: auto 1fr; } .pf-split > :nth-child(2) { grid-area: 1 / 2 / 3; } }
 .rw-card .pf-row { grid-template-columns: minmax(0, 1fr) 112px 112px 12px; }
 .rw-head { align-items: end; padding-top: 0; font-size: 12px; color: var(--text-secondary); border-bottom: 1px solid var(--gridline); }
 .rw-head > span + span { text-align: right; }
 .rw-card .pf-body { padding-left: var(--sp-3); padding-right: calc(12px + var(--sp-3)); }
 @media (max-width: 60rem) { .rw-card .pf-row { grid-template-columns: minmax(0, 1fr) 80px 84px 12px; } .rw-card .pf-body { padding-right: 20px; } }
+/* Recurring bills by part of the month. */
+.bw-card .pf-row { grid-template-columns: minmax(0, 1fr) auto 12px; }
+.bw-card .rw-main { margin-bottom: var(--sp-1); }
+.bw-card > div:first-child { margin-bottom: var(--sp-3); }
+@media (min-width: 75rem) { .bw-card summary.pf-row { padding-top: var(--sp-2); padding-bottom: var(--sp-2); } .bw-card .pf-part:first-child > summary { padding-top: 0; } }
+.bw-card .pf-body { padding: 0 calc(12px + var(--sp-3)) var(--sp-3) 0; }
+.bw-now { padding: 1px var(--sp-2); border: 1px solid var(--series-1); border-radius: var(--radius-xs); font-size: 11px; }
+.bw-bill { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: baseline; padding: var(--sp-1) 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bw-card summary .pf-sub, .bw-now { margin-left: var(--sp-2); }
+.bw-when, .bw-bill small { color: var(--text-secondary); }
+.bw-bill small { font-size: 12px; margin-left: var(--sp-1); white-space: nowrap; }
+@media (max-width: 60rem) { .bw-bill { padding: var(--sp-2) 0; grid-template-columns: 92px minmax(0, 1fr) auto; } .bw-bill small { display: block; margin-left: 0; } .bw-card .pf-body { padding-right: 20px; } }
 @media (max-width: 60rem) { .pf-item { padding: var(--sp-2) 0; } .pf-row { column-gap: var(--sp-2); } .pf-body { padding-right: 0; } }
 .tx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
 .tx-filed > summary { cursor: pointer; }
@@ -947,7 +959,7 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 @media (max-width: 60rem) { .ft-map { height: 60vh; min-height: 320px; } }
 
 /* ---- Page Patterns: kalendar harian + tol hari x jam. SATU saiz petak utk kedua-duanya (16px, jarak 4px = skala --sp). ---- */
-.pt-wrap, .pt-hh-wrap, .pt-legend { --pt-cell: var(--sp-4); --pt-cw: var(--pt-cell); --pt-gap: var(--sp-1); }
+.pt-wrap, .pt-legend { --pt-cell: var(--sp-4); --pt-gap: var(--sp-1); }
 .pt-scroll { overflow-x: auto; padding-bottom: var(--sp-2); flex: 1; min-width: 0; }
 .pt-inner { display: inline-block; }
 .pt-months { display: grid; column-gap: var(--pt-gap); height: var(--sp-4); margin-bottom: var(--sp-1); font-size: 11px; color: var(--text-muted); }
@@ -956,7 +968,6 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 .pt-wd { flex: none; margin-top: calc(var(--sp-4) + var(--sp-1)); display: grid; grid-template-rows: repeat(7, var(--pt-cell)); row-gap: var(--pt-gap); font-size: 11px; color: var(--text-muted); line-height: var(--pt-cell); }
 .chip-row .inline-select { display: inline-block; }
 .chip-row .inline-select.active { border-color: var(--text-primary); }
-.pt-wd.two { margin-top: calc(2 * (var(--sp-4) + var(--sp-1))); white-space: nowrap; }
 .pt-grid { display: grid; grid-template-rows: repeat(7, var(--pt-cell)); gap: var(--pt-gap); }
 .pt-cell { width: var(--pt-cell); height: var(--pt-cell); border-radius: var(--radius-xs); background: var(--surface-2); display: inline-block; }
 .pt-grid .pt-cell { width: auto; height: auto; }
@@ -968,6 +979,32 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 .pt-legend { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-1); font-size: 12px; color: var(--text-secondary); }
 .pt-legend span:first-child { margin-right: var(--sp-1); }
 .pt-legend span:last-child { margin-left: var(--sp-1); }
+/* Patterns page: calendar beside the biggest days; lists with the answer first. */
+#pt-cal-card .pt-wrap { container-type: inline-size; }
+#pt-cal-card .pt-body { --pt-cell: clamp(16px, calc((100cqi - 40px) / var(--pt-weeks, 53) - var(--pt-gap)), 20px); }
+#pt-top { margin-top: var(--sp-5); }
+@media (min-width: 75rem) { .pt-cal { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: calc(2 * var(--sp-5)); } #pt-top { margin-top: 0; } }
+.pt-day { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; font-size: 13px; }
+.pt-day + .pt-day, .pt-row + .pt-row:not(.pt-axis + *), #pt-cat-more, #pt-p-more { border-top: 1px solid var(--gridline); }
+.pt-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 96px; column-gap: var(--sp-5); align-items: center; padding: var(--sp-3) 0; font-size: 14px; }
+.pt-name > span { display: block; }
+.pt-bars { display: flex; gap: var(--sp-1); height: 36px; }
+.pt-bars.tall { height: 120px; }
+.pt-slot { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; border-bottom: 1px solid var(--gridline); }
+.pt-bar { display: block; width: 100%; background: var(--heat-1); border-radius: 2px 2px 0 0; }
+.pt-bar.top { background: var(--heat-4); }
+.pt-row.pt-axis { padding: 0; }
+.pt-axis .pt-bars { grid-column: 2; height: auto; }
+.pt-axis .pt-slot { justify-content: center; border: 0; font-size: 11px; color: var(--text-secondary); }
+.pf-card .pf-row.pt-more { grid-template-columns: minmax(0, 1fr) auto 12px; }
+.pt-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+@media (min-width: 75rem) { .pt-two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(3 * var(--sp-5)); } }
+.pt-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: var(--sp-1) 0 var(--sp-3); font-size: 11px; color: var(--text-secondary); }
+.pt-plaza { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; font-size: 14px; }
+#pt-p-rest { columns: 2 260px; column-gap: var(--sp-5); }
+#pt-p-rest .pt-plaza { break-inside: avoid; padding: var(--sp-1) 0; font-size: 13px; }
+.pt-plaza .pt-bar { grid-column: 1 / 3; height: 4px; border-radius: 2px; }
+@media (max-width: 60rem) { .pt-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--sp-2); } .pt-row .pt-bars { grid-column: 1 / 3; grid-row: 2; } .pt-axis .pt-bars { grid-row: 1; } }
 
 /* ---- Page Upload: zon seret + butang + senarai guna token (jejari --radius-*, jarak --sp-*), bukan gaya inline ---- */
 .up-zone { border: 1px dashed var(--baseline); border-radius: var(--radius-lg); background: var(--surface-1); padding: var(--sp-7) var(--sp-5); text-align: center; }
@@ -981,34 +1018,6 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 .up-input:focus-visible + .up-btn { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .up-list { list-style: none; padding: 0; margin: var(--sp-4) 0 0; }
 .up-item { padding: var(--sp-2) 0; border-top: 1px solid var(--border); display: flex; gap: var(--sp-3); justify-content: space-between; }
-
-/* ---- Garis masa bil (Net Worth): nama | hari 1-31 | amaun. Baris tanpa jurang supaya garisan minggu & hari ini bersambung. ---- */
-.bl-title { font-size: 16px; font-weight: var(--w-h2); }
-.bl-lead { margin: var(--sp-1) 0 var(--sp-4); font-size: 13px; color: var(--text-secondary); }
-.bl-row { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr) 92px; column-gap: var(--sp-4); align-items: stretch; font-size: 13px; }
-.bl-name { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: var(--sp-2) 0; }
-.bl-txt { min-width: 0; }
-.bl-txt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.bl-txt > small { display: block; font-size: 12px; color: var(--text-muted); }
-.bl-amt { align-self: center; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bl-track { position: relative; border-bottom: 1px solid var(--gridline);
-  background: linear-gradient(var(--gridline), var(--gridline)) 22.58% 0 / 1px 100% no-repeat, linear-gradient(var(--gridline), var(--gridline)) 45.16% 0 / 1px 100% no-repeat,
-    linear-gradient(var(--gridline), var(--gridline)) 67.74% 0 / 1px 100% no-repeat; }
-.has-today .bl-track::before { content: ""; position: absolute; inset-block: 0; left: calc((var(--today) - 0.5) / 31 * 100%); border-left: 1px dashed var(--text-muted); }
-.bl-band { position: absolute; top: calc(50% - 3px); height: 6px; border-radius: var(--radius-xs); background: var(--series-1); opacity: 0.35; }
-.bl-dot { position: absolute; top: calc(50% - 6px); width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--series-1); }
-.bl-dot.vary { background: var(--surface-1); border: 2px solid var(--series-1); }
-.bl-weeks { display: grid; grid-template-columns: 7fr 7fr 7fr 10fr; border-bottom: 1px solid var(--baseline); }
-.bl-weeks > span { padding: 0 var(--sp-1) var(--sp-2); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bl-weeks small { display: block; font-size: 11px; color: var(--text-muted); }
-.bl-weeks > .on { color: var(--text-primary); font-weight: 600; }
-#bill-line .note { margin-top: var(--sp-3); }
-@media (max-width: 60rem) {
-  .bl-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .bl-track, .bl-weeks { grid-column: 1 / -1; grid-row: 2; }
-  .bl-track { height: 20px; }
-  .bl-name { padding: var(--sp-2) 0 0; }
-}
 
 /* ---- Dropdown: anak panah sendiri (token), seragam di semua pelayar. Longhand sahaja; latar warna kekal pada peraturan asal. ---- */
 body select:not([multiple]), :is(#tx-dlg, #en-dlg) select {

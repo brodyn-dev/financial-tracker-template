@@ -90,7 +90,7 @@
     var weeks = Math.ceil((cells.length + lead) / 7);
 
     // --- grid ---
-    host.textContent = '';
+    host.textContent = ''; host.style.setProperty('--pt-weeks', Math.min(weeks, 53));
     var wrap = document.createElement('div'); wrap.className = 'pt-scroll';
     var inner = document.createElement('div'); inner.className = 'pt-inner';
     var months = document.createElement('div'); months.className = 'pt-months';
@@ -169,192 +169,129 @@
     var top = cells.filter(function (c) { return c.v > 0; }).sort(function (a, b2) { return b2.v - a.v; }).slice(0, 5);
     var tb = document.getElementById('pt-top-body'); tb.textContent = '';
     top.forEach(function (c) {
-      var tr = document.createElement('tr');
-      var a = document.createElement('td'); a.textContent = fmtDate(c.date);
-      var v = document.createElement('td'); v.className = 'amt'; v.textContent = fmtRM(c.v);
-      tr.appendChild(a); tr.appendChild(v); tb.appendChild(tr);
+      var r = add(tb, 'div', 'pt-day'); add(r, 'span', '', fmtDate(c.date)); add(r, 'span', 'pf-amt priv', fmtRM(c.v));
     });
-    document.getElementById('pt-top-h').style.display = top.length ? '' : 'none';
-    document.getElementById('pt-top-tbl').style.display = top.length ? '' : 'none';
+    document.getElementById('pt-top').style.display = top.length ? '' : 'none';
     document.getElementById('pt-empty').style.display = active ? 'none' : '';
     document.getElementById('pt-incomplete').style.display = iso(b.start) < window.FT_PROFILE.fullFrom ? '' : 'none';
-    renderToll(b);
-    renderPlaza(b);
     renderCat(b);
+    renderToll(b);
   }
 
-  // ---- Tol: hari x jam ----
-  var TOLLS = DATA.tolls || [];
-  function renderToll(b) {
-    var hostT = document.getElementById('pt-toll-grid-wrap');
-    if (!hostT) return;
-    var s0 = iso(b.start), s1 = iso(b.end);
-    var cnt = [], i, j;
-    for (i = 0; i < 7; i++) { cnt.push([]); for (j = 0; j < 24; j++) cnt[i].push(0); }
-    var total = 0;
-    TOLLS.forEach(function (p) {
-      if (p[0] < s0 || p[0] > s1) return;
-      cnt[mondayIdx(parse(p[0]))][p[1]]++; total++;
+  // ---- Bahagian senarai: jawapan dulu, 5 teratas, selebihnya dilipat ----
+  var TOP = 5;
+  function add(parent, tag, cls, txt) {
+    var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt;
+    parent.appendChild(e); return e;
+  }
+  function byId(id) { return document.getElementById(id); }
+  function show(id, on) { byId(id).style.display = on ? '' : 'none'; }
+  function sum(a) { return a.reduce(function (x, v) { return x + v; }, 0); }
+  function whole(v) { return 'RM ' + Math.round(v).toLocaleString('en-MY'); }
+  function ranked(tot) { return Object.keys(tot).sort(function (a, z) { return tot[z] - tot[a] || (a < z ? -1 : 1); }); }
+  // Bar kecil: paling tinggi digelapkan. tip(i, nilai) -> [teks penuh, teks selamat-privasi]
+  function bars(el, vals, tip, aria, flat) {
+    var max = Math.max.apply(null, vals);
+    el.textContent = ''; el.setAttribute('role', 'img'); el.setAttribute('aria-label', aria);
+    vals.forEach(function (v, i) {
+      var slot = add(el, 'span', 'pt-slot'), t = tip(i, v);
+      var bar = add(slot, 'i', 'pt-bar' + (v === max && !flat ? ' top' : '') + (v > 0 ? '' : ' none'));
+      bar.style.height = (v > 0 ? Math.max(4, v / max * 100) : 0) + '%';
+      slot.setAttribute('data-tooltip', t[0]); slot.setAttribute('data-date-label', t[1]);
+      slot.addEventListener('pointerenter', function (ev) { showTip(slot, ev); });
+      slot.addEventListener('pointermove', function (ev) { showTip(slot, ev); });
+      slot.addEventListener('pointerleave', hideTip);
     });
-    var filled = [];
-    cnt.forEach(function (r) { r.forEach(function (v) { if (v > 0) filled.push(v); }); });
-    var th = levels(filled);
-    hostT.textContent = '';
-    document.getElementById('pt-toll-empty').style.display = total ? 'none' : '';
-    document.getElementById('pt-t-total').textContent = String(total);
-    var bestSlot = null, hourSum = [], dayLbl = [];
-    for (j = 0; j < 24; j++) hourSum.push(0);
-    var base = new Date(2024, 0, 1);
-    for (i = 0; i < 7; i++) dayLbl.push(addDays(base, i).toLocaleDateString(loc(), { weekday: 'short' }));
-    for (i = 0; i < 7; i++) for (j = 0; j < 24; j++) {
-      hourSum[j] += cnt[i][j];
-      if (cnt[i][j] > 0 && (!bestSlot || cnt[i][j] > bestSlot.v)) bestSlot = { d: i, h: j, v: cnt[i][j] };
-    }
-    var peak = 0; for (j = 1; j < 24; j++) if (hourSum[j] > hourSum[peak]) peak = j;
-    function hh(h) { return pad(h) + ':00'; }
-    document.getElementById('pt-t-slot').textContent = bestSlot ? dayLbl[bestSlot.d] + ' ' + hh(bestSlot.h) : '-';
-    document.getElementById('pt-t-hour').textContent = total ? hh(peak) + '\u2013' + pad(peak) + ':59' : '-';
-    if (!total) return;
-    var wrap = document.createElement('div'); wrap.className = 'pt-scroll';
-    var inner = document.createElement('div'); inner.className = 'pt-inner';
-    var months = document.createElement('div'); months.className = 'pt-months';
-    months.style.gridTemplateColumns = 'repeat(24, var(--pt-cw))';
-    for (j = 0; j < 24; j += 3) {
-      var l = document.createElement('span'); l.className = 'pt-month'; l.textContent = pad(j);
-      l.style.gridColumn = (j + 1) + ' / span 3'; l.style.gridRow = 1; months.appendChild(l);
-    }
-    var wd = document.createElement('div'); wd.className = 'pt-wd';
-    for (i = 0; i < 7; i++) { var w = document.createElement('span'); w.textContent = dayLbl[i]; wd.appendChild(w); }
-    var grid = document.createElement('div'); grid.className = 'pt-grid'; grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', T('ptTollAria'));
-    grid.style.gridTemplateColumns = 'repeat(24, var(--pt-cw))';
-    for (i = 0; i < 7; i++) for (j = 0; j < 24; j++) {
-      var v = cnt[i][j];
-      var lv = v <= 0 ? 0 : (v <= th[0] ? 1 : (v <= th[1] ? 2 : (v <= th[2] ? 3 : 4)));
-      var el = document.createElement('div'); el.className = 'pt-cell lv' + lv;
-      el.style.gridColumn = j + 1; el.style.gridRow = i + 1;
-      var txt = dayLbl[i] + ' ' + hh(j) + ' \u00b7 ' + v + ' ' + T(v === 1 ? 'ptTrip' : 'ptTrips');
-      el.setAttribute('data-tooltip', txt); el.setAttribute('data-date-label', txt);
-      el.setAttribute('role', 'img'); el.setAttribute('aria-label', txt);
-      (function (e) {
-        e.addEventListener('pointerenter', function (ev) { showTip(e, ev); });
-        e.addEventListener('pointermove', function (ev) { showTip(e, ev); });
-        e.addEventListener('pointerleave', hideTip);
-      })(el);
-      grid.appendChild(el);
-    }
-    inner.appendChild(months); inner.appendChild(grid); wrap.appendChild(inner);
-    var body = document.createElement('div'); body.className = 'pt-body'; body.appendChild(wd); body.appendChild(wrap);
-    hostT.appendChild(body);
   }
 
-  // ---- Tol: plaza x bulan ----
-  var PLAZA_MAX = 15;
-  function plazaLabel(n) {   // "SKVE - AYER HITAM" -> "SKVE \u00b7 Ayer Hitam" (nama plaza = data pengguna, tak diterjemah)
+  // ---- Kategori: satu bar sebulan; 'Semua masa' = satu bar setahun ----
+  function catPeriods(b) {
+    var out = [], y, m;
+    if (rangeKey === 'all') {
+      var minY = +iso(b.end).slice(0, 4);
+      Object.keys(CATS).forEach(function (n) { Object.keys(CATS[n]).forEach(function (k) { minY = Math.min(minY, +k.slice(0, 4)); }); });
+      for (y = minY; y <= b.end.getFullYear(); y++) out.push({ key: String(y), axis: String(y), name: String(y) });
+      return out;
+    }
+    var last = new Date(b.end.getFullYear(), b.end.getMonth(), 1);
+    m = rangeKey === 'last12' ? new Date(last.getFullYear(), last.getMonth() - 11, 1) : new Date(+rangeKey, 0, 1);
+    while (m <= last) {
+      out.push({ key: iso(m).slice(0, 7), axis: m.toLocaleDateString(loc(), { month: 'short' }), name: m.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }) });
+      m = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    }
+    return out;
+  }
+  function catRow(box, n, vals, total, per) {
+    var label = window.ftCatLabel(n), row = add(box, 'div', 'pt-row'), left = add(row, 'div', 'pt-name');
+    add(left, 'span', 'pf-name', label);
+    var used = vals.filter(function (v) { return v > 0; }), max = Math.max.apply(null, vals), at = per[vals.indexOf(max)];
+    var flat = per.length > 1 && used.length === per.length && Math.min.apply(null, used) >= max * 0.98;
+    var sub = add(left, 'span', 'pf-sub', flat ? T(rangeKey === 'all' ? 'ptSameYear' : 'ptSameMonth') : window.ftFmt('ptHighest', [rangeKey === 'all' ? at.name : at.axis]));
+    sub.appendChild(document.createTextNode(' ')); add(sub, 'span', 'priv', whole(flat ? total / per.length : max));
+    bars(add(row, 'div', 'pt-bars'), vals, function (i, v) {
+      var l = label + ' \u00b7 ' + per[i].name; return [l + ' \u00b7 ' + (v > 0 ? fmtRM(v) : T('ptNoSpend')), l];
+    }, label + '. ' + sub.firstChild.textContent, flat);
+    add(row, 'span', 'pf-amt priv', whole(total));
+  }
+  function renderCat(b) {
+    var per = catPeriods(b), by = {}, tot = {};
+    Object.keys(CATS).forEach(function (n) {
+      by[n] = per.map(function (p) {
+        return p.key.length === 7 ? CATS[n][p.key] || 0 : sum(Object.keys(CATS[n]).map(function (k) { return k.slice(0, 4) === p.key ? CATS[n][k] : 0; }));
+      });
+      var s = sum(by[n]); if (s > 0) tot[n] = s;
+    });
+    var names = ranked(tot), rest = names.slice(TOP), box = byId('pt-cat-rows'), more = byId('pt-cat-rest');
+    show('pt-cat-empty', !names.length); show('pt-cat-main', names.length);
+    box.textContent = ''; more.textContent = '';
+    if (!names.length) return;
+    var head = byId('pt-cat-head'); head.textContent = window.ftCatLabel(names[0]) + ', '; add(head, 'span', 'priv', whole(tot[names[0]]));
+    var ax = add(box, 'div', 'pt-row pt-axis'); ax.setAttribute('aria-hidden', 'true');
+    var al = add(ax, 'div', 'pt-bars'); per.forEach(function (p) { add(al, 'span', 'pt-slot', p.axis); });
+    names.slice(0, TOP).forEach(function (n) { catRow(box, n, by[n], tot[n], per); });
+    rest.forEach(function (n) { catRow(more, n, by[n], tot[n], per); });
+    show('pt-cat-more', rest.length);
+    byId('pt-cat-more-n').textContent = window.ftFmt(rest.length === 1 ? 'ptMoreCat' : 'ptMoreCats', [rest.length]);
+    byId('pt-cat-more-v').textContent = whole(sum(rest.map(function (n) { return tot[n]; })));
+  }
+
+  // ---- Tol: bila (jam) dan di mana (plaza) ----
+  var TOLLS = DATA.tolls || [];
+  function plazaLabel(n) {   // "SKVE - AYER HITAM" -> ["SKVE", "Ayer Hitam"] (nama plaza = data pengguna, tak diterjemah)
     var p = n.split(' - ');
     function tc(s) { return s.toLowerCase().replace(/(^|[\s-])([a-z])/g, function (m, a, c) { return a + c.toUpperCase(); }); }
-    return p.length > 1 ? p[0] + ' \u00b7 ' + tc(p.slice(1).join(' - ')) : tc(n);
+    return p.length > 1 ? [p[0], tc(p.slice(1).join(' - '))] : ['', tc(n)];
   }
-  // Julat bulan kalendar penuh utk grid bulanan: 12 terkini, semua (dari minIso), atau Jan-Dis tahun dipilih.
-  function monthRange(b, minIso) {
-    var first, last = new Date(b.end.getFullYear(), b.end.getMonth(), 1);
-    if (rangeKey === 'last12') first = new Date(last.getFullYear(), last.getMonth() - 11, 1);
-    else if (rangeKey === 'all') first = new Date(+minIso.slice(0, 4), +minIso.slice(5, 7) - 1, 1);
-    else first = new Date(+rangeKey, 0, 1);
-    var months = [], m = new Date(first.getTime());
-    while (m <= last) { months.push(new Date(m.getTime())); m = new Date(m.getFullYear(), m.getMonth() + 1, 1); }
-    return months;
+  function hourName(h) {
+    var n = h % 12 || 12;
+    if (window.FT_LANG !== 'ms') return n + (h < 12 ? ' am' : ' pm');
+    return n + (h === 0 ? ' malam' : h < 12 ? ' pagi' : h === 12 ? ' tengah hari' : h < 19 ? ' petang' : ' malam');
   }
-  // Grid baris x bulan generik (plaza, kategori): c = {host, countEl, emptyEl, months, by{nama:[nilai/bulan]}, tot{nama:jumlah},
-  // label(nama), tip(nama, bulanIdx, nilai) -> [teks penuh, teks selamat-privasi], ariaKey, countKey, allKey}
-  function renderMonthGrid(c) {
-    var months = c.months, names = Object.keys(c.tot).sort(function (a, z) { return c.tot[z] - c.tot[a] || (a < z ? -1 : 1); });
-    c.host.textContent = '';
-    document.getElementById(c.emptyEl).style.display = names.length ? 'none' : '';
-    var cnt = document.getElementById(c.countEl);
-    var shown = names.slice(0, PLAZA_MAX);
-    cnt.textContent = !names.length ? '' : (names.length > PLAZA_MAX ? window.ftFmt(c.countKey, [PLAZA_MAX, names.length]) : window.ftFmt(c.allKey, [names.length]));
+  function trips(v) { return v + ' ' + T(v === 1 ? 'ptTrip' : 'ptTrips'); }
+  function plazaRow(box, n, v, max) {
+    var l = plazaLabel(n), r = add(box, 'div', 'pt-plaza');
+    add(r, 'span', '', (l[0] ? l[0] + ' \u00b7 ' : '') + l[1]); add(r, 'span', 'pf-amt', String(v));
+    if (max) add(r, 'i', 'pt-bar').style.width = Math.max(1, v / max * 100) + '%';
+  }
+  function renderToll(b) {
+    var s0 = iso(b.start), s1 = iso(b.end), hours = new Array(24).fill(0), days = new Array(7).fill(0), tot = {};
+    var list = TOLLS.filter(function (p) { return p[0] >= s0 && p[0] <= s1; });
+    list.forEach(function (p) { hours[p[1]]++; days[mondayIdx(parse(p[0]))]++; if (p[2]) tot[p[2]] = (tot[p[2]] || 0) + 1; });
+    show('pt-toll-empty', !list.length); show('pt-toll-main', list.length);
+    if (!list.length) return;
+    var peak = hours.indexOf(Math.max.apply(null, hours)), day = days.indexOf(Math.max.apply(null, days));
+    byId('pt-t-head').textContent = window.ftFmt('ptPeakHour', [hourName(peak)]);
+    bars(byId('pt-t-hours'), hours, function (i, v) { var t = hourName(i) + ' \u00b7 ' + trips(v); return [t, t]; }, byId('pt-t-head').textContent + ', ' + trips(hours[peak]));
+    var ax = byId('pt-t-axis'); ax.textContent = ''; [0, 6, 12, 18].forEach(function (h) { add(ax, 'span', '', hourName(h)); });
+    byId('pt-t-sub').textContent = window.ftFmt('ptPeakSub', [hours[peak], list.length, addDays(new Date(2024, 0, 1), day).toLocaleDateString(loc(), { weekday: 'long' })]);
+    var names = ranked(tot), rest = names.slice(TOP), box = byId('pt-p-rows'), more = byId('pt-p-rest');
+    show('pt-p', names.length); box.textContent = ''; more.textContent = '';
     if (!names.length) return;
-    var filled = [];
-    shown.forEach(function (n) { c.by[n].forEach(function (v) { if (v > 0) filled.push(v); }); });
-    var th = levels(filled);
-    var wrap = document.createElement('div'); wrap.className = 'pt-scroll';
-    var inner = document.createElement('div'); inner.className = 'pt-inner';
-    var cols = 'repeat(' + months.length + ', var(--pt-cw))';
-    var yrs = document.createElement('div'); yrs.className = 'pt-months'; yrs.style.gridTemplateColumns = cols;
-    var mos = document.createElement('div'); mos.className = 'pt-months'; mos.style.gridTemplateColumns = cols;
-    months.forEach(function (d, i) {
-      var l = document.createElement('span'); l.className = 'pt-month'; l.textContent = pad(d.getMonth() + 1);
-      l.style.gridColumn = i + 1; l.style.gridRow = 1; mos.appendChild(l);
-      if (i === 0 || d.getMonth() === 0) {
-        var y = document.createElement('span'); y.className = 'pt-month'; y.textContent = String(d.getFullYear());
-        y.style.gridColumn = (i + 1) + ' / span ' + Math.min(months.length - i, d.getMonth() === 0 ? 12 : 12 - d.getMonth()); y.style.gridRow = 1; yrs.appendChild(y);
-      }
-    });
-    var wd = document.createElement('div'); wd.className = 'pt-wd two';
-    wd.style.gridTemplateRows = 'repeat(' + shown.length + ', var(--pt-cell))';
-    shown.forEach(function (n) { var s = document.createElement('span'); s.textContent = c.label(n); wd.appendChild(s); });
-    var grid = document.createElement('div'); grid.className = 'pt-grid'; grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', T(c.ariaKey));
-    grid.style.gridTemplateColumns = cols; grid.style.gridTemplateRows = 'repeat(' + shown.length + ', var(--pt-cell))';
-    shown.forEach(function (n, r) {
-      months.forEach(function (d, k) {
-        var v = c.by[n][k];
-        var lv = v <= 0 ? 0 : (v <= th[0] ? 1 : (v <= th[1] ? 2 : (v <= th[2] ? 3 : 4)));
-        var el = document.createElement('div'); el.className = 'pt-cell lv' + lv;
-        el.style.gridColumn = k + 1; el.style.gridRow = r + 1;
-        var tt = c.tip(n, k, v);
-        el.setAttribute('data-tooltip', tt[0]); el.setAttribute('data-date-label', tt[1]);
-        el.setAttribute('role', 'img'); el.setAttribute('aria-label', tt[1]);
-        el.addEventListener('pointerenter', function (ev) { showTip(el, ev); });
-        el.addEventListener('pointermove', function (ev) { showTip(el, ev); });
-        el.addEventListener('pointerleave', hideTip);
-        grid.appendChild(el);
-      });
-    });
-    inner.appendChild(yrs); inner.appendChild(mos); inner.appendChild(grid); wrap.appendChild(inner);
-    var body = document.createElement('div'); body.className = 'pt-body'; body.appendChild(wd); body.appendChild(wrap);
-    c.host.appendChild(body);
-    wrap.scrollLeft = (rangeKey === 'last12' || rangeKey === 'all') ? wrap.scrollWidth : 0;
-  }
-  function monthLabel(d) { return d.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }); }
-  function bucket(months, pairs) {   // pairs: [[ 'YYYY-MM', nilai ], ...] -> tatasusunan ikut bulan
-    var idx = {}, arr = new Array(months.length).fill(0);
-    months.forEach(function (d, i) { idx[iso(d).slice(0, 7)] = i; });
-    pairs.forEach(function (p) { if (idx[p[0]] !== undefined) arr[idx[p[0]]] += p[1]; });
-    return arr;
-  }
-
-  function renderPlaza(b) {
-    var hostP = document.getElementById('pt-plaza-grid-wrap');
-    if (!hostP) return;
-    var minD = TOLLS.reduce(function (a, p) { return p[2] && p[0] < a ? p[0] : a; }, iso(b.end));
-    var months = monthRange(b, minD), by = {}, tot = {}, pairs = {};
-    TOLLS.forEach(function (p) { if (p[2]) (pairs[p[2]] = pairs[p[2]] || []).push([p[0].slice(0, 7), 1]); });
-    Object.keys(pairs).forEach(function (n) {
-      by[n] = bucket(months, pairs[n]); var s = by[n].reduce(function (a, v) { return a + v; }, 0); if (s > 0) tot[n] = s;
-    });
-    renderMonthGrid({ host: hostP, countEl: 'pt-plaza-count', emptyEl: 'pt-plaza-empty', months: months, by: by, tot: tot,
-      label: plazaLabel, ariaKey: 'ptPlazaAria', countKey: 'ptPlazaCount', allKey: 'ptPlazaAll',
-      tip: function (n, k, v) { var t = plazaLabel(n) + ' \u00b7 ' + monthLabel(months[k]) + ' \u00b7 ' + v + ' ' + T(v === 1 ? 'ptTrip' : 'ptTrips'); return [t, t]; } });
-  }
-
-  function renderCat(b) {
-    var hostC = document.getElementById('pt-cat-grid-wrap');
-    if (!hostC) return;
-    var minM = '9999-99';
-    Object.keys(CATS).forEach(function (n) { Object.keys(CATS[n]).forEach(function (m) { if (m < minM) minM = m; }); });
-    var months = monthRange(b, minM + '-01'), by = {}, tot = {};
-    Object.keys(CATS).forEach(function (n) {
-      by[n] = bucket(months, Object.keys(CATS[n]).map(function (m) { return [m, CATS[n][m]]; }));
-      var s = by[n].reduce(function (a, v) { return a + v; }, 0); if (s > 0) tot[n] = s;
-    });
-    renderMonthGrid({ host: hostC, countEl: 'pt-cat-count', emptyEl: 'pt-cat-empty', months: months, by: by, tot: tot,
-      label: function (n) { return window.ftCatLabel ? window.ftCatLabel(n) : n; }, ariaKey: 'ptCatAria', countKey: 'ptCatCount', allKey: 'ptCatAll',
-      tip: function (n, k, v) {
-        var l = (window.ftCatLabel ? window.ftCatLabel(n) : n) + ' \u00b7 ' + monthLabel(months[k]);
-        return [l + ' \u00b7 ' + (v > 0 ? fmtRM(v) : T('ptNoSpend')), l];   // privasi: hanya label (tiada RM)
-      } });
+    byId('pt-p-head').textContent = plazaLabel(names[0])[1];
+    names.forEach(function (n, i) { plazaRow(i < TOP ? box : more, n, tot[n], i < TOP ? tot[names[0]] : 0); });
+    show('pt-p-more', rest.length);
+    byId('pt-p-more-n').textContent = window.ftFmt(rest.length === 1 ? 'ptMorePlaza' : 'ptMorePlazas', [rest.length]);
+    byId('pt-p-more-v').textContent = String(sum(rest.map(function (n) { return tot[n]; })));
   }
 
   window.ftOnLangChange = render;

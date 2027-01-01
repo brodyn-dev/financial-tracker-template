@@ -834,7 +834,7 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
                f"Unit ASB dicagar untuk ASBF dianggap RM{ASBF_PLEDGED_UNITS_RM:,.0f} - sahkan dengan Maybank/ASNB; biasanya tak boleh ditebus selagi pembiayaan belum selesai. "
                f"Baki ASBF digunakan: RM{asbf_bal:,.0f} (penyata terakhir). {stale_ms}")
     note = _note("Guide only, not financial advice." + (" Some account balances are old." if stale else ""), "Panduan sahaja, bukan nasihat kewangan." + (" Ada baki akaun yang dah lama." if stale else ""), note_en, note_ms, "priv")
-    card_html = (f'<div class="tx-card pf-card rw-card"><div><div class="pf-sub" data-i18n data-en="Cash only, spending as usual" data-ms="Tunai sahaja, belanja macam biasa">Cash only, spending as usual</div>'
+    card_html = (f'<div class="tx-card pf-card pf-split rw-card"><div><div class="pf-sub" data-i18n data-en="Cash only, spending as usual" data-ms="Tunai sahaja, belanja macam biasa">Cash only, spending as usual</div>'
                  f'{span(mo(net_cash, act), "rw-main")}</div>'
                  f'<div><div class="pf-row rw-head"><span data-i18n data-en="Money used" data-ms="Duit yang dipakai">Money used</span>'
                  f'{col("Usual spending", "Belanja biasa", act)}{col("Essentials only", "Asas sahaja", ess)}</div>{table}</div><div>{note}</div></div>')
@@ -869,18 +869,15 @@ def _patterns_html(rows):
     inc_en = f"Bank statements are complete only from {_ym_text(PROFILE['full_records_from'], False)}. Earlier days show receipts and manual entries only, so they look lower than they were."
     inc_ms = f"Penyata bank penuh bermula {_ym_text(PROFILE['full_records_from'], True)} sahaja. Hari sebelum itu hanya ada resit dan rekod manual, jadi nampak lebih rendah daripada sebenar."
     toll_en = ("Counts toll passages (RFID/PayDirect) by the date and time printed on the Touch 'n Go record, not the day it was posted. "
-               "Only passages with a recorded time are counted; hand-entered claim tolls have none. Shades compare the filled squares with each other.")
+               "Only passages with a recorded time are counted; hand-entered claim tolls have none.")
     toll_ms = ("Kiraan lalu tol (RFID/PayDirect) ikut tarikh dan masa pada rekod Touch 'n Go, bukan hari ia diposkan. "
-               "Hanya lalu tol yang ada masa direkod dikira; tol tuntutan yang ditaip tangan tiada masa. Warna membandingkan petak yang berisi sesama sendiri.")
-    plaza_en = ("Counts toll passages per plaza for each calendar month, using the date printed on the Touch 'n Go record. "
-                "Shows the busiest plazas only; 'Last 12 months' means the latest 12 calendar months; 'All time' starts at the first recorded plaza. Shades compare the filled squares with each other.")
-    plaza_ms = ("Kiraan lalu tol setiap plaza bagi setiap bulan kalendar, ikut tarikh pada rekod Touch 'n Go. "
-                "Hanya plaza tersibuk dipaparkan; '12 bulan terkini' bermaksud 12 bulan kalendar terkini; 'Semua masa' bermula dari plaza pertama direkod. Warna membandingkan petak yang berisi sesama sendiri.")
-    cat_en = ("Net spending per category for each calendar month (refunds subtracted, transfers between your own accounts excluded). "
-              "Shows the biggest categories only. Shades compare the filled squares with each other. "
-              "Point at or tap a square to see the amount.")
-    cat_ms = ("Belanja bersih setiap kategori bagi setiap bulan kalendar (tolak bayar balik, tanpa pindahan antara akaun sendiri). "
-              "Hanya kategori terbesar dipaparkan. Warna membandingkan petak yang berisi sesama sendiri. Tekan petak untuk lihat amaun.")
+               "Hanya lalu tol yang ada masa direkod dikira; tol tuntutan yang ditaip tangan tiada masa.")
+    cat_en = ("Net spending per category (refunds subtracted, transfers between your own accounts excluded). "
+              "'Last 12 months' means the latest 12 calendar months; 'All time' shows one bar per year. "
+              "To compare two categories, use the totals on the right. Point at or tap a bar to see its amount.")
+    cat_ms = ("Belanja bersih setiap kategori (tolak bayar balik, tanpa pindahan antara akaun sendiri). "
+              "'12 bulan terkini' bermaksud 12 bulan kalendar terkini; 'Semua masa' tunjuk satu bar setahun. "
+              "Untuk banding dua kategori, guna jumlah di kanan. Tekan bar untuk lihat amaunnya.")
     return f"""
   <div class="chip-row" id="pt-range" role="group" aria-label="Period"></div>
   <div class="kpi-row kpi-grid kpi-hero-row">
@@ -889,35 +886,39 @@ def _patterns_html(rows):
     <div class="kpi"><div class="label" data-i18n data-en="Average per spending day" data-ms="Purata sehari (hari berbelanja)">Average per spending day</div><div class="value" id="pt-k-avg">-</div></div>
     <div class="kpi"><div class="label" data-i18n data-en="Highest-spending day" data-ms="Hari paling banyak belanja">Highest-spending day</div><div class="value" id="pt-k-best">-</div><div class="note" id="pt-k-best-d"></div></div>
   </div>
-  <div id="pt-grid-wrap" class="pt-wrap"></div>
-  <div class="pt-legend"><span data-i18n data-en="Less" data-ms="Kurang">Less</span>
-    <i class="pt-cell lv0"></i><i class="pt-cell lv1"></i><i class="pt-cell lv2"></i><i class="pt-cell lv3"></i><i class="pt-cell lv4"></i>
-    <span data-i18n data-en="More" data-ms="Lebih">More</span></div>
-  <div class="note" id="pt-empty" style="display:none" data-i18n data-en="No spending recorded in this period." data-ms="Tiada belanja direkod dalam tempoh ini.">No spending recorded in this period.</div>
-  <div class="note warn" id="pt-incomplete" style="display:none" data-i18n data-en="{esc(inc_en)}" data-ms="{esc(inc_ms)}">{esc(inc_en)}</div>
-  {_note("Each square is one day. Shades run from less to more, compared with the other days.", "Setiap petak ialah satu hari. Warna ikut Kurang ke Lebih, berbanding hari lain.", note_en, note_ms)}
-  <h2 id="pt-top-h" data-i18n data-en="Biggest spending days" data-ms="Hari belanja terbesar">Biggest spending days</h2>
-  <div class="table-wrap" id="pt-top-tbl"><table><thead><tr><th data-i18n data-en="Date" data-ms="Tarikh">Date</th>
-    <th data-i18n data-en="Spent" data-ms="Belanja">Spent</th></tr></thead><tbody id="pt-top-body"></tbody></table></div>
-  <h2 data-i18n data-en="Toll trips by day and hour" data-ms="Perjalanan tol ikut hari dan jam">Toll trips by day and hour</h2>
-  <div class="kpi-row kpi-grid">
-    <div class="kpi"><div class="label" data-i18n data-en="Toll trips" data-ms="Perjalanan tol">Toll trips</div><div class="value" id="pt-t-total">-</div></div>
-    <div class="kpi"><div class="label" data-i18n data-en="Busiest slot" data-ms="Slot tersibuk">Busiest slot</div><div class="value" id="pt-t-slot">-</div></div>
-    <div class="kpi"><div class="label" data-i18n data-en="Peak hour" data-ms="Jam puncak">Peak hour</div><div class="value" id="pt-t-hour">-</div></div>
+  <h2 data-i18n data-en="Spending day by day" data-ms="Belanja hari demi hari">Spending day by day</h2>
+  <div class="tx-card pf-card pt-cal" id="pt-cal-card">
+    <div>
+      <div id="pt-grid-wrap" class="pt-wrap"></div>
+      <div class="pt-legend"><span data-i18n data-en="Less" data-ms="Kurang">Less</span>
+        <i class="pt-cell lv0"></i><i class="pt-cell lv1"></i><i class="pt-cell lv2"></i><i class="pt-cell lv3"></i><i class="pt-cell lv4"></i>
+        <span data-i18n data-en="More" data-ms="Lebih">More</span></div>
+      <div class="note" id="pt-empty" style="display:none" data-i18n data-en="No spending recorded in this period." data-ms="Tiada belanja direkod dalam tempoh ini.">No spending recorded in this period.</div>
+      <div class="note warn" id="pt-incomplete" style="display:none" data-i18n data-en="{esc(inc_en)}" data-ms="{esc(inc_ms)}">{esc(inc_en)}</div>
+      {_note("Each square is one day. Shades run from less to more, compared with the other days.", "Setiap petak ialah satu hari. Warna ikut Kurang ke Lebih, berbanding hari lain.", note_en, note_ms)}
+    </div>
+    <div id="pt-top"><div class="pf-sub" data-i18n data-en="Biggest spending days" data-ms="Hari belanja terbesar">Biggest spending days</div><div id="pt-top-body"></div></div>
   </div>
-  <div id="pt-toll-grid-wrap" class="pt-hh-wrap"></div>
-  <div class="note" id="pt-toll-empty" style="display:none" data-i18n data-en="No toll trips with a recorded time in this period." data-ms="Tiada perjalanan tol yang ada masa direkod dalam tempoh ini.">No toll trips with a recorded time in this period.</div>
-  {_note("Number of toll trips, from your Touch 'n Go records.", "Bilangan perjalanan tol, daripada rekod Touch 'n Go awak.", toll_en, toll_ms)}
-  <h2 data-i18n data-en="Toll plazas by month" data-ms="Plaza tol ikut bulan">Toll plazas by month</h2>
-  <div id="pt-plaza-grid-wrap" class="pt-hh-wrap"></div>
-  <div class="note" id="pt-plaza-count"></div>
-  <div class="note" id="pt-plaza-empty" style="display:none" data-i18n data-en="No toll trips with a plaza name in this period." data-ms="Tiada perjalanan tol yang ada nama plaza dalam tempoh ini.">No toll trips with a plaza name in this period.</div>
-  {_note("Number of toll trips at each plaza, every month.", "Bilangan perjalanan tol di setiap plaza, setiap bulan.", plaza_en, plaza_ms)}
-  <h2 data-i18n data-en="Spending by category and month" data-ms="Belanja ikut kategori dan bulan">Spending by category and month</h2>
-  <div id="pt-cat-grid-wrap" class="pt-hh-wrap"></div>
-  <div class="note" id="pt-cat-count"></div>
-  <div class="note" id="pt-cat-empty" style="display:none" data-i18n data-en="No spending in this period." data-ms="Tiada belanja dalam tempoh ini.">No spending in this period.</div>
-  {_note("Spending in each category, every month.", "Belanja setiap kategori, setiap bulan.", cat_en, cat_ms)}
+  <h2 data-i18n data-en="Spending by category" data-ms="Belanja ikut kategori">Spending by category</h2>
+  <div class="tx-card pf-card" id="pt-cat">
+    <div class="note" id="pt-cat-empty" style="display:none" data-i18n data-en="No spending in this period." data-ms="Tiada belanja dalam tempoh ini.">No spending in this period.</div>
+    <div id="pt-cat-main"><div class="pf-sub" data-i18n data-en="Most spent on" data-ms="Paling banyak belanja">Most spent on</div><div class="rw-main" id="pt-cat-head"></div>
+      <div id="pt-cat-rows"></div>
+      <details class="pf-part" id="pt-cat-more"><summary class="pf-row pt-more"><span class="pf-name" id="pt-cat-more-n"></span><span class="pf-amt priv" id="pt-cat-more-v"></span></summary><div id="pt-cat-rest"></div></details></div>
+    {_note("Bars compare one category over time, not one category with another.", "Bar membandingkan kategori yang sama dari masa ke masa, bukan satu kategori dengan yang lain.", cat_en, cat_ms)}
+  </div>
+  <h2 data-i18n data-en="Toll trips" data-ms="Perjalanan tol">Toll trips</h2>
+  <div class="tx-card pf-card" id="pt-toll">
+    <div class="note" id="pt-toll-empty" style="display:none" data-i18n data-en="No toll trips with a recorded time in this period." data-ms="Tiada perjalanan tol yang ada masa direkod dalam tempoh ini.">No toll trips with a recorded time in this period.</div>
+    <div class="pt-two" id="pt-toll-main">
+      <div><div class="pf-sub" data-i18n data-en="When" data-ms="Bila">When</div><div class="rw-main" id="pt-t-head"></div>
+        <div class="pt-bars tall" id="pt-t-hours"></div><div class="pt-hours" id="pt-t-axis" aria-hidden="true"></div><div class="pf-sub" id="pt-t-sub"></div></div>
+      <div id="pt-p"><div class="pf-sub" data-i18n data-en="Where" data-ms="Di mana">Where</div><div class="rw-main" id="pt-p-head"></div>
+        <div id="pt-p-rows"></div>
+        <details class="pf-part" id="pt-p-more"><summary class="pf-row pt-more"><span class="pf-name" id="pt-p-more-n"></span><span class="pf-amt" id="pt-p-more-v"></span></summary><div id="pt-p-rest"></div></details></div>
+    </div>
+    {_note("Number of toll trips, from your Touch 'n Go records.", "Bilangan perjalanan tol, daripada rekod Touch 'n Go awak.", toll_en, toll_ms)}
+  </div>
   <script id="pt-data" type="application/json">{payload}</script>
   <script src="{PATTERNS_JS}" onerror="ftLost()"></script>
 """
@@ -1175,52 +1176,45 @@ def _payee_label(name):
     return smart_title(short) if short.isupper() else short
 
 
-def _bill_timeline_html(items):
-    """Garis masa bil: satu baris = satu bil, titik = hari biasa, jalur = julat 6 bulan terakhir. Anggaran dari ledger, bukan tarikh akhir rasmi."""
-    rows = sorted(((*bill_day(i["days"]), i) for i in items), key=lambda t: (t[0], -t[3]["amount"]))
-    sums = [sum(i["amount"] for d, _, _, i in rows if a <= d <= b) for a, b in _BILL_WEEKS]
-    top = sums.index(max(sums))
-    a, b = _BILL_WEEKS[top]
-    total = sum(sums)
-    head = "".join(f'<span class="{"on" if k == top else ""}"><small>{x}–{y}</small><span class="priv">RM {v:,.0f}</span></span>'
-                   for k, ((x, y), v) in enumerate(zip(_BILL_WEEKS, sums)))
+def _bill_weeks_html(items):
+    """Bills grouped by the part of the month they usually go out; the page opens the current one. Days are estimates from past payments."""
+    weeks = [[] for _ in _BILL_WEEKS]
+    for i in items:
+        day, lo, hi = bill_day(i["days"])
+        weeks[next(k for k, (a, b) in enumerate(_BILL_WEEKS) if a <= day <= b)].append((day, lo, hi, i))
     out = []
-    for day, lo, hi, i in rows:
-        # Jalur yang melepasi hujung bulan dipecah dua (cth 28 hb hingga 3 hb).
-        x0, x1 = day + lo, day + hi
-        spans = [(x0, x1)] if 1 <= x0 and x1 <= 31 else [(x0 + 31, 31), (1, x1)] if x0 < 1 else [(x0, 31), (1, x1 - 31)]
-        band = "".join(f'<i class="bl-band" style="left:{(p - 1) / 31 * 100:.2f}%;width:{(q - p + 1) / 31 * 100:.2f}%"></i>' for p, q in spans) if hi > lo else ""
-        vary = hi - lo > 10
-        # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
-        many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
-        name = f'<span data-user>{esc(_payee_label(i["name"]))}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
-        when = ("day varies", "hari berubah") if vary else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
-        d = int(i["last"][8:10])
-        when = (f"{when[0]} · paid {d} {_ym_text(i['last'][:7], False)[:3]}", f"{when[1]} · dibayar {d} {_ym_text(i['last'][:7], True)[:3]}")
-        out.append(f'<div class="bl-row"><span class="bl-name"><span data-cat-icon="{esc(i["category"])}"></span><span class="bl-txt">{name}'
-                   f'<small data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</small></span></span>'
-                   f'<span class="bl-track" aria-hidden="true">{band}<i class="bl-dot{" vary" if vary else ""}" style="left:{(day - 0.5) / 31 * 100:.2f}%"></i></span>'
-                   f'<span class="bl-amt priv">{"~" if i["variable"] else ""}RM {i["amount"]:,.2f}</span></div>')
-    end_en, end_ms = f"days {a} to {b if b < 31 else 'month end'}", f"{a} hb hingga {str(b) + ' hb' if b < 31 else 'hujung bulan'}"
-    note_en = ("Paid = last payment recorded. Dot = usual payment day, band = earliest to latest day in the last 6 months recorded, hollow dot = no fixed day, dashed line = today. "
-               "Estimated from past payments, not official due dates.")
-    note_ms = ("Dibayar = bayaran terakhir yang direkod. Titik = hari biasa bayar, jalur = hari paling awal hingga paling lewat dalam 6 bulan terakhir yang direkod, titik kosong = tiada hari tetap, garis putus = hari ini. "
-               "Anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.")
-    return f"""<div class="tx-card" id="bill-line">
-    <div class="bl-title" data-i18n data-en="When the bills go out" data-ms="Bila bil keluar">When the bills go out</div>
-    <div class="bl-lead"><span data-i18n data-en="Most bills: {end_en}" data-ms="Paling banyak bil: {end_ms}">Most bills: {end_en}</span><span class="priv">, RM {sums[top]:,.2f} / RM {total:,.2f}</span></div>
-    <div class="bl-row bl-head"><span class="bl-name"></span><span class="bl-weeks">{head}</span><span class="bl-amt"></span></div>
-    {"".join(out)}
-    <div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>
-  </div>
-  <script>
-  (function () {{
-    var box = document.getElementById('bill-line');
-    box.style.setProperty('--today', new Date().getDate()); box.classList.add('has-today');
-    box.querySelectorAll('[data-cat-icon]').forEach(function (el) {{ el.replaceWith(window.ftCatIcon(el.getAttribute('data-cat-icon'))); }});
-    function labels() {{ box.querySelectorAll('[data-cat-label]').forEach(function (el) {{ el.textContent = window.ftCatLabel(el.getAttribute('data-cat-label')); }}); }}
+    for (a, b), bills in zip(_BILL_WEEKS, weeks):
+        if not bills:
+            continue
+        rows = []
+        for day, lo, hi, i in sorted(bills, key=lambda t: (t[0], -t[3]["amount"])):
+            when = ("day varies", "hari berubah") if hi - lo > 10 else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
+            d = int(i["last"][8:10])
+            paid = (f"paid {d} {_ym_text(i['last'][:7], False)[:3]}", f"dibayar {d} {_ym_text(i['last'][:7], True)[:3]}")
+            # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
+            many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
+            name = f'<span data-user>{esc(_payee_label(i["name"]))}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
+            rows.append(f'<div class="bw-bill"><span class="bw-when" data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</span>'
+                        f'<span>{name} <small data-i18n data-en="{paid[0]}" data-ms="{paid[1]}">{paid[0]}</small></span>'
+                        f'<span class="priv">{"~" if i["variable"] else ""}{i["amount"]:,.2f}</span></div>')
+        en, ms = (f"Day {a} to {b}", f"{a} hingga {b} hb") if b < 31 else (f"Day {a} to month end", f"{a} hb hingga hujung bulan")
+        n_en, n_ms = f"{len(bills)} bill{'s' if len(bills) > 1 else ''}", f"{len(bills)} bil"
+        out.append(f'<details class="pf-part" data-from="{a}" data-to="{b}"><summary class="pf-row"><span><span class="pf-name" data-i18n data-en="{en}" data-ms="{ms}">{en}</span> '
+                   f'<span class="bw-now" data-i18n data-en="now" data-ms="sekarang" hidden>now</span> '
+                   f'<span class="pf-sub" data-i18n data-en="{n_en}" data-ms="{n_ms}">{n_en}</span></span>'
+                   f'<span class="pf-amt priv">RM&nbsp;{sum(t[3]["amount"] for t in bills):,.0f}</span></summary><div class="pf-body">{"".join(rows)}</div></details>')
+    return "".join(out)
+
+
+_BILL_WEEKS_JS = """<script>
+  (function () {
+    var box = document.getElementById('bill-weeks'), today = new Date().getDate();
+    box.querySelectorAll('[data-from]').forEach(function (w) {
+      if (today >= +w.dataset.from && today <= +w.dataset.to) { w.open = true; w.querySelector('.bw-now').hidden = false; }
+    });
+    function labels() { box.querySelectorAll('[data-cat-label]').forEach(function (el) { el.textContent = window.ftCatLabel(el.getAttribute('data-cat-label')); }); }
     window.ftOnLangChange = labels; labels();
-  }})();
+  })();
   </script>"""
 
 
@@ -1300,16 +1294,19 @@ def _recurring_html(rows):
     total = sum(i["amount"] for i in items)
     fixed_total = sum(i["amount"] for i in items if not i["variable"])
     var_total = total - fixed_total
-    note_en = ("Counted when paid in 3 or more months, about once a month; new subscriptions count after 2 months. "
-               "Bills that change show their average. A payment can be missing if it stopped or the statement is not in yet.")
-    note_ms = ("Dikira bila dibayar dalam 3 bulan atau lebih, kira-kira sekali sebulan; langganan baru dikira selepas 2 bulan. "
-               "Bil yang berubah-ubah papar purata. Bayaran boleh tiada kalau dah berhenti atau penyatanya belum masuk.")
-    sub_en = f"Fixed RM {fixed_total:,.2f} + variable bills (average) RM {var_total:,.2f}"
-    sub_ms = f"Tetap RM {fixed_total:,.2f} + bil berubah-ubah (purata) RM {var_total:,.2f}"
-    total_row = (f"<div class='fund-row'><span><b data-i18n data-en='Monthly commitment (total)' data-ms='Jumlah komitmen bulanan'>Monthly commitment (total)</b>"
-                 f"<br><small class='acct-date priv' data-i18n data-en=\"{esc(sub_en)}\" data-ms=\"{esc(sub_ms)}\">{esc(sub_en)}</small></span>"
-                 f"<span class='priv' style='font-size:18px;font-weight:600'>RM {total:,.2f}</span></div>")
-    return (head + f"<div class='acct'>{total_row}</div>" + _bill_timeline_html(items) + _note("Payments that repeat almost every month in the last 12 months. Guide only.", "Bayaran yang berulang hampir setiap bulan dalam 12 bulan lepas. Panduan sahaja.", note_en, note_ms))
+    note_en = ("Counted when paid in 3 or more months of the last 12, about once a month; new subscriptions count after 2 months. "
+               "The day is the usual one in the last 6 months recorded, and paid = last payment recorded. ~ = average, because the bill changes. "
+               "A payment can be missing if it stopped or the statement is not in yet.")
+    note_ms = ("Dikira bila dibayar dalam 3 bulan atau lebih daripada 12 bulan lepas, kira-kira sekali sebulan; langganan baru dikira selepas 2 bulan. "
+               "Hari = hari biasa bayar dalam 6 bulan terakhir yang direkod, dan dibayar = bayaran terakhir yang direkod. ~ = purata, sebab bil itu berubah-ubah. "
+               "Bayaran boleh tiada kalau dah berhenti atau penyatanya belum masuk.")
+    sub_en = f"Fixed RM {fixed_total:,.0f}, changing bills about RM {var_total:,.0f}"
+    sub_ms = f"Tetap RM {fixed_total:,.0f}, bil berubah kira-kira RM {var_total:,.0f}"
+    sub = f'<span class="pf-sub priv" data-i18n data-en="{sub_en}" data-ms="{sub_ms}">{sub_en}</span>' if var_total else ""
+    note = _note("Dates are estimated from past payments, not official due dates.", "Tarikh ialah anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.", note_en, note_ms)
+    return (head + '<div class="tx-card pf-card pf-split bw-card" id="bill-weeks"><div><div class="pf-sub" data-i18n data-en="Fixed bills and instalments a month" '
+            'data-ms="Bil dan ansuran tetap setiap bulan">Fixed bills and instalments a month</div>'
+            f'<span class="rw-main priv">RM&nbsp;{total:,.0f}</span>{sub}</div><div>{_bill_weeks_html(items)}</div><div>{note}</div></div>{_BILL_WEEKS_JS}')
 
 
 # Jenis aset utk page Profile. Padanan PERTAMA menang ('cash trade' pelaburan mesti sebelum 'maybank' simpanan).

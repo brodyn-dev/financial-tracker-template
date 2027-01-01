@@ -152,6 +152,35 @@ def card_reload_fees(rows, tol_days=2):
     return out_rows
 
 
+def already_recorded(new_rows, master_rows):
+    """Rows of a new statement that another file already put in the ledger (e.g. an online history CSV, then the
+    official PDF of the same months). Proof needed: same account, date, running balance AND amount; a row the user
+    split into items counts when the parts of that day add up to it. Each ledger row is used once.
+    Returns {txn_id of the new row: [ledger rows]}."""
+    by_day = {}
+    for r in master_rows:
+        by_day.setdefault((r["bank_source"], r["date"]), []).append(r)
+    def signed(r):
+        return to_cents(r["money_in"] or 0) - to_cents(r["money_out"] or 0)
+    found, used = {}, set()
+    for n in new_rows:
+        if n["balance"] in ("", None):
+            continue
+        day = [r for r in by_day.get((n["bank_source"], n["date"]), [])
+               if r["txn_id"] not in used and r["source_file"] != n["source_file"]]
+        last = next((r for r in day if r["balance"] not in ("", None) and to_cents(r["balance"]) == to_cents(n["balance"])), None)
+        if last is None:
+            continue
+        match = [last]
+        if signed(last) != signed(n):   # split into items: only the last part keeps the balance
+            match += [r for r in day if r is not last and r["balance"] in ("", None)]
+            if sum(map(signed, match)) != signed(n):
+                continue
+        used.update(r["txn_id"] for r in match)
+        found[n["txn_id"]] = match
+    return found
+
+
 def cross_file_duplicates(rows):
     """Same account + date + amounts recorded from more than one source file (e.g. an online transaction
     history printout AND the official statement). txn_id differs because the text/source differs, so the

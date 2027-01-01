@@ -3,6 +3,9 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- Patterns page: three cards that give the answer first. A daily calendar with the biggest days, the top five categories with a bar per month, and toll trips by hour and plaza. The rest is folded. This replaces the plaza, category and toll heatmaps.
+- Regular bills are grouped by part of the month, and the current part opens by itself. Days are estimates from past payments.
+- Importing a statement that overlaps an earlier file no longer adds the same rows twice. A row is skipped only when account, date, amount and running balance all match.
 - "How many months you can last without income" now gives one answer first (cash only, usual spending), then a small table. Open a row to see which money it counts. Rows for ASNB, EPF and ASBF appear only if you have them.
 - Net worth: assets and debts are now two short cards, each with one bar and one row per kind. Open a row to see the accounts and funds inside it. The separate list of recurring payments is gone; the bill chart shows each last payment date instead.
 - Faster menus: code, styles and fonts are now separate files the browser keeps, page data is smaller, and newly typed spending is added after the page appears. Chrome, Edge and Brave also fetch the next page while you point at the menu. Pages with your figures are still never stored by the browser. Run the import once after updating, and restart nginx if you use Docker.

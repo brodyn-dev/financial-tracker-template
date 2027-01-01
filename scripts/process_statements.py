@@ -23,6 +23,7 @@ for _m in (ft_core, ft_parsers, ft_ledger, ft_render):
     globals().update({k: v for k, v in vars(_m).items() if not k.startswith("__")})
 from ft_paths import PROFILE  # noqa: E402
 from ft_core import *  # noqa: E402,F401,F403  (untuk pyflakes/IDE)
+from reconcile import already_recorded
 from ft_ledger import LEDGER_STATE  # noqa: E402
 
 def _acct_suffix_from_bank_source(bank_source):
@@ -435,8 +436,11 @@ def _main_impl():
             r["source_file"] = new_name
 
         added = 0
+        known = already_recorded([r for r in rows if r["txn_id"] not in master], master.values())
+        if known:
+            print(f"  -> {len(known)} baris sama (akaun, tarikh, jumlah, baki) dah direkod dari fail lain; tak ditambah lagi.")
         for r in rows:
-            if r["txn_id"] not in master:
+            if r["txn_id"] not in master and r["txn_id"] not in known:
                 master[r["txn_id"]] = r
                 added += 1
                 gone = absorb_matching_receipt(master, r)
