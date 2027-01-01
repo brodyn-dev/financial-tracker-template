@@ -2153,7 +2153,7 @@
         cb.setAttribute('aria-label', window.ftT('rcHave') + ': ' + x.r.description);
         if (x.links.length) cb.disabled = true;   // ada fail resit = sah, tak boleh nyah-tanda
         cb.addEventListener('change', function () { rcToggle(x.key, cb.checked); });
-        tdChk.appendChild(cb);
+        var tick = document.createElement('label'); tick.className = 'rc-tick'; tick.appendChild(cb); tdChk.appendChild(tick);   // the label gives a 44px touch area on a phone
         var tdL = document.createElement('td'); tdL.className = 'rc-linkcol';
         x.links.forEach(function (href, i) {
           var a = document.createElement('a'); a.href = encodeURI(href); a.target = '_blank'; a.rel = 'noopener';

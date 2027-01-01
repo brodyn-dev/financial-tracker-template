@@ -1137,3 +1137,24 @@ a.chip { text-decoration: none; }
 .how > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .how > .note { margin-top: var(--sp-2); max-width: 80ch; }
 @media (max-width: 60rem) { .how > summary { display: flex; align-items: center; } }
+
+/* Receipts to find (Tax) on a phone: tick, what + amount, then date + receipt link. No sideways scrolling. */
+@media (max-width: 40rem) {
+  .rc-group table, .rc-group :is(thead, tbody) { display: block; }
+  .rc-group thead tr, .rc-group tbody tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .rc-group thead tr { padding-right: var(--sp-3); border-bottom: 1px solid var(--gridline); }
+  .rc-group .table-wrap thead th { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; }
+  .rc-group .table-wrap thead th:nth-child(1) { justify-content: center; }
+  .rc-group .table-wrap thead th:is([data-sort-key="desc"], [data-sort-key="link"]) { display: none; }
+  .rc-group tbody tr { grid-template-areas: "c s a" "c d r"; gap: 0 var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--gridline); }
+  .rc-group thead tr { column-gap: var(--sp-2); }
+  .rc-group tbody tr:last-child { border-bottom: 0; }
+  .rc-group .table-wrap tbody td { padding: 0; border: 0; min-width: 0; }
+  .rc-group td:nth-child(1) { grid-area: c; }
+  .rc-group td:nth-child(2) { grid-area: d; font-size: 12px; color: var(--text-muted); }
+  .rc-group td:nth-child(3) { grid-area: s; align-self: start; font-weight: 500; overflow-wrap: anywhere; }
+  .rc-group td.amt { grid-area: a; align-self: start; font-weight: 600; text-align: right !important; }   /* align.html sets it inline */
+  .rc-group td:nth-child(5) { grid-area: r; }
+  .rc-group td:nth-child(5) a { display: flex !important; align-items: center; justify-content: flex-end; min-height: 44px; }
+  .rc-tick { display: grid; place-items: center; width: 44px; height: 44px; }
+}
