@@ -1007,6 +1007,7 @@ a.chip { text-decoration: none; }
   table[data-table="tx"] tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "s s a" "d k r"; gap: var(--sp-1) var(--sp-2); align-items: center; padding: var(--sp-3); border-bottom: 1px solid var(--gridline); }
   .table-wrap table[data-table="tx"] tbody td { padding: 0; border: 0; min-width: 0; }
   table[data-table="tx"] td:nth-child(1) { grid-area: d; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  table[data-table="tx"] tr.self-transfer td:nth-child(1) { color: inherit; }   /* the row is already faded: muted on top fails contrast */
   table[data-table="tx"] td:nth-child(2) { grid-area: s; align-self: start; font-weight: 500; overflow-wrap: anywhere; }
   table[data-table="tx"] td:nth-child(3) { grid-area: k; font-size: 12px; }
   table[data-table="tx"] td:nth-child(3) * { min-width: 0; overflow-wrap: anywhere; }
