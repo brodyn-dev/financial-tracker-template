@@ -30,8 +30,6 @@
     rows.sort(function (a, b) { return a[0][0] < b[0][0] ? -1 : (a[0][0] > b[0][0] ? 1 : 0); });
     all = data.transactions = rows.map(function (r) { return r[0]; });
     if (data.ids) data.ids = rows.map(function (r) { return r[1]; });
-    var sub = document.querySelector('.app-main > .sub');   // "14 transactions from 3 statements..."
-    if (sub) ['en', 'ms'].forEach(function (l) { sub.dataset[l] = sub.dataset[l].replace(/^\d+/, all.length); });
   };
 
   // Patterns page: daily and category totals instead of rows.

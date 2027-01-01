@@ -41,7 +41,7 @@ duplicate decision is visible (date + amount + description).
 | **Net Worth** | "What am I actually worth?" | Assets grouped by type with a composition bar, liabilities against assets, a net-worth trend, a month-end cash and wallets chart built from statement balances, and **runway**: how many months your reachable cash lasts without income, as meters per scenario. |
 | **Patterns** | "When and where do I spend?" | A daily spending calendar, toll trips by weekday and hour, toll plazas by month and categories by month, all as heatmaps. |
 | **Fuel & Toll Map** | "Where do I fill up and pay tolls?" | A heat map of fuel and toll visits (counts, not amounts). Place coordinates come from a local file you build yourself; only the base map tiles load from OpenStreetMap. |
-| **Tax** | "What can I claim?" | Malaysian income-tax reliefs by year of assessment, the zakat rebate, and a **Filing pack** that separates what is claimed with receipts from what is only potential. An **estimate card** applies the published LHDN rate table to your income, reliefs and rebates (a guide, not a tax computation). |
+| **Tax** | "What can I claim?" | Malaysian income-tax reliefs by year of assessment, the zakat rebate, and an **e-Filing summary** that separates what is claimed with receipts from what is only potential. An **estimate card** applies the published LHDN rate table to your income, reliefs and rebates (a guide, not a tax computation). |
 | **Upload** | "How do I get my data in?" | Drag and drop; the pipeline takes over. |
 
 ### What is different here
@@ -159,7 +159,7 @@ setiap satu dengan app sendiri. Time cukai pula, kau menyelongkar resit sampai p
 
 **Financial Tracker buat satu benda: kau letak penyata, dia susun semuanya dan tunjuk duit pergi mana.** Letak penyata bank/e-wallet/resit
 dalam `statements/raw/`, suruh Claude Code **"cek raw"**; dia baca, kategorikan (pelepasan cukai LHDN diutamakan), buang duplikat dan bina
-dashboard EN/BM: Ringkasan, Sejarah, Tahunan, Bulanan, Transaksi, Net Worth (termasuk runway), Patterns, Peta minyak & tol, Tax (Filing pack + anggaran cukai) dan Upload.
+dashboard EN/BM: Ringkasan, Sejarah, Tahunan, Bulanan, Transaksi, Net Worth (termasuk runway), Patterns, Peta minyak & tol, Tax (Ringkasan untuk e-Filing + anggaran cukai) dan Upload.
 
 - **Boleh dipercayai:** setiap parser ada semakan tally (baki awal +/- transaksi = baki akhir); kalau tak padan, fail ditolak.
 - **Kira sekali:** bayar kad kredit atau top-up dompet ialah pindahan, bukan belanja kedua; bayaran PayLater dipecah ikut item.

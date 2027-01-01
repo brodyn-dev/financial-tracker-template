@@ -1128,3 +1128,11 @@ a.chip { text-decoration: none; }
   .tx-act .rc-chip::after { content: none; }
   .tx-more { width: 100%; }
 }
+
+/* Long method notes stay closed behind "How this is worked out". */
+.how { margin-top: var(--sp-1); font-size: 12px; }
+.how > summary { width: fit-content; cursor: pointer; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.how > summary::-webkit-details-marker { display: none; }
+.how > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.how > .note { margin-top: var(--sp-2); max-width: 80ch; }
+@media (max-width: 60rem) { .how > summary { display: flex; align-items: center; } }

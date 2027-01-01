@@ -3,6 +3,7 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- Plain wording on every page in both languages: for example "Filing pack" is now "e-Filing summary" and "Runway" is "How many months you can last without income". Long method notes moved behind "How this is worked out".
 - Phone layout: five items in the bottom bar (the rest, theme and language are under "More"), Transactions as short rows grouped by day with filters behind one button, larger touch targets.
 - Security: nginx updated to 1.30.9, own account numbers hidden on the pages, optional encrypted backup on another disk (`scripts/secure_backup.py`).
 - "Add spending" form: type an expense on your phone and every page updates at once, without the PC. It can be edited or deleted on the Transactions page. Needs the Cloudflare setup; the button is hidden without it.

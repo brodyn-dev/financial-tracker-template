@@ -966,8 +966,8 @@
     if (f.m !== 'all' && income + expense < 1) {
       var pe = document.createElement('p');
       pe.textContent = lang === 'ms'
-        ? 'Belum ada transaksi bermakna untuk ' + periodLabel + '. Guna anak panah atau pilihan bulan untuk lihat bulan lain.'
-        : 'No meaningful transactions for ' + periodLabel + ' yet. Use the arrows or month picker to view another month.';
+        ? 'Belum ada transaksi untuk ' + periodLabel + '. Guna anak panah atau pilihan bulan untuk lihat bulan lain.'
+        : 'No transactions for ' + periodLabel + ' yet. Use the arrows or month picker to view another month.';
       el.appendChild(pe);
       return;
     }
@@ -1000,7 +1000,7 @@
       if (lang === 'ms') {
         p2.appendChild(document.createTextNode('Perbelanjaan terbesar ialah '));
         appendBold(p2, topLabel);
-        p2.appendChild(document.createTextNode(' (' + fmtRM(topVal) + ', ' + pct + '% drpd belanja).'));
+        p2.appendChild(document.createTextNode(' (' + fmtRM(topVal) + ', ' + pct + '% daripada belanja).'));
       } else {
         p2.appendChild(document.createTextNode('Your biggest expense was '));
         appendBold(p2, topLabel);
@@ -1018,7 +1018,7 @@
         if (Math.abs(diffPct) >= 1) {
           var p3 = document.createElement('p');
           if (lang === 'ms') {
-            p3.appendChild(document.createTextNode('Ni '));
+            p3.appendChild(document.createTextNode('Belanja '));
             appendBold(p3, (diffPct > 0 ? 'naik ' : 'turun ') + Math.abs(diffPct) + '%', diffPct > 0 ? 'hi-neg' : 'hi-pos');
             p3.appendChild(document.createTextNode(cutN ? ' berbanding hari yang sama (1-' + parseInt(cutN, 10) + ') bulan sebelumnya.' : ' berbanding bulan sebelumnya.'));
           } else {
@@ -1083,8 +1083,8 @@
         sideN.dataset.enMonthly = sideN.getAttribute('data-en'); sideN.dataset.msMonthly = sideN.getAttribute('data-ms');
       }
       var en1 = yrly ? 'Yearly Trend' : sideH.dataset.enMonthly, ms1 = yrly ? 'Trend Tahunan' : sideH.dataset.msMonthly;
-      var en2 = (!yrly && f.from) ? 'All Categories: last 12 months, income vs expenses by month. Pick a category (or click a row) to see its own trend.' : yrly ? 'All Categories: full history, income vs expenses by year. Earlier years only have receipts and tax documents, so they look smaller. Pick a category (or click a row) to see its own yearly trend.' : sideN.dataset.enMonthly;
-      var ms2 = (!yrly && f.from) ? 'Semua Kategori: 12 bulan terkini, masuk vs belanja tiap bulan. Pilih kategori (atau klik baris) untuk tengok corak dia sendiri.' : yrly ? 'Semua Kategori: sejarah penuh, masuk vs belanja tiap tahun. Tahun awal hanya ada resit dan dokumen cukai, jadi nampak kecil. Pilih kategori (atau klik baris) untuk tengok trend tahunannya.' : sideN.dataset.msMonthly;
+      var en2 = (!yrly && f.from) ? 'Income and spending every month. Pick a category to see just one.' : yrly ? 'Income and spending every year. Earlier years only have receipts and tax documents, so they look smaller. Pick a category to see just one.' : sideN.dataset.enMonthly;
+      var ms2 = (!yrly && f.from) ? 'Duit masuk dan belanja setiap bulan. Pilih kategori untuk tengok satu sahaja.' : yrly ? 'Duit masuk dan belanja setiap tahun. Tahun awal hanya ada resit dan dokumen cukai, jadi nampak kecil. Pilih kategori untuk tengok satu sahaja.' : sideN.dataset.msMonthly;
       sideH.setAttribute('data-en', en1); sideH.setAttribute('data-ms', ms1);
       sideN.setAttribute('data-en', en2); sideN.setAttribute('data-ms', ms2);
       sideH.textContent = window.FT_LANG === 'ms' ? ms1 : en1;
@@ -1644,9 +1644,9 @@
     // Potongan gaji drpd payslip (KWSP/PERKESO/PCB): gaji dlm ledger BERSIH, jadi ambil dr payslip_deductions.
     var ps = (DATA.payslipDeductions || {})[f.y];
     if (ps) {
-      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Payslip: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
-       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Payslip: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: ftCap('Gaji:SOCSO', 0, 350, f.y) },
-       { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Payslip: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
+      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Slip gaji: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
+       { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Slip gaji: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: ftCap('Gaji:SOCSO', 0, 350, f.y) },
+       { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Slip gaji: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
       ].forEach(function (r) {
         if (r.val > 0.01) items.push({ name: ms ? r.ms : r.en, spent: r.val, cap: r.cap, relief: ms ? r.rMs : r.rEn, note: '', none: false });
       });
@@ -2241,8 +2241,8 @@
     var ps = (DATA.payslipDeductions || {})[f.y];
     var fixedRows = [];
     if (ps) {
-      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Payslip: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: ftCap('Gaji:EPF', 0, 4000, f.y), amt: ps.kwsp });
-      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Payslip: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: ftCap('Gaji:SOCSO', 0, 350, f.y), amt: ps.perkeso });
+      if (ps.kwsp > 0.01) fixedRows.push({ name: ms ? 'Slip gaji: KWSP (pekerja)' : 'Payslip: EPF (employee)', cap: ftCap('Gaji:EPF', 0, 4000, f.y), amt: ps.kwsp });
+      if (ps.perkeso > 0.01) fixedRows.push({ name: ms ? 'Slip gaji: PERKESO (pekerja)' : 'Payslip: SOCSO (employee)', cap: ftCap('Gaji:SOCSO', 0, 350, f.y), amt: ps.perkeso });
     }
     // Gaya hidup ikut YA: sukan/gim dlm RM2,500 utama (<=YA 2023) + tambahan sukan; PC/telefon/tablet tambahan (YA 2020-2022); limpahan masuk kumpulan utama.
     var rl = ftRules(f.y), lf = rl.r && rl.r.lifestyle, meta = rl.meta || {}, spill = [];

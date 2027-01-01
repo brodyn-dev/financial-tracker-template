@@ -193,9 +193,9 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" data-i18n data-i18n-target="content"
-      data-en="Local-only personal finance dashboard - transactions, categories and net worth."
-      data-ms="Dashboard kewangan peribadi local-only - transaksi, kategori dan net worth."
-      content="Local-only personal finance dashboard - transactions, categories and net worth.">
+      data-en="Personal finance records: transactions, categories and net worth."
+      data-ms="Rekod kewangan peribadi: transaksi, kategori dan nilai bersih."
+      content="Personal finance records: transactions, categories and net worth.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#ffffff">
@@ -228,14 +228,14 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       {link("yearly.html", ("Yearly Expenses", "Perbelanjaan Tahunan"), "yearly")}
       {link("monthly.html", ("Monthly Expenses", "Perbelanjaan Bulanan"), "monthly")}
       {link("transactions.html", ("Transactions", "Transaksi"), "transactions")}
-      {link("profile.html", ("Net Worth Profile", "Profil Net Worth"), "profile")}
+      {link("profile.html", ("Net Worth", "Nilai bersih"), "profile")}
       {link("patterns.html", ("Patterns", "Corak Belanja"), "patterns")}
       {link("map.html", ("Fuel & Toll Map", "Peta Minyak & Tol"), "map")}
       {link("tax.html", ("Tax", "Cukai"), "tax")}
       {link("upload.html", ("Upload documents", "Muat naik dokumen"), "upload")}
       <button type="button" id="nav-more" class="{'active' if active in _MORE_PAGES else ''}" aria-haspopup="dialog">{_MORE_ICON}<span data-i18n data-en="More" data-ms="Lagi">More</span></button>
     </nav>
-    <div class="sidebar-foot" data-i18n data-en="Your data is private to you. Only map tiles (Map page) load from OpenStreetMap." data-ms="Data ini peribadi untuk awak. Hanya tile peta (page Peta) dimuat dari OpenStreetMap.">Your data is private to you. Only map tiles (Map page) load from OpenStreetMap.</div>
+    <div class="sidebar-foot" data-i18n data-en="Your data is private. Only the map images come from OpenStreetMap." data-ms="Data ini peribadi. Hanya gambar peta datang dari OpenStreetMap.">Your data is private. Only the map images come from OpenStreetMap.</div>
   </aside>
   <main class="app-main">
     <h1 data-i18n data-en="{esc(title_en)}" data-ms="{esc(title_ms)}">{esc(title_en)}</h1>

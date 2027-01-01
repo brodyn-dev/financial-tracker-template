@@ -204,7 +204,7 @@
           "relief": "Gaya hidup: sukan",
           "relief_en": "Lifestyle: sports",
           "ya2025_cap_rm": 1000,
-          "note": "Pendaftaran larian/sukan, gim, latihan; penganjur diluluskan Pesuruhjaya Sukan. Resit larian dimasukkan terus kategori ni. Gambar larian TIDAK disenaraikan dalam jadual LHDN (disemak 31 Dis 2026)",
+          "note": "Pendaftaran larian/sukan, gim, latihan; penganjur diluluskan Pesuruhjaya Sukan. Resit larian dimasukkan terus kategori ini. Gambar larian TIDAK disenaraikan dalam jadual LHDN (disemak 31 Dis 2026)",
           "note_en": "Race/sports registration, gym, training; organiser approved by the Commissioner of Sports. Race receipts go straight to this category; sports shoes/footwear are NOT eligible until YA 2027 (RM300 within the RM1,000) - tick manually if claiming. Race photos are NOT listed in the LHDN table (checked 31 Dec 2026)",
           "auto_exclude": ["kasut", "shoe", "footwear", "gambar larian", "race photo"]
         }
@@ -545,7 +545,7 @@
     "Gaji": {
       "income_tax": {
         "status": "mixed",
-        "note": "Pendapatan pekerjaan (s.13(1)(a) ITA). Sesetengah elaun mungkin dikecualikan (lihat Borang EC bahagian F). Gaji dalam ledger ialah BERSIH; angka bercukai rasmi = Borang EC.",
+        "note": "Pendapatan pekerjaan (s.13(1)(a) ITA). Sesetengah elaun mungkin dikecualikan (lihat Borang EC bahagian F). Gaji dalam rekod ialah BERSIH; angka bercukai rasmi = Borang EC.",
         "note_en": "Employment income (s.13(1)(a) ITA). Some allowances may be exempt (see Form EC section F). Ledger salary is NET; the official taxable figure is Form EC.",
         "source": "LHDN PR 5/2019 para 5.1; Borang EC"
       },
@@ -554,14 +554,14 @@
           "relief": "KWSP (dalam had insurans hayat+KWSP)",
           "relief_en": "EPF (within life insurance+EPF cap)",
           "ya2025_cap_rm": 4000,
-          "note": "Potongan payslip, tidak direkod (kita simpan gaji bersih)",
+          "note": "Potongan slip gaji, tidak direkod (kita simpan gaji bersih)",
           "note_en": "Payslip deduction, not recorded (we store net pay)"
         },
         {
           "relief": "PERKESO",
           "relief_en": "SOCSO",
           "ya2025_cap_rm": 350,
-          "note": "Potongan payslip, tidak direkod",
+          "note": "Potongan slip gaji, tidak direkod",
           "note_en": "Payslip deduction, not recorded"
         }
       ],
@@ -599,7 +599,7 @@
     "Dividen & Bonus Pelaburan": {
       "income_tax": {
         "status": "exempt",
-        "note": "Dividen unit amanah yang diluluskan Menteri Kewangan (cth ASB) dikecualikan.",
+        "note": "Dividen unit amanah yang diluluskan Menteri Kewangan (contohnya ASB) dikecualikan.",
         "note_en": "Dividends from Minister-approved unit trusts (e.g. ASB) are exempt.",
         "source": "Laman Pendapatan Dikecualikan LHDN"
       },
@@ -642,7 +642,7 @@
     "CCTV & Rumah Pintar": {
       "tax_relief": [
         {
-          "relief": "CCTV / mesin rincih sisa makanan (YA 2026, kongsi had RM2,500 dgn EV & kompos)",
+          "relief": "CCTV / mesin rincih sisa makanan (YA 2026, kongsi had RM2,500 dengan EV & kompos)",
           "relief_en": "CCTV / food waste grinder (YA 2026, shares RM2,500 cap with EV charging & composter)",
           "ya2025_cap_rm": 2500,
           "note": "Hanya pembelian + pemasangan CCTV/mesin rincih untuk kegunaan rumah, resit atas nama sendiri (PR 5/2026 6.16.3-6.16.4). Sekali setiap 2 tahun taksiran. Servis aircond/renovasi lain TAK layak; langganan CCTV belum disahkan",
@@ -688,7 +688,7 @@
           "relief": "TIADA - penginapan bukan pelepasan cukai individu",
           "relief_en": "NONE - accommodation is not an individual tax relief",
           "ya2025_cap_rm": 0,
-          "note": "Penginapan tugas rasmi yg dibayar balik majikan bukan pendapatan & bukan potongan (kesan bersih sifar). Yg tak dibayar balik pun bukan pelepasan individu. Rujukan: LHDN PR 5/2019; belum disahkan utk kes tertentu",
+          "note": "Penginapan tugas rasmi yang dibayar balik majikan bukan pendapatan & bukan potongan (kesan bersih sifar). Yang tak dibayar balik pun bukan pelepasan individu. Rujukan: LHDN PR 5/2019; belum disahkan untuk kes tertentu",
           "note_en": "Official-duty lodging reimbursed by the employer is neither income nor deductible (net zero). Unreimbursed lodging is not an individual relief either. Ref: LHDN PR 5/2019; unverified for specific cases"
         }
       ],
