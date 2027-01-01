@@ -74,6 +74,7 @@ a { color: inherit; }
 }
 .app-sidebar .brand { display: flex; align-items: center; gap: var(--sp-2); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 2px; }
 .app-sidebar .brand svg { width: 18px; height: 18px; flex: none; color: var(--series-1); }
+.app-sidebar .brand-owner { font-size: 14px; font-weight: 600; color: var(--series-1); }
 .app-sidebar .brand-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 24px; }
 .app-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .app-sidebar nav a {
@@ -683,6 +684,7 @@ tr.self-transfer .tx-ed { color: inherit; }   /* baris dah dipudarkan 0.62: warn
     flex-wrap: wrap; gap: 4px 16px; padding: 16px; border-right: none; border-bottom: 1px solid var(--border);
   }
   .app-sidebar .brand-sub { display: none; }
+  .app-sidebar .brand-owner { margin-left: auto; }
   .app-sidebar { padding: 12px 16px; }
   /* Telefon: 3 toggle bungkus ke beberapa baris; beri jarak bawah supaya baris EN/BM tak rapat dgn tajuk brand. */
   .lang-bar { gap: 8px; padding: 12px 16px 8px; }
@@ -1017,21 +1019,4 @@ a.chip { text-decoration: none; }
   table[data-table] td:only-child { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
   #txn-slot .table-wrap thead th { padding: var(--sp-3) var(--sp-1); }   /* the one-category list has its own padding rule */
   #txn-slot .table-wrap tbody td { padding: 0; }
-}
-
-/* Accent "plum" (profile.json -> accent): the same app in another colour, so two people's apps are easy to tell apart.
-   Tokens only, one block per theme. Red and green keep their meaning (money out, good). */
-:root[data-accent="plum"]:not([data-theme="midnight"]) {
-  --surface-2: #f7f1f9; --page-plane: #f0e5f4; --text-muted: #61566a;
-  --gridline: #e2d5e7; --baseline: #d2c1d8; --track: #e9dfed;
-  --focus-ring: #8a3091; --series-1: #8a3091; --bar-neutral: #a445ac; --accent: #a445ac; --accent-light: #a445ac;
-  --heat-1: #bb66c3; --heat-2: #9c48a5; --heat-3: #7b3184; --heat-4: #561c5e;
-}
-:root[data-accent="plum"][data-theme="midnight"] {
-  --surface-1: #1b0f21; --surface-2: #2f1b39; --page-plane: #0a050d; --nav-bar: #140a19; --on-inverse: #0a050d;
-  --text-primary: #f9f1fb; --text-secondary: #eadbee; --text-muted: #c6adcd;
-  --gridline: #33203c; --baseline: #6b4877;
-  --focus-ring: #dfa3e6; --series-1: #dfa3e6; --bar-neutral: #a566ae; --accent: #a566ae; --accent-light: #dfa3e6;
-  --heat-1: #a84fb2; --heat-2: #c982d1; --heat-3: #dfaee4; --heat-4: #f1d8f4;
-  --glow-a: rgba(165,102,174,0.45); --glow-b: rgba(74,24,84,0.75);
 }

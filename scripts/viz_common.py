@@ -126,6 +126,19 @@ _NAV_ICONS = {
 }
 
 
+OWNER, HELPER = PROFILE["owner"], PROFILE["helper"]
+
+
+def _who_js():
+    """Names for the pages' own sentences; with a helper, the texts that would say "tell Claude" name that person."""
+    js = f"window.FT_PROFILE = {to_json({'fullFrom': PROFILE['full_records_from'], 'owner': OWNER})}; "
+    js += f"Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE['category_labels_en'])});"
+    if HELPER:
+        js += (f" Object.assign(window.FT_I18N.en, {to_json({'sgSent': f'Suggestion sent. {HELPER} will check it.', 'sgFail': 'Could not send. Please try again later.'})});"
+               f" Object.assign(window.FT_I18N.ms, {to_json({'sgSent': f'Cadangan dihantar. {HELPER} akan semak.', 'sgFail': 'Gagal hantar. Cuba lagi nanti.'})});")
+    return js
+
+
 def app_shell(active, title, subtitle, body_html, extra_head=""):
     """title/subtitle: (english, malay) tuples - EN is baked as the literal
     default content (default language = EN, zero FOUC for first-time
@@ -144,8 +157,10 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
                 f'<span class="nl-long" data-i18n data-en="{esc(label_en)}" data-ms="{esc(label_ms)}">{esc(label_en)}</span>'
                 f'<span class="nl-short" aria-hidden="true" data-i18n data-en="{esc(short[0])}" data-ms="{esc(short[1])}">{esc(short[0])}</span></a>')
 
+    tab = f"{esc(OWNER)}: " if OWNER else ""
+    owner_html = f'<div class="brand-owner" data-user>{esc(OWNER)}</div>' if OWNER else ""
     return f"""<!DOCTYPE html>
-<html lang="en" data-theme="light" data-accent="{PROFILE["accent"]}">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,10 +175,10 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}})}})</script>
-<title data-i18n data-en="{esc(title_en)} - {esc(PROFILE["app_name"])}" data-ms="{esc(title_ms)} - {esc(PROFILE["app_name"])}">{esc(title_en)} - {esc(PROFILE["app_name"])}</title>
+<title data-i18n data-en="{tab}{esc(title_en)} - Financial Tracker" data-ms="{tab}{esc(title_ms)} - Financial Tracker">{tab}{esc(title_en)} - Financial Tracker</title>
 <style>{BASE_CSS}</style>
 {LANG_JS_HEAD}
-<script>window.FT_PROFILE = {to_json({"fullFrom": PROFILE["full_records_from"]})}; Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE["category_labels_en"])});</script>
+<script>{_who_js()}</script>
 <script>{CAT_ICONS_JS}</script>
 <script>try{{if(localStorage.getItem('ftPrivacy')==='1')document.documentElement.classList.add('privacy')}}catch(e){{}}</script>
 {extra_head}
@@ -184,8 +199,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 </div>
 <div class="app-shell">
   <aside class="app-sidebar">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>{esc(PROFILE["app_name"])}</div>
-    <div class="brand-sub" data-i18n data-en="Personal finance dashboard" data-ms="Dashboard kewangan peribadi">Personal finance dashboard</div>
+    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>Financial Tracker</div>
+    {owner_html}<div class="brand-sub" data-i18n data-en="Personal finance dashboard" data-ms="Dashboard kewangan peribadi">Personal finance dashboard</div>
     <nav>
       {link("index.html", ("Overview", "Ringkasan"), "overview")}
       {link("yearly.html", ("Yearly Expenses", "Perbelanjaan Tahunan"), "yearly")}

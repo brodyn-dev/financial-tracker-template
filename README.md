@@ -105,7 +105,7 @@ python examples/make_demo_data.py --clean   # remove demo data before using real
 3. Put statements/receipts in `statements/raw/` (or use the Upload page), then tell Claude: **"check raw"**.
 4. Claude parses, renames files into `statements/parsed/`, updates the ledger and rebuilds the dashboard.
 
-**Settings:** copy `profile.example.json` to `profile.json` (gitignored) for the app name, its colour (`blue` or `plum`), account names, the first month with complete statements and the language of the update script. Every setting is explained in `scripts/ft_paths.py`.
+**Settings:** copy `profile.example.json` to `profile.json` (gitignored) for your name (`owner`, used in the greeting), who processes your documents (`helper`, if not you), account names, the first month with complete statements and the language of the update script. Every setting is explained in `scripts/ft_paths.py`.
 
 **Tracking for someone else too?** Do not copy the app. Give each person a data folder with its own `categories.json` and `profile.json` (with a different `offsite_dir`), then set `FT_HOME` to that folder when you run a script:
 

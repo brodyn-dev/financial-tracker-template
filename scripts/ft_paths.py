@@ -13,12 +13,9 @@ ROOT = Path(os.environ.get("FT_HOME") or CODE).resolve()
 if not (ROOT / "categories.json").is_file():   # a typo must never create a second, empty ledger somewhere
     raise SystemExit(f"RALAT: FT_HOME bukan folder data (categories.json tiada): {ROOT}")
 
-ACCENTS = ("blue", "plum")          # colour sets in base.css and pwa_assets.py
-
 DEFAULTS = {
-    "app_name": "Financial Tracker",   # shown in the sidebar, the browser tab and when installed
-    "short_name": "FinTracker",     # under the icon on a phone: 12 characters or fewer
-    "accent": "blue",               # one of ACCENTS, so two people's apps are easy to tell apart
+    "owner": "",                    # whose money this is: greeted by name, shown under the app name. "" = no name
+    "helper": "",                   # who processes the documents, when that is not the owner (changes the instructions)
     "full_records_from": "",        # "YYYY-MM": first month with complete bank statements; earlier Net is hidden
     "language": "en",               # messages of update.py: "en" or "ms" (pages switch language by themselves)
     "offsite_dir": "FinancialTracker-backups",   # second backup, inside the user's home folder. One per person.
@@ -37,8 +34,6 @@ def load_profile(path):
     unknown = set(data) - set(DEFAULTS)
     if unknown:
         raise SystemExit(f"RALAT: tetapan tak dikenali dalam {path}: {', '.join(sorted(unknown))}")
-    if data.get("accent", "blue") not in ACCENTS:
-        raise SystemExit(f"RALAT: accent mesti salah satu: {', '.join(ACCENTS)} ({path})")
     return {**DEFAULTS, **data}
 
 

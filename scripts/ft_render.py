@@ -10,7 +10,7 @@ import pdfplumber
 from ft_paths import CODE, PROFILE
 from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
 import ft_geo
-from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
+from viz_common import HELPER, DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
 
 def _income_tax_map():
     """{kategori pendapatan: {status, note, note_en, source}} dari categories.json.
@@ -176,12 +176,14 @@ _KPI_ROW_HTML = _asset("kpi_row.html")
 
 _TXN_TABLE_HEADER_HTML = _asset("txn_table_header.html")
 
+_ASK_EN = f"tell {esc(HELPER)} what each one was." if HELPER else "tell Claude the correct category so categories.json can be updated."
+_ASK_MS = f"beritahu {esc(HELPER)} setiap satu itu untuk apa." if HELPER else "beritahu Claude kategori yang betul supaya categories.json boleh dikemas kini."
 _LAIN_LAIN_HTML = f"""
   <h2 id="lain-lain-heading" class="warn" style="display:none"></h2>
   <div class="note warn" id="lain-lain-note" style="display:none" data-i18n
-       data-en="These transactions fall under 'Other' because they did not match any keyword. Review them and tell Claude the correct category so categories.json can be updated."
-       data-ms="Transaksi ni masuk 'Lain-lain' sebab tak match keyword apa-apa. Semak dan bagitau Claude kategori yang betul supaya categories.json boleh dikemaskini.">
-    These transactions fall under 'Other' because they did not match any keyword. Review them and tell Claude the correct category so categories.json can be updated.
+       data-en="These transactions fall under 'Other' because they did not match any keyword. Review them and {_ASK_EN}"
+       data-ms="Transaksi ni masuk 'Lain-lain' sebab tak match keyword apa-apa. Semak dan {_ASK_MS}">
+    These transactions fall under 'Other' because they did not match any keyword. Review them and {_ASK_EN}
   </div>
   <div class="table-wrap" id="lain-lain-wrap" style="display:none; margin-bottom:24px">
     <table data-table="lain"><thead>{_TXN_TABLE_HEADER_HTML}</thead>
@@ -331,7 +333,7 @@ def _statement_freshness(rows):
     return [{"name": mask_acct(k), "last": v} for k, v in sorted(last.items()) if v >= cutoff]
 
 
-_HOME_HTML = _asset("home.html").replace("__EXTRA__", """<details class="fresh" id="freshness" hidden>
+_HOME_HTML = '<div class="narrative" id="hm-say"></div>\n' + _asset("home.html").replace("__EXTRA__", """<details class="fresh" id="freshness" hidden>
     <summary id="fresh-sum"></summary>
     <div class="fresh-list" id="fresh-list"></div>
     <a class="fresh-up" href="upload.html" data-i18n data-en="Upload a statement" data-ms="Muat naik penyata">Upload a statement</a>
@@ -478,11 +480,11 @@ def generate_tax(records_by_id):
   <div id="tax-page-marker" hidden></div>
   <div class="tax-page">
   <details class="tax-disc">
-    <summary data-i18n data-en="Not tax advice. Guide built from your own documents. Sources and limits" data-ms="Bukan nasihat cukai. Panduan daripada dokumen kau sendiri. Sumber dan had">Not tax advice. Guide built from your own documents. Sources and limits</summary>
+    <summary data-i18n data-en="Not tax advice. Guide built from your own documents. Sources and limits" data-ms="Bukan nasihat cukai. Panduan daripada dokumen awak sendiri. Sumber dan had">Not tax advice. Guide built from your own documents. Sources and limits</summary>
     <div class="tax-disc-body">
     <p class="priv" style="margin:0 0 8px;font-size:13px" data-i18n
        data-en="This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps and relief groups follow LHDN's table for each year of assessment (YA 2019 to 2025 checked on hasil.gov.my on 4 Dec 2026 and kept in tax_rules.json); a year not recorded yet, such as YA 2026, uses the latest recorded year. Some YA rules, such as the extra RM2,500 for a PC, smartphone or tablet in YA 2021, should be confirmed in that year's Form BE notes. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing)."
-       data-ms="Page ni panduan rekod peribadi yang dijana auto daripada dokumen kau sendiri. Ia BUKAN nasihat cukai dan BUKAN pengiraan rasmi LHDN. Had dan kumpulan pelepasan ikut jadual LHDN bagi setiap tahun taksiran (YA 2019 hingga 2025 disemak di hasil.gov.my pada 4 Dis 2026 dan disimpan dalam tax_rules.json); tahun yang belum direkod, seperti YA 2026, guna tahun terkini yang direkod. Sesetengah peraturan YA, seperti tambahan RM2,500 untuk PC, telefon pintar atau tablet YA 2021, patut disahkan dalam nota Borang BE tahun itu. Item baru YA 2026 (fi masuk pelancongan, CCTV / mesin rincih sisa makanan, pusat jagaan harian dan transit, vaksin NPRA) ikut Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026); perubahan YA 2026 lain belum disahkan. Padanan kategori kepada pelepasan hanya cadangan: bukan semua item layak dan resit rasmi diperlukan. Angka rasmi kau ialah Borang EC (majikan) dan penilaian LHDN. Sahkan dengan LHDN atau ejen cukai berlesen sebelum failkan di MyTax (e-Filing).">This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps and relief groups follow LHDN's table for each year of assessment (YA 2019 to 2025 checked on hasil.gov.my on 4 Dec 2026 and kept in tax_rules.json); a year not recorded yet, such as YA 2026, uses the latest recorded year. Some YA rules, such as the extra RM2,500 for a PC, smartphone or tablet in YA 2021, should be confirmed in that year's Form BE notes. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing).</p>
+       data-ms="Page ni panduan rekod peribadi yang dijana auto daripada dokumen awak sendiri. Ia BUKAN nasihat cukai dan BUKAN pengiraan rasmi LHDN. Had dan kumpulan pelepasan ikut jadual LHDN bagi setiap tahun taksiran (YA 2019 hingga 2025 disemak di hasil.gov.my pada 4 Dis 2026 dan disimpan dalam tax_rules.json); tahun yang belum direkod, seperti YA 2026, guna tahun terkini yang direkod. Sesetengah peraturan YA, seperti tambahan RM2,500 untuk PC, telefon pintar atau tablet YA 2021, patut disahkan dalam nota Borang BE tahun itu. Item baru YA 2026 (fi masuk pelancongan, CCTV / mesin rincih sisa makanan, pusat jagaan harian dan transit, vaksin NPRA) ikut Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026); perubahan YA 2026 lain belum disahkan. Padanan kategori kepada pelepasan hanya cadangan: bukan semua item layak dan resit rasmi diperlukan. Angka rasmi awak ialah Borang EC (majikan) dan penilaian LHDN. Sahkan dengan LHDN atau ejen cukai berlesen sebelum failkan di MyTax (e-Filing).">This page is a personal record-keeping guide built automatically from your own documents. It is NOT tax advice and NOT an official LHDN calculation. Caps and relief groups follow LHDN's table for each year of assessment (YA 2019 to 2025 checked on hasil.gov.my on 4 Dec 2026 and kept in tax_rules.json); a year not recorded yet, such as YA 2026, uses the latest recorded year. Some YA rules, such as the extra RM2,500 for a PC, smartphone or tablet in YA 2021, should be confirmed in that year's Form BE notes. New YA 2026 items (tourism entrance fees, CCTV / food waste grinder, day-care and transit centres, NPRA vaccines) follow LHDN Public Ruling No. 5/2026 (4 Nov 2026); other YA 2026 changes are not verified. Matching a category to a relief is only a suggestion: not every item qualifies and official receipts are required. Your official figures are your Form EC (employer) and the LHDN assessment. Confirm with LHDN or a licensed tax agent before you file in MyTax (e-Filing).</p>
 
     <div style="font-size:13px;font-weight:600;margin:8px 0 4px" data-i18n data-en="Sources (Lembaga Hasil Dalam Negeri Malaysia)" data-ms="Sumber (Lembaga Hasil Dalam Negeri Malaysia)">Sources (Lembaga Hasil Dalam Negeri Malaysia)</div>
     <ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.6">
@@ -490,7 +492,7 @@ def generate_tax(records_by_id):
       <li><a href="https://www.hasil.gov.my/wp-content/uploads/20261104-PR-5_Taxation-Of-A-Resident-Individualpart-I-Gifts-Or-Contributions-And-Allowable-Deductions.pdf" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes" data-ms="Ketetapan Umum LHDN No. 5/2026 (4 Nov 2026): pelepasan individu pemastautin, perubahan YA 2026">LHDN Public Ruling No. 5/2026 (4 Nov 2026): resident individual reliefs, YA 2026 changes</a></li>
       <li><a href="https://www.hasil.gov.my/en/individu/" target="_blank" rel="noopener noreferrer" data-i18n data-en="LHDN: Individual portal (exempt income, filing guides)" data-ms="LHDN: Portal individu (pendapatan dikecualikan, panduan pemfailan)">LHDN: Individual portal (exempt income, filing guides)</a></li>
       <li data-i18n data-en="LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my" data-ms="Ketetapan Umum LHDN No. 5/2019 (pendapatan pekerjaan: perjalanan/petrol/tol, parkir dan elaun makan) - cari 'Public Ruling 5/2019' di hasil.gov.my">LHDN Public Ruling No. 5/2019 (employment income: travel/petrol/toll, parking and meal allowances) - search 'Public Ruling 5/2019' on hasil.gov.my</li>
-      <li data-i18n data-en="Your own documents: Form EC (employer), Form BE and official zakat statements" data-ms="Dokumen kau sendiri: Borang EC (majikan), Borang BE dan penyata zakat rasmi">Your own documents: Form EC (employer), Form BE and official zakat statements</li>
+      <li data-i18n data-en="Your own documents: Form EC (employer), Form BE and official zakat statements" data-ms="Dokumen awak sendiri: Borang EC (majikan), Borang BE dan penyata zakat rasmi">Your own documents: Form EC (employer), Form BE and official zakat statements</li>
     </ul>
     <div class="note" data-i18n data-en="Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my." data-ms="Pautan disemak 3 Dis 2026. LHDN mungkin ubah susunan laman web; kalau pautan berubah, cari tajuk di hasil.gov.my.">Links checked 3 Dec 2026. LHDN may reorganise its website; if a link moves, search the title on hasil.gov.my.</div>
     </div>
@@ -524,9 +526,9 @@ def generate_tax(records_by_id):
     <h2 id="tax-est-title" data-i18n data-en="Tax estimate" data-ms="Anggaran cukai">Tax estimate</h2>
     <div class="note" data-i18n
          data-en="How much income tax you would owe, from LHDN's published resident rates and the reliefs in the Filing pack below. Estimate only, not an official LHDN calculation."
-         data-ms="Berapa cukai pendapatan yang kau kena bayar, ikut kadar penduduk LHDN dan relief dalam Filing pack di bawah. Anggaran sahaja, bukan pengiraan rasmi LHDN.">How much income tax you would owe, from LHDN's published resident rates and the reliefs in the Filing pack below. Estimate only, not an official LHDN calculation.</div>
+         data-ms="Berapa cukai pendapatan yang awak kena bayar, ikut kadar penduduk LHDN dan relief dalam Filing pack di bawah. Anggaran sahaja, bukan pengiraan rasmi LHDN.">How much income tax you would owe, from LHDN's published resident rates and the reliefs in the Filing pack below. Estimate only, not an official LHDN calculation.</div>
     <div class="te-in">
-      <label for="te-salary" data-i18n data-en="What if my gross salary is (RM a month)" data-ms="Kalau gaji kasar aku (RM sebulan)">What if my gross salary is (RM a month)</label>
+      <label for="te-salary" data-i18n data-en="What if my gross salary is (RM a month)" data-ms="Kalau gaji kasar saya (RM sebulan)">What if my gross salary is (RM a month)</label>
       <input id="te-salary" type="number" inputmode="decimal" min="0" step="100">
     </div>
     <div class="note" id="te-src"></div>
@@ -1452,7 +1454,7 @@ def generate_profile(records_by_id):
     if total_assets and total_liabilities:
         ratio = total_assets / total_liabilities
         narrative_bits_en.append(f"Your assets are <b>{ratio:,.1f}x</b> larger than your liabilities.")
-        narrative_bits_ms.append(f"Aset anda <b>{ratio:,.1f}x</b> ganda lebih besar drpd hutang.")
+        narrative_bits_ms.append(f"Aset awak <b>{ratio:,.1f}x</b> ganda lebih besar drpd hutang.")
     elif total_assets and not total_liabilities:
         narrative_bits_en.append("No liabilities recorded yet - every balance below is an asset.")
         narrative_bits_ms.append("Tiada hutang direkod buat masa ni - semua baki di bawah ialah aset.")
@@ -1521,6 +1523,19 @@ def generate_profile(records_by_id):
 
 
 UPLOAD_BODY = _asset("upload_body.html")
+UPLOAD_SUB = ("Send statements, receipts and tax documents to the raw folder from any device.",
+              "Hantar penyata, resit dan dokumen cukai ke folder raw dari mana-mana peranti.")
+if HELPER:   # someone else processes the documents: say who, without the folder and command details
+    UPLOAD_SUB = (f"Send your receipts and bills here. {HELPER} adds them to your records.",
+                  f"Hantar resit dan bil awak di sini. {HELPER} akan masukkan ke dalam rekod awak.")
+    _up = (f"Your files wait in a private inbox until {HELPER} collects them, so new spending does not appear straight away. "
+           "Allowed: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, up to 25 MB each. Uploaded files cannot be opened again from this page.",
+           f"Fail awak menunggu dalam peti masuk peribadi sampai {HELPER} mengambilnya, jadi belanja baru tak terus muncul. "
+           "Dibenarkan: PDF, JPG, PNG, CSV, XLSX, HEIC, WEBP, maks 25 MB setiap satu. Fail yang dihantar tak boleh dibuka semula dari page ni.")
+    UPLOAD_BODY, _n = re.subn(r'<div class="note" data-i18n data-en="Opened on your PC.*?</div>',
+                              lambda m: f'<div class="note" data-i18n data-en="{esc(_up[0])}" data-ms="{esc(_up[1])}">{esc(_up[0])}</div>',
+                              UPLOAD_BODY, flags=re.S)
+    assert _n == 1, "upload_body.html: note not found"
 
 
 TXN_PAGE_BODY = _asset("txn_page_body.html")
@@ -1545,7 +1560,7 @@ def generate_patterns(records_by_id):
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     html_out = app_shell(
         "patterns", ("Spending Patterns", "Corak Belanja"),
-        ("Your spending day by day: which days were heavy, which were quiet.", "Belanja anda hari demi hari: hari mana berat, hari mana senyap."),
+        ("Your spending day by day: which days were heavy, which were quiet.", "Belanja awak hari demi hari: hari mana berat, hari mana senyap."),
         _patterns_html(rows),
     )
     PATTERNS_PATH.parent.mkdir(exist_ok=True)
@@ -1559,7 +1574,7 @@ def generate_map(records_by_id):
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     html_out = app_shell(
         "map", ("Fuel & Toll Map", "Peta Minyak & Tol"),
-        ("Where you fill up and pay toll, by number of visits.", "Tempat anda isi minyak dan bayar tol, ikut bilangan lawatan."),
+        ("Where you fill up and pay toll, by number of visits.", "Tempat awak isi minyak dan bayar tol, ikut bilangan lawatan."),
         _map_html(rows),
         extra_head='<link rel="stylesheet" href="vendor/leaflet/leaflet.css">',
     )
@@ -1572,8 +1587,7 @@ def generate_map(records_by_id):
 def generate_upload():
     html_out = app_shell(
         "upload", ("Upload documents", "Muat naik dokumen"),
-        ("Send statements, receipts and tax documents to the raw folder from any device.",
-         "Hantar penyata, resit dan dokumen cukai ke folder raw dari mana-mana peranti."),
+        UPLOAD_SUB,
         UPLOAD_BODY,
     )
     UPLOAD_PATH.parent.mkdir(exist_ok=True)

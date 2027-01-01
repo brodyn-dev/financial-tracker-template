@@ -973,17 +973,19 @@
     }
 
     // Round 176: nombor Masuk/Belanja/Net sudah ada pada hero + kad KPI -> ayat ini hanya beri tempoh + arah (tanpa ulang nombor).
-    var p1 = document.createElement('p');
+    var p1 = document.createElement('p'), who = window.FT_PROFILE.owner;
     var dirKnown = !isIncomplete(rows) && Math.abs(income - expense) >= 0.005;
     var overspent = expense > income;
     if (lang === 'ms') {
-      p1.appendChild(document.createTextNode((spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + (dirKnown ? ', ' : '.')));
+      p1.appendChild(document.createTextNode(!who ? (spanFrom ? 'Dari ' : 'Dalam ') + periodLabel + (dirKnown ? ', ' : '.')
+        : dirKnown ? who + (spanFrom ? ', dari ' : ', dalam ') + periodLabel + ' ' : 'Ini belanja ' + who + (spanFrom ? ' dari ' : ' dalam ') + periodLabel + '.'));
       if (dirKnown) {
-        appendBold(p1, overspent ? 'belanja melebihi pendapatan' : 'pendapatan melebihi belanja', overspent ? 'hi-neg' : 'hi-pos');
+        appendBold(p1, overspent ? (who ? 'belanja awak melebihi pendapatan' : 'belanja melebihi pendapatan') : (who ? 'pendapatan awak melebihi belanja' : 'pendapatan melebihi belanja'), overspent ? 'hi-neg' : 'hi-pos');
         p1.appendChild(document.createTextNode('.'));
       }
     } else {
-      p1.appendChild(document.createTextNode((spanFrom ? 'From ' : 'In ') + periodLabel + (dirKnown ? ', ' : '.')));
+      p1.appendChild(document.createTextNode(!who ? (spanFrom ? 'From ' : 'In ') + periodLabel + (dirKnown ? ', ' : '.')
+        : dirKnown ? who + (spanFrom ? ', from ' : ', in ') + periodLabel + ' ' : 'This is ' + who + "'s spending " + (spanFrom ? 'from ' : 'in ') + periodLabel + '.'));
       if (dirKnown) {
         appendBold(p1, overspent ? 'you spent more than you brought in' : 'you brought in more than you spent', overspent ? 'hi-neg' : 'hi-pos');
         p1.appendChild(document.createTextNode('.'));
@@ -2537,6 +2539,11 @@
     // An unfinished month is compared with the same days of the month before, never with the whole month.
     var prev = real.filter(function (t) { return t.date.slice(0, 7) === prevYM && !(cut && t.date.slice(8, 10) > cut); });
     var now = spent(rows), before = spent(prev);
+    var who = window.FT_PROFILE.owner, h1 = document.querySelector('.app-main h1');
+    if (who && h1) {
+      var hr = new Date().getHours(); h1.removeAttribute('data-i18n');   // the greeting replaces the page name
+      h1.textContent = window.ftT(hr < 12 ? 'hiMorning' : hr < 14 ? 'hiNoon' : hr < 19 ? 'hiAfternoon' : 'hiEvening') + ', ' + who;
+    }
     $('hm-label').textContent = window.ftFmt('hmSpent', [ymTxt(ym)]);
     hero($('hm-spent'), now);
     $('hm-asof').textContent = rows.length ? window.ftFmt('hmAsOf', [dayTxt(rows[rows.length - 1].date)]) : window.ftT('noData');
@@ -2549,6 +2556,15 @@
     if ($('hm-income')) setMoney($('hm-income'), fmtRM(rows.reduce(function (s, r) { return s + incOf(r); }, 0)));
     var byCat = categoryTotals(rows), prevCat = categoryTotals(prev), list = $('hm-cats');
     var top = Object.keys(byCat).filter(function (k) { return byCat[k] > 0.01; }).sort(function (a, b) { return byCat[b] - byCat[a]; }).slice(0, 5);
+    var say = $('hm-say'); say.textContent = '';
+    if (top.length) {
+      var p = document.createElement('p'), bits = window.ftT('hmSay').split('{1}');
+      p.appendChild(document.createTextNode(bits[0].replace('{0}', ymTxt(ym))));
+      var b = document.createElement('b'); b.textContent = window.ftCatLabel(top[0]); p.appendChild(b);
+      p.appendChild(document.createTextNode(bits[1].replace('{2}', Math.round(byCat[top[0]] / Math.max(now, 0.01) * 100))
+        + ' ' + window.ftT(DATA.transactions[0].date.slice(0, 7) === ym ? 'hmFirst' : pct === null || pct === 0 ? 'hmSameSay' : pct > 0 ? 'hmUpSay' : 'hmDownSay')));
+      say.appendChild(p);
+    }
     list.textContent = '';
     top.forEach(function (cat) {
       var a = document.createElement('a'); a.className = 'cat-row'; a.href = 'monthly.html#cat=' + encodeURIComponent(cat);

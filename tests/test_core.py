@@ -579,6 +579,23 @@ class TestCategoryIcons(unittest.TestCase):
         self.assertEqual([c for c in cats if c not in used], [])
 
 
+class TestOwnerName(unittest.TestCase):
+    def page(self, owner, helper=""):
+        import viz_common as v
+        from unittest import mock
+        with mock.patch.object(v, "OWNER", owner), mock.patch.object(v, "HELPER", helper):
+            return v.app_shell("tax", ("Tax", "Cukai"), ("a", "b"), "")
+
+    def test_name_is_shown_only_when_set(self):
+        named, plain = self.page("Ali <b>", "Abu"), self.page("")
+        self.assertIn('<div class="brand-owner" data-user>Ali &lt;b&gt;</div>', named)
+        self.assertIn("Abu will check it", named)
+        self.assertNotIn('class="brand-owner"', plain)
+        self.assertIn(">Tax - Financial Tracker</title>", plain)
+        for html in (named, plain):   # the app itself keeps one name for everyone
+            self.assertIn("</svg>Financial Tracker</div>", html)
+
+
 class TestDashboardCss(unittest.TestCase):
     def test_base_css_braces_balanced(self):
         css = (Path(__file__).resolve().parent.parent / "scripts" / "assets" / "base.css").read_text(encoding="utf-8")
@@ -730,18 +747,8 @@ class TestDataFolder(unittest.TestCase):
             (home / "profile.json").write_text('{"offsite_dir": "Someone-backups"}', encoding="utf-8")
             r = self.run_paths(home)
             self.assertEqual(r.stdout.split("\n")[:2], [str((home / "transactions_master.csv").resolve()), "Someone-backups"], r.stderr)
-            for bad in ('{"offsite_dri": "typo"}', '{"accent": "pink"}'):
-                (home / "profile.json").write_text(bad, encoding="utf-8")
-                self.assertNotEqual(self.run_paths(home).returncode, 0)
-
-    def test_every_accent_has_colours(self):
-        import ft_paths
-        root = Path(__file__).resolve().parent.parent / "scripts"
-        css, pwa = (root / "assets" / "base.css").read_text(encoding="utf-8"), (root / "pwa_assets.py").read_text(encoding="utf-8")
-        for a in ft_paths.ACCENTS:
-            self.assertIn(f'"{a}": (', pwa)
-            if a != "blue":   # blue is the base palette
-                self.assertEqual(css.count(f':root[data-accent="{a}"]'), 2)
+            (home / "profile.json").write_text('{"offsite_dri": "typo"}', encoding="utf-8")
+            self.assertNotEqual(self.run_paths(home).returncode, 0)
 
 
 if __name__ == "__main__":
