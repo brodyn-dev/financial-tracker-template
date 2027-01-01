@@ -12,7 +12,7 @@ from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOM
 from ft_core import hide_numbers, own_account_re
 import ft_entries
 import ft_geo
-from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
+from viz_common import DASHBOARD_JS, MAP_JS, PATTERNS_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
 
 def _income_tax_map():
     """{kategori pendapatan: {status, note, note_en, source}} dari categories.json.
@@ -96,20 +96,12 @@ def _payslip_deductions():
 
 
 def _receipt_links(rows):
-    """receipts/index.json (dijana scripts/organize_receipts.py) = {txn_id: [fail,...]}. Tukar ke
-    {kunci: [laluan]} - kunci SAMA dgn kunci tanda resit dlm JS: tarikh|deskripsi|amaun. Fail tiada -> {}."""
+    """receipts/index.json (from scripts/organize_receipts.py) as {row number: [file, ...]}. No file -> {}."""
     idx_path = ROOT / "receipts" / "index.json"
     if not idx_path.exists():
         return {}
     idx = json.loads(idx_path.read_text(encoding="utf-8"))
-    accounts = own_account_re(rows)   # the key must equal the text shown on the page
-    out = {}
-    for r in rows:
-        files = idx.get(r["txn_id"])
-        if files:
-            key = f'{r["date"]}|{hide_numbers(r["description_clean"], accounts)}|{float(r["money_out"]):.2f}'
-            out[key] = [f"receipts/{p}" for p in files]
-    return out
+    return {i: idx[r["txn_id"]] for i, r in enumerate(rows) if idx.get(r["txn_id"])}
 
 
 def _tax_history_payload():
@@ -156,22 +148,23 @@ def _spend_categories():
 
 
 def _txn_data_js(rows, extra=None):
-    # Positional arrays, bukan objek {key: value} - elak ulang nama field
-    # ribuan kali dalam JSON (~2000+ baris), supaya fail HTML kekal bawah had
-    # saiz pane preview (data: URL tool ni gagal muat fail besar - diuji ~500KB+).
-    # Urutan: [tarikh, kategori, masuk, keluar, deskripsi, pindahan_sendiri]
+    """The page's data. Packed (category numbers, receipts by row) to keep pages small; ftMergeEntries in entries.js unpacks it.
+    Row: [date, category number, in, out, description, own transfer 0/1]."""
     accounts = own_account_re(rows)
+    cats = sorted({r["category"] for r in rows})
+    number = {c: i for i, c in enumerate(cats)}
     txn_payload = [[
-        r["date"], r["category"], round(float(r["money_in"]), 4), round(float(r["money_out"]), 4),
-        hide_numbers(r["description_clean"], accounts), r["is_self_transfer"] in (True, "True"),
+        r["date"], number[r["category"]], round(float(r["money_in"]), 4), round(float(r["money_out"]), 4),
+        hide_numbers(r["description_clean"], accounts), int(r["is_self_transfer"] in (True, "True")),
     ] for r in rows]
     return (
         "window.APP_DATA = "
         + to_json({
+            "cats": cats,
             "transactions": txn_payload,
             "incomeCategories": sorted(INCOME_CATEGORIES),
             "categoryGroups": load_category_groups(),
-            "receiptLinks": _receipt_links(rows),
+            "receipts": _receipt_links(rows),
             "posted": ft_entries.posted(rows),
             "spendCategories": _spend_categories(),
             **(extra or {}),
@@ -357,13 +350,11 @@ def generate_overview(records_by_id):
     if rows:
         last = rows[-1]["date"]
         rows = [r for r in rows if r["date"] >= f"{int(last[:4]) - 1}{last[4:7]}-01"]
-    data_js_content = _txn_data_js(rows, {"freshness": freshness})
+    data_js_content = _txn_data_js(rows, {"freshness": freshness, "receipts": {}})   # no table on this page
     body_html = f"""
   {_HOME_HTML}
-  <script>
-  {data_js_content}
-  {DASHBOARD_JS}
-  </script>
+  <script>{data_js_content}</script>
+  <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
 """
     html_out = app_shell("overview", ("Overview", "Ringkasan"), ("Transfers between your own accounts are not counted as spending.", "Pindahan akaun sendiri tak dikira dalam belanja."), body_html)
     DASHBOARD_PATH.parent.mkdir(exist_ok=True)
@@ -398,10 +389,8 @@ def generate_history(records_by_id):
       ("All transactions", "Semua transaksi"),
       extra_html=_CAL_HTML)}
 
-  <script>
-  {data_js_content}
-  {DASHBOARD_JS}
-  </script>
+  <script>{data_js_content}</script>
+  <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
 """
     html_out = app_shell(
         "yearly", ("12 Months and history", "12 Bulan dan sejarah"),
@@ -455,10 +444,8 @@ def generate_yearly(records_by_id):
       ("This year's transactions", "Transaksi tahun ini"),
       extra_html=_YOY_HTML)}
 
-  <script>
-  {data_js_content}
-  {DASHBOARD_JS}
-  </script>
+  <script>{data_js_content}</script>
+  <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
 """
     html_out = app_shell(
         "yearly", ("Yearly expenses", "Perbelanjaan tahunan"),
@@ -479,7 +466,7 @@ def generate_tax(records_by_id):
     Semua render logic dlm DASHBOARD_JS (renderTaxFiled/renderClaimCap/
     renderTaxRelief) - page ni cuma sediakan elemen + filter tahun."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
-    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "receiptLinks": _receipt_links(rows), "incomeTax": _income_tax_map()})
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "incomeTax": _income_tax_map()})
 
     body_html = f"""
   <div id="tax-page-marker" hidden></div>
@@ -643,10 +630,8 @@ def generate_tax(records_by_id):
 
   </div>
 
-  <script>
-  {data_js_content}
-  {DASHBOARD_JS}
-  </script>
+  <script>{data_js_content}</script>
+  <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
 """
     html_out = app_shell(
         "tax", ("Tax", "Cukai"),
@@ -709,10 +694,8 @@ def generate_monthly(records_by_id):
       ("trend-select-daily", "trend-bars-wrap-daily", "day-chart", "trend-line-wrap-daily", "cat-trend-stat-daily", "cat-trend-chart-daily"),
       ("This month's transactions", "Transaksi bulan ini"))}
 
-  <script>
-  {data_js_content}
-  {DASHBOARD_JS}
-  </script>
+  <script>{data_js_content}</script>
+  <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
 """
     html_out = app_shell(
         "monthly", ("Monthly expenses", "Perbelanjaan bulanan"),
@@ -927,7 +910,7 @@ def _patterns_html(rows):
   <div class="note" id="pt-cat-empty" style="display:none" data-i18n data-en="No spending in this period." data-ms="Tiada belanja dalam tempoh ini.">No spending in this period.</div>
   {_note("Spending in each category, every month.", "Belanja setiap kategori, setiap bulan.", cat_en, cat_ms)}
   <script id="pt-data" type="application/json">{payload}</script>
-  <script>{_asset('patterns.js')}</script>
+  <script src="{PATTERNS_JS}" onerror="ftLost()"></script>
 """
 
 
@@ -960,7 +943,7 @@ def _map_html(rows):
   <script id="ft-map-data" type="application/json">{payload}</script>
 """
     scripts = ('<script src="vendor/leaflet/leaflet.js"></script><script src="vendor/leaflet/leaflet-heat.js"></script>'
-               f"<script>{_asset('map.js')}</script>")
+               f'<script src="{MAP_JS}" onerror="ftLost()"></script>')
     return section + scripts
 
 

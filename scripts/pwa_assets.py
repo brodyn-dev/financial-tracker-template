@@ -32,10 +32,9 @@ MANIFEST = {
     ],
 }
 
-SW_JS = """// Service worker minimum: layak install PWA. TIADA cache (data kewangan peribadi).
+SW_JS = """// Only makes the app installable. Stores nothing and stays out of the way of every request.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', function (e) { e.respondWith(fetch(e.request)); });
 """
 
 
@@ -79,9 +78,28 @@ def _write(path, data):
     os.replace(tmp, path)
 
 
+def write_shared(dash_dir):
+    """Write the code all pages share (viz_common.SHARED). Call before writing pages, so a page never names a missing file."""
+    from viz_common import SHARED
+    folder = Path(dash_dir) / "assets"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in SHARED.items():
+        if not (folder / name).is_file():
+            _write(folder / name, text.encode("utf-8"))
+
+
+def drop_old_shared(dash_dir):
+    """Remove earlier versions of the shared files. Call once every page is rewritten."""
+    from viz_common import SHARED
+    for f in (Path(dash_dir) / "assets").glob("*.*.*"):
+        if f.name not in SHARED:
+            f.unlink()
+
+
 def write_pwa_assets(dash_dir):
     dash_dir = Path(dash_dir)
     dash_dir.mkdir(exist_ok=True)
+    write_shared(dash_dir)
     _write(dash_dir / "manifest.webmanifest",
            json.dumps(MANIFEST, indent=2).encode("utf-8"))
     _write(dash_dir / "sw.js", SW_JS.encode("utf-8"))

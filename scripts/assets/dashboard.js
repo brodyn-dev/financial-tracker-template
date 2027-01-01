@@ -1,10 +1,5 @@
 (function () {
   var DATA = window.APP_DATA;
-  // transactions ship as positional arrays (smaller JSON - no repeated key
-  // names across ~2000+ rows); expand to objects once, up front.
-  DATA.transactions = DATA.transactions.map(function (t) {
-    return { date: t[0], category: t[1], money_in: t[2], money_out: t[3], description: t[4], is_self_transfer: t[5] };
-  });
   var INCOME_CATS = new Set(DATA.incomeCategories);
   // Aliran bersih ikut jenis kategori (selaras kad kategori): income = masuk tolak keluar dlm kategori
   // pendapatan; belanja = keluar tolak masuk dlm kategori lain (refund/bayar balik KURANGKAN belanja,
@@ -110,18 +105,27 @@
   var tableSort = {};
   // Tempoh "terkini" = bulan TERAKHIR yg ada aktiviti bermakna (>= RM1 masuk+keluar, bukan pindahan sendiri).
   // Tanpa ni, 2 baris faedah RM0.01 pada 1-2 Dis jadikan Dis (kosong) bulan default di Monthly.
+  var maxDate, LATEST_Y, LATEST_M, ALL_YEARS, MIN_Y, MAX_Y, NO_INCOME;
+  function readData() {
+  // Rows arrive as arrays [date, category, in, out, description, own transfer]; the functions below use objects.
+  DATA.transactions = DATA.transactions.map(function (t) {
+    return { date: t[0], category: t[1], money_in: t[2], money_out: t[3], description: t[4], is_self_transfer: t[5] };
+  });
   var monthActivity = {};
   DATA.transactions.forEach(function (t) {
     if (t.is_self_transfer) return;
     var ym = t.date.slice(0, 7);
     monthActivity[ym] = (monthActivity[ym] || 0) + (t.money_in || 0) + (t.money_out || 0);
   });
-  var maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m && monthActivity[t.date.slice(0, 7)] >= 1 ? t.date : m; }, '0000-00-00');
+  maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m && monthActivity[t.date.slice(0, 7)] >= 1 ? t.date : m; }, '0000-00-00');
   if (maxDate === '0000-00-00') maxDate = DATA.transactions.reduce(function (m, t) { return t.date > m ? t.date : m; }, '0000-00-00');
-  var LATEST_Y = maxDate.slice(0, 4), LATEST_M = maxDate.slice(5, 7);
-  var ALL_YEARS = Array.from(new Set(DATA.transactions.map(function (t) { return yearOf(t.date); }))).sort();
-  var MIN_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[0], 10) : parseInt(LATEST_Y, 10);
-  var MAX_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[ALL_YEARS.length - 1], 10) : parseInt(LATEST_Y, 10);
+  LATEST_Y = maxDate.slice(0, 4); LATEST_M = maxDate.slice(5, 7);
+  ALL_YEARS = Array.from(new Set(DATA.transactions.map(function (t) { return yearOf(t.date); }))).sort();
+  MIN_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[0], 10) : parseInt(LATEST_Y, 10);
+  MAX_Y = ALL_YEARS.length ? parseInt(ALL_YEARS[ALL_YEARS.length - 1], 10) : parseInt(LATEST_Y, 10);
+  NO_INCOME = !DATA.transactions.some(function (t) { return !t.is_self_transfer && INCOME_CATS.has(t.category) && t.money_in > 0; });
+  }
+  readData();
 
   // Dipanggil kat page yang ada filter-bar - Monthly Expenses (f-year +
   // f-month, SATU bulan terpilih) DAN Yearly Expenses (f-year je, SATU
@@ -188,7 +192,6 @@
   // Penyata bank penuh bermula Nov 2025: tempoh yg ada tarikh lebih awal = belanja tak lengkap.
   // Net needs both sides. It stays hidden for months before the bank statements are complete (profile.json) and for a ledger with no income yet.
   var FULL_FROM = window.FT_PROFILE.fullFrom;
-  var NO_INCOME = !DATA.transactions.some(function (t) { return !t.is_self_transfer && INCOME_CATS.has(t.category) && t.money_in > 0; });
   function isIncomplete(rows) { return NO_INCOME || rows.some(function (r) { return r.date < FULL_FROM; }); }
   function netHiddenTxt(key) {
     if (NO_INCOME) return window.ftT('noIncomeNote');
@@ -2762,11 +2765,27 @@
   on('f-prev', 'click', function () { (hasMonthFilter ? stepMonth : stepYear)(-1); });
   on('f-next', 'click', function () { (hasMonthFilter ? stepMonth : stepYear)(1); });
   // Home links to monthly.html#cat=<category>: open that category straight away.
-  if (hasMonthFilter && location.hash.indexOf('#cat=') === 0) {
-    var wanted = ''; try { wanted = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
-    if (DATA.transactions.some(function (t) { return t.category === wanted; })) state.category = wanted;
+  var wanted = '';
+  if (hasMonthFilter && location.hash.indexOf('#cat=') === 0) { try { wanted = decodeURIComponent(location.hash.slice(5)); } catch (e) {} }
+  function openWanted() {
+    if (wanted && DATA.transactions.some(function (t) { return t.category === wanted; })) { state.category = wanted; wanted = ''; }
   }
+  openWanted();
   renderAll();
+
+  // Typed spending arrived after the first drawing (entries.js). Stay on the chosen period; someone on the latest one stays on the latest.
+  window.ftRedraw = function () {
+    var ys = document.getElementById('f-year'), ms = document.getElementById('f-month');
+    var y = ys && ys.value, m = ms && ms.value, latest = y === LATEST_Y && (!ms || m === LATEST_M);
+    readData();
+    if (ys) {
+      ys.textContent = ''; if (ms) ms.textContent = '';
+      populateFilters();
+      if (!latest && ALL_YEARS.indexOf(y) >= 0) { ys.value = y; if (ms) ms.value = m; }
+      renderChips();
+    }
+    openWanted(); renderOvChips(); renderAll();
+  };
 
   // Called by LANG_JS_HEAD's ftSetLang() after a toggle click - the
   // <option> labels built once by populateFilters()/renderChips() carry

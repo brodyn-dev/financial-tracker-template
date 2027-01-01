@@ -6,6 +6,7 @@ render pipeline so the Transaksi page can filter by year/month client-side
 dataset to the page and rendering in JS is the simplest honest architecture).
 """
 from pathlib import Path
+import hashlib
 import html
 import json
 import re
@@ -32,6 +33,19 @@ DIVERGE_NEG_LIGHT, DIVERGE_NEG_DARK = "#c93a2e", "#f07a6e"  # sama dgn expense -
 def _asset(name):
     """Muat aset statik (CSS/JS) dari scripts/assets/ - disunting sbg fail biasa (tiada pantang backslash/escape Python)."""
     return (Path(__file__).resolve().parent / "assets" / name).read_text(encoding="utf-8")
+
+SHARED = {}   # file name -> text, written to dashboard/assets/ by pwa_assets.write_shared()
+
+
+def shared(name, *parts):
+    """Register code every page shares and return its address. The name carries a hash of the content, so browsers
+    may keep the file for good: changed code gets a new name. Code only - never put personal data in these files."""
+    text = "\n".join(re.sub(r"</?script>", "", p) for p in parts)
+    stem, ext = name.rsplit(".", 1)
+    file = f"{stem}.{hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]}.{ext}"
+    SHARED[file] = text
+    return f"assets/{file}"
+
 
 BASE_CSS = _asset("base.css")
 
@@ -70,7 +84,7 @@ def mask_acct(label):
 def to_json(data):
     """JSON for embedding inside an inline <script>. "<" is escaped so statement text such as
     "</script>" cannot close the tag and run as markup (stored XSS)."""
-    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 _KEEP_UPPER = {"asb", "asnb", "kwsp", "epf", "ptptn", "sspn", "gst", "sst", "rm", "tng", "cimb", "bsn"}
@@ -205,12 +219,13 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <meta name="mobile-web-app-capable" content="yes">
 <script>if('serviceWorker' in navigator)window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}})}})</script>
 <title data-i18n data-en="{tab}{esc(title_en)} - Financial Tracker" data-ms="{tab}{esc(title_ms)} - Financial Tracker">{tab}{esc(title_en)} - Financial Tracker</title>
-<style>{BASE_CSS}</style>
-{LANG_JS_HEAD}
+<link rel="preload" href="fonts/dm-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<script>{_LOST_JS}</script>
+<link rel="stylesheet" href="{APP_CSS}" onerror="ftLost()">
+<script src="{APP_JS}" onerror="ftLost()"></script>
 <script>{_who_js()}</script>
-<script>{CAT_ICONS_JS}</script>
-<script src="api/entries.js"></script>
-<script>{ENTRIES_JS}</script>
+<script async src="api/entries.js" onload="ftEntriesReady()" onerror="ftEntriesReady()"></script>
+<script type="speculationrules">{_PREFETCH}</script>
 <script>try{{if(localStorage.getItem('ftPrivacy')==='1')document.documentElement.classList.add('privacy')}}catch(e){{}}</script>
 {extra_head}
 </head>
@@ -245,9 +260,9 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
   </main>
 </div>
 {_more_sheet(active)}
-{TOOLTIP_JS}
-{LANG_JS_BODY}
-{ALIGN_JS}
+<div id="viz-tooltip"></div>
+<script src="{END_JS}" onerror="ftLost()"></script>
+<div id="page-end" hidden></div>
 </body>
 </html>
 """
@@ -259,7 +274,21 @@ ENTRIES_JS = _asset("entries.js")
 
 ALIGN_JS = _asset("align.html")
 
-DASHBOARD_JS = _asset("dashboard.js")
+# Pages are fetched when the pointer rests on a menu link or a finger touches it, so the click only has to draw them.
+_PREFETCH = json.dumps({"prefetch": [{"eagerness": "moderate", "where": {"and": [
+    {"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}, {"not": {"href_matches": "/receipts/*"}}]}}]})
+
+# A shared file did not arrive (weak signal, or a page kept from before an update): load again once, then say so plainly.
+_LOST_JS = """function ftLost(){var k='ftLost',t=0;try{t=+sessionStorage.getItem(k);sessionStorage.setItem(k,Date.now())}catch(e){t=Date.now()}
+if(Date.now()-t>15000){location.reload();return}
+document.documentElement.innerHTML='<body style="font:16px/1.5 system-ui;margin:15vh auto;max-width:20rem;padding:0 1rem"><p>Page tak dapat dibuka penuh. Semak internet, kemudian cuba lagi.</p><p lang="en">The page could not load fully. Check your internet and try again.</p><p><a href="">Cuba lagi / Try again</a></p>'}"""
+
+APP_CSS = shared("app.css", BASE_CSS)
+APP_JS = shared("app.js", LANG_JS_HEAD, CAT_ICONS_JS, ENTRIES_JS)
+END_JS = shared("end.js", TOOLTIP_JS, LANG_JS_BODY, ALIGN_JS)
+DASHBOARD_JS = shared("dashboard.js", _asset("dashboard.js"))
+PATTERNS_JS = shared("patterns.js", _asset("patterns.js"))
+MAP_JS = shared("map.js", _asset("map.js"))
 
 
 def ranked_bars(items, negative=False, max_v=None, color=None):

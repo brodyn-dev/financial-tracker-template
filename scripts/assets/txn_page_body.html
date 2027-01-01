@@ -36,9 +36,13 @@
 <script>
 (function () {
   var DATA = window.APP_DATA, STEP = 200, limit = STEP, sort = { col: 'date', dir: 'desc' };
-  var rows = DATA.transactions.map(function (a, i) {
-    return { id: DATA.ids[i], date: a[0], category: a[1], money_in: a[2], money_out: a[3], description: a[4], self: a[5] };
-  });
+  var rows, wantCat = '';
+  function readData() {
+    rows = DATA.transactions.map(function (a, i) {
+      return { id: DATA.ids[i], date: a[0], category: a[1], money_in: a[2], money_out: a[3], description: a[4], self: a[5] };
+    });
+  }
+  readData();
   function $(id) { return document.getElementById(id); }
   function fmt(n) { return 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function amountOf(r) { return r.money_out > 0 ? -r.money_out : r.money_in; }
@@ -246,8 +250,16 @@
   try {
     var qs = new URLSearchParams(location.search);
     if (qs.get('q')) $('tx-q').value = qs.get('q');
-    if (qs.get('cat')) { $('tx-cat').value = qs.get('cat'); if ($('tx-cat').value !== qs.get('cat')) $('tx-cat').value = ''; }
+    wantCat = qs.get('cat') || '';
   } catch (e) {}
+  function openWanted() {
+    if (!wantCat) return;
+    $('tx-cat').value = wantCat;
+    if ($('tx-cat').value === wantCat) wantCat = ''; else $('tx-cat').value = '';
+  }
+  openWanted();
   render();
+  // Typed spending arrived after the first drawing (entries.js).
+  window.ftRedraw = function () { readData(); buildSelects(); openWanted(); render(); };
 })();
 </script>

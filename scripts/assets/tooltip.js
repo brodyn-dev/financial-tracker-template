@@ -1,5 +1,4 @@
 
-<div id="viz-tooltip"></div>
 <script>
 (function () {
   var tip = document.getElementById('viz-tooltip');

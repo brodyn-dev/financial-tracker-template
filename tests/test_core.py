@@ -1,6 +1,7 @@
 """Ujian teras Financial Tracker. DATA REKAAN SAHAJA (tiada data peribadi).
 Jalan:  python -m unittest discover -s tests -v      (unittest terbina dalam; tiada pemasangan)
 `expectedFailure` = kelemahan DIKETAHUI yg belum dibaiki (lihat docs/MUHASABAH-2026-12.md)."""
+import shutil
 import subprocess
 import os
 import csv
@@ -684,6 +685,55 @@ class TestOwnerName(unittest.TestCase):
         self.assertIn(">Tax - Financial Tracker</title>", plain)
         for html in (named, plain):   # the app itself keeps one name for everyone
             self.assertIn("</svg>Financial Tracker</div>", html)
+
+
+class TestPageData(unittest.TestCase):
+    """Pages carry packed rows and load shared code from dashboard/assets/."""
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_rows_unpack_and_late_typed_spending_is_merged_once(self):
+        from unittest import mock
+
+        import ft_render
+        row = {"bank_source": "x", "is_self_transfer": "False", "money_in": "0", "source_file": "a.pdf"}
+        rows = [{**row, "txn_id": "t1", "date": "2026-12-01", "category": "Tol", "money_out": "2.5", "description_clean": "Toll </script>"},
+                {**row, "txn_id": "t2", "date": "2026-12-02", "category": "Gaji", "money_in": "9", "money_out": "0", "description_clean": "Pay", "is_self_transfer": "True"}]
+        with mock.patch.object(ft_render, "_receipt_links", lambda r: {0: ["2026/a.pdf"]}):
+            data = ft_render._txn_data_js(rows, {"ids": ["t1", "t2"]})
+        code = (Path(ft_render.__file__).parent / "assets" / "entries.js").read_text(encoding="utf-8")
+        new = {"id": "en-1", "rev": 1, "date": "2026-12-01", "cat": "Hiburan", "amount": 4, "desc": "Film", "pay": "cash"}
+        js = f"""
+          var window = globalThis, document = {{ addEventListener() {{}}, getElementById() {{ return null; }} }}, n = 0;
+          {code}
+          {data}
+          var first = JSON.stringify([APP_DATA.transactions, APP_DATA.receiptLinks]);
+          ftRedraw = function () {{ n++; APP_DATA.transactions = APP_DATA.transactions.map(Object); }};
+          FT_ENTRIES = [{json.dumps(new)}]; ftEntriesReady(); ftEntriesReady();
+          console.log(JSON.stringify({{ first: JSON.parse(first), rows: APP_DATA.transactions, ids: APP_DATA.ids, n }}));"""
+        r = subprocess.run(["node", "-"], input=js, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        toll, pay = ["2026-12-01", "Tol", 0, 2.5, "Toll </script>", False], ["2026-12-02", "Gaji", 9, 0, "Pay", True]
+        self.assertEqual(got["first"], [[toll, pay], {"2026-12-01|Toll </script>|2.50": ["receipts/2026/a.pdf"]}])
+        self.assertEqual(got["rows"], [toll, ["2026-12-01", "Hiburan", 0, 4, "Film", False], pay])
+        self.assertEqual((got["ids"], got["n"]), (["t1", "en-1", "t2"], 1))
+
+    def test_shared_code_is_written_and_holds_no_profile(self):
+        import pwa_assets
+        import viz_common as v
+        with tempfile.TemporaryDirectory() as t:
+            old = Path(t) / "assets" / "app.000000000000.js"
+            old.parent.mkdir()
+            old.write_text("x")
+            pwa_assets.write_shared(t)
+            pwa_assets.drop_old_shared(t)
+            self.assertEqual({f.name for f in old.parent.iterdir()}, set(v.SHARED))
+            page = v.app_shell("tax", ("Tax", "Cukai"), ("a", "b"), "")
+            used = re.findall(r'"(assets/[^"]+)"', page)
+            self.assertEqual(len(used), 3)
+            for name in used:
+                self.assertTrue((Path(t) / name).is_file(), name)
+        self.assertNotIn("FT_PROFILE = {", "".join(v.SHARED.values()))   # names and settings stay in the pages
 
 
 class TestPagesStandAlone(unittest.TestCase):

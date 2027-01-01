@@ -63,6 +63,14 @@ test('serves pages with the security headers', async () => {
   assert.equal((await call(makeEnv(), '/manifest.webmanifest')).headers.get('Content-Type'), 'application/manifest+json');
   assert.equal((await call(makeEnv(), '/', { method: 'POST', body: 'x' })).status, 405);
 });
+test('only code, fonts and the map library may be kept by the browser', async () => {
+  const cache = async (p, env = makeEnv()) => (await call(env, p)).headers.get('Cache-Control');
+  assert.equal(await cache('/assets/app.0123456789ab.js'), 'private, max-age=31536000, immutable');
+  assert.equal(await cache('/fonts/a.woff2'), 'private, max-age=2592000');
+  for (const p of ['/index.html', '/tax.html', '/sw.js', '/assets', '/x/assets/a.js', '/api/receipts.json']) assert.equal(await cache(p), 'no-store, private', p);
+  const missing = { ...makeEnv(), ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
+  assert.equal(await cache('/assets/gone.js', missing), 'no-store, private');
+});
 test('upload: stored once, never overwritten, never readable', async () => {
   const env = makeEnv();
   assert.equal((await call(env, '/api/upload/a.pdf', put('one'))).status, 201);

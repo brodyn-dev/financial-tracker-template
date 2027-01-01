@@ -22,7 +22,7 @@ Dashboard = fail HTML statik dalam `../dashboard/` (dijana `scripts/process_stat
 
 ## Dos & don'ts
 - Do: guna `127.0.0.1:8788` untuk uji; biar tunnel sahaja jadi laluan luar.
-- Do: purge cache Cloudflare tak perlu - nginx hantar `Cache-Control: no-store`.
+- Do: purge cache Cloudflare tak perlu - page dan data dihantar `Cache-Control: no-store`; hanya `assets/` (nama berubah ikut kandungan), `fonts/` dan `vendor/` disimpan pelayar.
 - Don't: ubah port ke `0.0.0.0` / buka port di router.
 - Don't: hidupkan tunnel sebelum Access siap.
 - Don't: commit `deploy/.env`.

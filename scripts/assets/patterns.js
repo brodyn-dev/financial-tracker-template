@@ -8,8 +8,7 @@
   if (!dataEl || !host) return;
   var DATA = JSON.parse(dataEl.textContent);
   window.ftMergeTotals(DATA);
-  var DAYS = DATA.days || {};
-  var latest = DATA.latest;
+  var DAYS, latest, CATS, yearList, firstKey;
   var rangeKey = 'last12';
 
   function T(k) { return window.ftT ? window.ftT(k) : k; }
@@ -22,10 +21,14 @@
   function fmtRM(v) { return 'RM ' + v.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function fmtDate(d) { return d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
 
-  var years = {};
-  Object.keys(DAYS).forEach(function (k) { years[k.slice(0, 4)] = true; });
-  var yearList = Object.keys(years).sort().reverse();
-  var firstKey = Object.keys(DAYS).sort()[0] || latest;
+  function readData() {
+    DAYS = DATA.days || {}; latest = DATA.latest; CATS = DATA.cats || {};
+    var years = {};
+    Object.keys(DAYS).forEach(function (k) { years[k.slice(0, 4)] = true; });
+    yearList = Object.keys(years).sort().reverse();
+    firstKey = Object.keys(DAYS).sort()[0] || latest;
+  }
+  readData();
 
   function rangeBounds() {
     var end = parse(latest), start;
@@ -252,7 +255,6 @@
     function tc(s) { return s.toLowerCase().replace(/(^|[\s-])([a-z])/g, function (m, a, c) { return a + c.toUpperCase(); }); }
     return p.length > 1 ? p[0] + ' \u00b7 ' + tc(p.slice(1).join(' - ')) : tc(n);
   }
-  var CATS = DATA.cats || {};
   // Julat bulan kalendar penuh utk grid bulanan: 12 terkini, semua (dari minIso), atau Jan-Dis tahun dipilih.
   function monthRange(b, minIso) {
     var first, last = new Date(b.end.getFullYear(), b.end.getMonth(), 1);
@@ -356,5 +358,6 @@
   }
 
   window.ftOnLangChange = render;
+  window.ftRedraw = function () { readData(); render(); };   // typed spending arrived (entries.js)
   render();
 })();

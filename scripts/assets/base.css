@@ -4,7 +4,7 @@
  * #2986FE = isian sahaja (bar, aksen); teks biru guna --series-1 (#1a62cc, >=4.5:1). Midnight = default (blok di hujung fail). */
 @font-face {
   font-family: "DM Sans"; font-style: normal; font-weight: 100 1000; font-display: swap;
-  src: url("fonts/dm-sans-latin-wght.woff2") format("woff2");
+  src: url("../fonts/dm-sans-latin-wght.woff2") format("woff2");
 }
 :root {
   color-scheme: light;
@@ -1101,6 +1101,11 @@ a.chip { text-decoration: none; }
   .app-main .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .rc-chip { position: relative; }
   .rc-chip::after { content: ""; position: absolute; inset: -13px -4px; }   /* larger touch area, same look */
+}
+/* Changing page: the old page fades into the new one (browsers without this just switch). */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #more-dlg[open] { animation: sheet-up 180ms ease-out; }

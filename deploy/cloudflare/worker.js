@@ -15,6 +15,8 @@ const UPLOAD = /^\/api\/upload\/([A-Za-z0-9._-]{1,150}\.(?:pdf|jpe?g|png|csv|xls
 const SUGGEST = /^\/api\/suggest\/(sg-[0-9]{8}-[0-9]{6}-[A-Za-z0-9]{4,10}\.json)$/;
 // Typed spending: every save, edit or delete is its own record (id.rev), so two phones never overwrite each other.
 const ENTRY = /^\/api\/entries\/(en-[0-9]{14}-[a-z0-9]{6}\.[0-9]{13})\.json$/;
+// Code, fonts and the map library hold no personal data, so the browser may keep them. Names in /assets/ change with the content.
+const KEEP = /^\/(?:(assets)|fonts|vendor)\//;
 const KEYS_TTL = 3600 * 1000;
 let keyCache = { url: '', at: 0, keys: [] };
 
@@ -168,6 +170,8 @@ export default {
     const asset = await env.ASSETS.fetch(new Request(url, request));
     const out = new Response(asset.body, asset);
     for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);
+    const keep = asset.ok && KEEP.exec(path);
+    if (keep) out.headers.set('Cache-Control', keep[1] ? 'private, max-age=31536000, immutable' : 'private, max-age=2592000');
     if (path.endsWith('.webmanifest')) out.headers.set('Content-Type', 'application/manifest+json');
     return out;
   },

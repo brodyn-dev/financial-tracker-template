@@ -26,7 +26,7 @@ WRANGLER = "wrangler@4.177.0"   # pinned; test before raising
 
 PAGES = ("index", "monthly", "yearly", "history", "transactions", "profile", "patterns", "map", "tax", "upload")
 FILES = tuple(f"{p}.html" for p in PAGES) + ("manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "icon-maskable-512.png")
-FOLDERS = ("fonts", "vendor")
+FOLDERS = ("assets", "fonts", "vendor")
 # Same names the Worker accepts. Checked again here because they become file names on this PC.
 UPLOAD_RE = re.compile(r"upload/([A-Za-z0-9_-][A-Za-z0-9._-]{0,149}\.(?:pdf|jpe?g|png|csv|xlsx|heic|webp))", re.I)
 SUGGEST_RE = re.compile(r"suggest/(sg-\d{8}-\d{6}-[A-Za-z0-9]{4,10}\.json)")
@@ -145,6 +145,9 @@ def build(dest):
                 raise CloudError(f"dashboard/{name} ada corak nombor IC; tiada apa-apa dihantar")
             if accounts and accounts.search(text):
                 raise CloudError(f"dashboard/{name} ada nombor akaun penuh; tiada apa-apa dihantar")
+            lost = [a for a in re.findall(r'"(assets/[^"]+)"', text) if not (DASH / a).is_file()]
+            if lost:
+                raise CloudError(f"dashboard/{name} perlukan {lost[0]} yang tiada; jana dashboard semula")
         shutil.copyfile(src, dest / name)
     for name in FOLDERS:
         if (DASH / name).is_dir():

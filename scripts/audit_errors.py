@@ -18,7 +18,6 @@ import sys
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -96,7 +95,7 @@ def main():
     if not browser or not (ac.DASH / "index.html").is_file():
         print("RALAT: Edge/Chrome tak dijumpai atau dashboard/ belum dijana.")
         return 1
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), ac.Handler)
+    srv = ac.Server(("127.0.0.1", 0), ac.Handler)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     pages = [a.page] if a.page else ac.PAGES

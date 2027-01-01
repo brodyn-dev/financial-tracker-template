@@ -60,6 +60,10 @@ ENTRIES_REPLY = ('window.FT_ENTRIES=[{"id":"en-20261230120000-audit0","rev":1,"d
                  "window.addEventListener('load',function(){setTimeout(function(){var b=document.getElementById('en-add');if(b)b.click()},700)});")
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128   # several browsers each ask for a page and its shared files at once; the default of 5 refuses some
+
+
 class Handler(SimpleHTTPRequestHandler):
     """Sajikan dashboard/ + suntik tema (awal <head>) dan skrip audit (hujung <body>) pada .html."""
 
@@ -163,7 +167,7 @@ def main():
     if not (DASH / "index.html").is_file():
         print("RALAT: dashboard/index.html tiada - jalan process_statements.py dulu.")
         return 1
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    srv = Server(("127.0.0.1", 0), Handler)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     sizes = [(1280, 900)] + ([(400, 900)] if a.mobile else [])

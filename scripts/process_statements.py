@@ -472,6 +472,8 @@ def _main_impl():
         print(f"Master ledger dikemaskini: {MASTER_PATH} ({len(master)} transaksi total, {new_rows_count} baru).")
 
     if master:
+        from pwa_assets import drop_old_shared, write_pwa_assets, write_shared
+        write_shared(UPLOAD_PATH.parent)
         generate_overview(master)
         print(f"Overview dijana: {DASHBOARD_PATH}")
         generate_history(master)
@@ -491,8 +493,8 @@ def _main_impl():
         print(f"Peta dijana: {MAP_PATH}")
         generate_upload()
         print(f"Upload dijana: {UPLOAD_PATH}")
-        from pwa_assets import write_pwa_assets
         write_pwa_assets(UPLOAD_PATH.parent)
+        drop_old_shared(UPLOAD_PATH.parent)
         print("Aset PWA dijana (manifest, sw.js, ikon)")
     for p in typed_files:   # only now: the pages above already contain them
         p.unlink()

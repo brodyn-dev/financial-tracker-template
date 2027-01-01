@@ -1,19 +1,49 @@
-/* Spending typed in the app. api/entries.js (loaded just before this) sets window.FT_ENTRIES = records not yet in the published pages.
-   Each page merges them into its own data before drawing, so new spending shows everywhere at once. Without that server
-   (pages opened from a file or the local nginx) FT_ENTRIES is missing and the "Add spending" button stays hidden. */
+/* Spending typed in the app. api/entries.js sets window.FT_ENTRIES = records not yet in the published pages, then calls ftEntriesReady.
+   Pages never wait for it: they draw the published figures, and draw again (window.ftRedraw) only when that list changes them.
+   Without that server (pages opened from a file or the local nginx) the "Add spending" button stays hidden. */
 (function () {
-  var online = Array.isArray(window.FT_ENTRIES), SENT = 'ftSent', ops = {}, D = null, all = [];
+  var SENT = 'ftSent', ONLINE = 'ftOnline', ops = {}, ids = [], D = null, all = [], merge = null;
+  // Whether the server answered earlier in this tab, so the button is there from the start on the next pages.
+  var online = false;
+  try { online = sessionStorage.getItem(ONLINE) === '1'; } catch (e) { /* found out when the list arrives */ }
 
   // Records sent from this tab in the last 10 minutes: the online list can be a few seconds behind.
   function sent() {
     try { return (JSON.parse(sessionStorage.getItem(SENT)) || []).filter(function (o) { return o.rev > Date.now() - 600000; }); } catch (e) { return []; }
   }
-  (window.FT_ENTRIES || []).concat(online ? sent() : []).forEach(function (o) { if (!ops[o.id] || ops[o.id].rev < o.rev) ops[o.id] = o; });
-  var ids = Object.keys(ops);
+  function collect() {
+    ops = {};
+    (window.FT_ENTRIES || []).concat(online ? sent() : []).forEach(function (o) { if (!ops[o.id] || ops[o.id].rev < o.rev) ops[o.id] = o; });
+    ids = Object.keys(ops);
+  }
+  function state() { return online + ids.map(function (id) { return id + ops[id].rev; }).sort().join(); }
+  collect();
+
+  // The list arrived, or there is no server to send it.
+  window.ftEntriesReady = function () {
+    var before = state();
+    online = Array.isArray(window.FT_ENTRIES);
+    try { if (online) sessionStorage.setItem(ONLINE, '1'); else sessionStorage.removeItem(ONLINE); } catch (e) { /* only costs the button a moment */ }
+    collect(); showButton();
+    if (state() === before || !merge) return;
+    merge();
+    if (window.ftRedraw) window.ftRedraw();
+  };
 
   // data.transactions rows: [date, category, in, out, description, own transfer]; data.ids runs parallel when present.
   window.ftMergeEntries = function (data) {
-    D = data; all = data.transactions;
+    data.receiptLinks = {};
+    var base = data.transactions.map(function (t, i) {   // unpack what _txn_data_js (ft_render.py) packed
+      var files = data.receipts[i];
+      if (files) data.receiptLinks[t[0] + '|' + t[4] + '|' + t[3].toFixed(2)] = files.map(function (p) { return 'receipts/' + p; });
+      return [t[0], data.cats[t[1]], t[2], t[3], t[4], t[5] === 1];
+    }), baseIds = data.ids;
+    D = data;
+    merge = function () { data.transactions = base; data.ids = baseIds; mergeRows(data); };
+    merge();
+  };
+  function mergeRows(data) {
+    all = data.transactions;
     if (!ids.length) return;
     var key = data.ids || all.map(function () { return ''; });
     var rows = all.map(function (t, i) { return [t, key[i]]; });
@@ -30,10 +60,15 @@
     rows.sort(function (a, b) { return a[0][0] < b[0][0] ? -1 : (a[0][0] > b[0][0] ? 1 : 0); });
     all = data.transactions = rows.map(function (r) { return r[0]; });
     if (data.ids) data.ids = rows.map(function (r) { return r[1]; });
-  };
+  }
 
   // Patterns page: daily and category totals instead of rows.
   window.ftMergeTotals = function (data) {
+    var base = JSON.stringify([data.days, data.cats, data.latest]);
+    merge = function () { var b = JSON.parse(base); data.days = b[0]; data.cats = b[1]; data.latest = b[2]; mergeTotals(data); };
+    merge();
+  };
+  function mergeTotals(data) {
     function add(date, cat, v) {
       if (data.income.indexOf(cat) >= 0) return;
       data.days[date] = (data.days[date] || 0) + v;
@@ -50,7 +85,7 @@
       add(o.date, o.cat, o.amount);
       if (o.date > data.latest) data.latest = o.date;
     });
-  };
+  }
 
   // The entry as it is now, or null when the id is not typed spending (or cannot be edited here).
   window.ftEntry = function (id) {
@@ -163,8 +198,16 @@
     send({ deleted: true }, function () { dlg.close(); });
   }
 
+  function showButton() { var b = document.getElementById('en-add'); if (b) b.hidden = !online; }
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.getElementById('en-add');
-    if (b && online) { b.hidden = false; b.addEventListener('click', function () { open(null); }); }
+    if (b) b.addEventListener('click', function () { open(null); });
+    showButton();
   });
+
+  // Coming from another page of the app: keep showing that page until this one is complete, then fade (base.css).
+  if (window.navigation && navigation.activation && navigation.activation.from) {
+    var wait = document.createElement('link'); wait.rel = 'expect'; wait.href = '#page-end'; wait.setAttribute('blocking', 'render');
+    document.head.appendChild(wait);
+  }
 })();

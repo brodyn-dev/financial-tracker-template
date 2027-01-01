@@ -172,6 +172,19 @@ class TestPush(unittest.TestCase):
             with patch.object(cs, "DASH", t / "dash"), self.assertRaises(cs.CloudError):
                 cs.build(t / "out")
 
+    def test_stops_when_a_page_needs_a_missing_shared_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            self.dash(t)
+            (t / "dash" / "tax.html").write_text('<script src="assets/app.0.js"></script>')
+            with patch.object(cs, "DASH", t / "dash"):
+                with self.assertRaises(cs.CloudError):
+                    cs.build(t / "out")
+                (t / "dash" / "assets").mkdir()
+                (t / "dash" / "assets" / "app.0.js").write_text("x")
+                cs.build(t / "out")
+            self.assertTrue((t / "out" / "assets" / "app.0.js").is_file())
+
     def test_nothing_is_sent_before_the_login_exists(self):
         with patch.object(cs, "configured", return_value=False), patch.object(cs, "wrangler") as w, self.assertRaises(cs.CloudError):
             cs.push()
