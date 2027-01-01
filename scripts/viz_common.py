@@ -135,6 +135,38 @@ def _who_js():
             f"Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE['category_labels_en'])});")
 
 
+# Theme and language: in the top bar on a wide screen, in the "More" sheet on a phone (lang_body.js wires every copy).
+_THEME_TOGGLE = """  <div class="lang-toggle" role="group" aria-label="Theme">
+    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="light" data-i18n data-i18n-target="ariaLabel" data-en="Light theme" data-ms="Tema cerah" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg></button>
+    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="midnight" data-i18n data-i18n-target="ariaLabel" data-en="Dark theme" data-ms="Tema gelap" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></button>
+  </div>
+"""
+_LANG_TOGGLE = """  <div class="lang-toggle" role="group" aria-label="Language">
+    <button type="button" class="lang-btn" data-lang="en">EN</button>
+    <button type="button" class="lang-btn" data-lang="ms">BM</button>
+  </div>
+"""
+_MORE_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'
+              '<path d="M4 7h16M4 12h16M4 17h16"/></svg>')
+# A phone shows four pages in the bottom bar; the rest open from "More".
+_MORE_PAGES = {"yearly": ("Yearly Expenses", "Perbelanjaan Tahunan"), "patterns": ("Patterns", "Corak Belanja"),
+               "map": ("Fuel & Toll Map", "Peta Minyak & Tol"), "tax": ("Tax", "Cukai"), "upload": ("Upload documents", "Muat naik dokumen")}
+
+
+def _more_sheet(active):
+    links = "".join(
+        f'<a href="{key}.html"{" aria-current=" + chr(34) + "page" + chr(34) if key == active else ""}>{_NAV_ICONS[key]}'
+        f'<span data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</span></a>'
+        for key, (en, ms) in _MORE_PAGES.items())
+    return f"""<dialog id="more-dlg" aria-labelledby="more-title">
+  <div class="more-head"><h2 id="more-title" data-i18n data-en="More" data-ms="Lagi">More</h2>
+    <button type="button" class="more-x" id="more-x" data-i18n data-i18n-target="ariaLabel" data-en="Close" data-ms="Tutup" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="more-links">{links}</div>
+  <div class="more-set"><span data-i18n data-en="Theme" data-ms="Tema">Theme</span>{_THEME_TOGGLE}</div>
+  <div class="more-set"><span data-i18n data-en="Language" data-ms="Bahasa">Language</span>{_LANG_TOGGLE}</div>
+</dialog>"""
+
+
 def app_shell(active, title, subtitle, body_html, extra_head=""):
     """title/subtitle: (english, malay) tuples - EN is baked as the literal
     default content (default language = EN, zero FOUC for first-time
@@ -143,11 +175,11 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     sub_en, sub_ms = subtitle
 
     _SHORT = {"overview": ("Home", "Utama"), "yearly": ("Year", "Tahun"), "monthly": ("Month", "Bulan"),
-              "profile": ("Worth", "Nilai"), "transactions": ("Search", "Cari"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Habits", "Corak")}
+              "profile": ("Worth", "Nilai"), "transactions": ("Transactions", "Transaksi"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Habits", "Corak")}
 
     def link(href, label, key):
         short = _SHORT[key]
-        cls = "active" if key == active else ""
+        cls = " ".join(c for c in ("active" if key == active else "", "nav-2" if key in _MORE_PAGES else "") if c)
         label_en, label_ms = label
         return (f'<a class="{cls}" href="{href}">{_NAV_ICONS[key]}'
                 f'<span class="nl-long" data-i18n data-en="{esc(label_en)}" data-ms="{esc(label_ms)}">{esc(label_en)}</span>'
@@ -183,18 +215,10 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 </head>
 <body>
 <div class="lang-bar">
-  <div class="lang-toggle" role="group" aria-label="Theme">
-    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="light" data-i18n data-i18n-target="ariaLabel" data-en="Light theme" data-ms="Tema cerah" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg></button>
-    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="midnight" data-i18n data-i18n-target="ariaLabel" data-en="Dark theme" data-ms="Tema gelap" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></button>
-  </div>
-  <div class="lang-toggle" role="group" aria-label="Privacy">
+{_THEME_TOGGLE}  <div class="lang-toggle" role="group" aria-label="Privacy">
     <button type="button" class="lang-btn icon-btn" id="privacy-btn" aria-pressed="false" data-i18n data-i18n-target="ariaLabel" data-en="Hide amounts" data-ms="Sorok nombor" aria-label="Hide amounts" title="Hide amounts"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye-off"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16"/></svg></button>
   </div>
-  <div class="lang-toggle" role="group" aria-label="Language">
-    <button type="button" class="lang-btn" data-lang="en">EN</button>
-    <button type="button" class="lang-btn" data-lang="ms">BM</button>
-  </div>
-</div>
+{_LANG_TOGGLE}</div>
 <div class="app-shell">
   <aside class="app-sidebar">
     <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".55"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" opacity=".8"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg>Financial Tracker</div>
@@ -209,6 +233,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       {link("map.html", ("Fuel & Toll Map", "Peta Minyak & Tol"), "map")}
       {link("tax.html", ("Tax", "Cukai"), "tax")}
       {link("upload.html", ("Upload documents", "Muat naik dokumen"), "upload")}
+      <button type="button" id="nav-more" class="{'active' if active in _MORE_PAGES else ''}" aria-haspopup="dialog">{_MORE_ICON}<span data-i18n data-en="More" data-ms="Lagi">More</span></button>
     </nav>
     <div class="sidebar-foot" data-i18n data-en="Your data is private to you. Only map tiles (Map page) load from OpenStreetMap." data-ms="Data ini peribadi untuk awak. Hanya tile peta (page Peta) dimuat dari OpenStreetMap.">Your data is private to you. Only map tiles (Map page) load from OpenStreetMap.</div>
   </aside>
@@ -218,6 +243,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     {body_html}
   </main>
 </div>
+{_more_sheet(active)}
 {TOOLTIP_JS}
 {LANG_JS_BODY}
 {ALIGN_JS}

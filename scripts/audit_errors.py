@@ -47,6 +47,8 @@ INTERACT_JS = r"""
     if (s.options.length > 1) { s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })); }
   });
   document.querySelectorAll('th[tabindex]').forEach(function (t, i) { if (i < 4) c(t); });
+  document.querySelectorAll('.tx-open').forEach(function (t, i) { if (i < 3) c(t); });
+  ['tx-fbtn', 'tx-clear', 'nav-more', 'more-x'].forEach(function (i) { c(document.getElementById(i)); });
   c(document.getElementById('privacy-btn')); c(document.getElementById('privacy-btn'));
   ['ms', 'en'].forEach(function (l) { c(document.querySelector('.lang-btn[data-lang="' + l + '"]')); });
   ['light', 'midnight'].forEach(function (t) { c(document.querySelector('.theme-btn[data-theme-choice="' + t + '"]')); });

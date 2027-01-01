@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import json
+import re
 from unittest.mock import patch
 from pathlib import Path
 
@@ -583,6 +584,21 @@ class TestSecureBackup(unittest.TestCase):
             subprocess.run([z, "x", "-p" + pw, f"-o{t / 'back'}", str(made)], capture_output=True, check=True)
             self.assertEqual((t / "back" / "a.txt").read_text(encoding="utf-8"), "private")
             self.assertFalse((t / "back" / "dashboard").exists())
+
+
+class TestPhoneMenu(unittest.TestCase):
+    def test_every_page_is_in_the_bottom_bar_or_the_more_sheet(self):
+        import viz_common as v
+        html = v.app_shell("tax", ("Tax", "Cukai"), ("a", "b"), "")
+        nav = html[html.index("<nav>"):html.index("</nav>")]
+        links = re.findall(r'<a class="([^"]*)" href="([^"]+)"', nav)
+        bar = [h for c, h in links if "nav-2" not in c]
+        rest = {h for c, h in links if "nav-2" in c}
+        self.assertEqual(len(bar), 4)
+        sheet = html[html.index('<dialog id="more-dlg"'):html.index("</dialog>")]
+        self.assertEqual(rest, set(re.findall(r'<a href="([^"]+)"', sheet)))
+        self.assertIn('id="nav-more" class="active"', nav)
+        self.assertIn('aria-current="page"', sheet)
 
 
 class TestHiddenNumbers(unittest.TestCase):

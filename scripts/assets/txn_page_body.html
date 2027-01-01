@@ -1,12 +1,17 @@
 
   <div class="tx-filters" role="search">
     <input type="text" id="tx-q" data-i18n data-i18n-target="placeholder" data-en="Search description or category…" data-ms="Cari deskripsi atau kategori…" placeholder="Search description or category…" aria-label="Search">
+    <button type="button" class="fp-btn" id="tx-fbtn" aria-expanded="false" aria-controls="tx-fpanel"></button>
+    <div id="tx-fpanel">
+    <label class="tx-sortby"><span data-i18n data-en="Sort by" data-ms="Susun ikut">Sort by</span> <select id="tx-sort" class="inline-select"></select></label>
     <select id="tx-cat" class="inline-select" aria-label="Category"></select>
     <select id="tx-type" class="inline-select" aria-label="Type"></select>
     <select id="tx-rc" class="inline-select" aria-label="Receipt"></select>
     <label><span data-i18n data-en="From" data-ms="Dari">From</span> <input type="date" id="tx-from"></label>
     <label><span data-i18n data-en="To" data-ms="Hingga">To</span> <input type="date" id="tx-to"></label>
     <label><input type="checkbox" id="tx-nst"> <span data-i18n data-en="Hide self-transfers" data-ms="Sorok pindahan sendiri">Hide self-transfers</span></label>
+    <button type="button" class="fp-btn" id="tx-clear" data-i18n data-en="Clear filters" data-ms="Kosongkan tapisan">Clear filters</button>
+    </div>
   </div>
   <div class="tx-summary" id="tx-summary" aria-live="polite"></div>
   <div class="table-wrap">
@@ -37,6 +42,59 @@
   function $(id) { return document.getElementById(id); }
   function fmt(n) { return 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function amountOf(r) { return r.money_out > 0 ? -r.money_out : r.money_in; }
+  // Phone layout: short rows grouped by day; a tap opens the full text, receipt and category button. Wide screens keep the table.
+  var phone = window.matchMedia('(max-width: 40rem)'), SORTS = { 'date desc': 'txNewest', 'date asc': 'txOldest', 'amount asc': 'txBigOut', 'amount desc': 'txBigIn' };
+  var FILTERS = ['tx-cat', 'tx-type', 'tx-rc', 'tx-from', 'tx-to'];
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function dateText(iso, weekday) {
+    var p = iso.split('-'), o = { day: 'numeric', month: 'short', year: 'numeric' }; if (weekday) o.weekday = 'long';
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(window.FT_LANG === 'ms' ? 'ms-MY' : 'en-GB', o);
+  }
+  // Notes about the source ("(receipt, card ...)", "- resit TM, ...") only show in the opened row.
+  // What was bought goes on the first line, the shop (after " - ") next to the category.
+  function nameParts(s) {
+    var t = s, prev;
+    do { prev = t; t = t.replace(/\s*\([^()]*\)\s*$/, ''); } while (t !== prev);
+    t = t.replace(/\s+-\s+(resit|penyata)\b.*$/i, '').replace(/^Resit:\s*/i, '').trim();
+    t = t || s;
+    var i = t.indexOf(' - ');
+    return i > 2 ? [t.slice(0, i).trim(), t.slice(i + 3).trim()] : [t, ''];
+  }
+  function signed(r) { return (r.money_out > 0 ? '-' : '+') + fmt(r.money_out > 0 ? r.money_out : r.money_in); }
+  function editRow(r) { var en = window.ftEntry(r.id); if (en) window.ftOpenEntry(en); else openSuggest(r); }
+  function syncFilters() {
+    var n = FILTERS.filter(function (id) { return $(id).value; }).length + ($('tx-nst').checked ? 1 : 0), b = $('tx-fbtn');
+    b.textContent = window.ftT('txFilter') + (n ? ' (' + n + ')' : ''); b.classList.toggle('on', n > 0);
+    $('tx-clear').hidden = !n;
+    var s = $('tx-sort'); s.innerHTML = '';
+    Object.keys(SORTS).forEach(function (k) { var o = el('option', '', window.ftT(SORTS[k])); o.value = k; s.appendChild(o); });
+    s.value = sort.col + ' ' + sort.dir;
+  }
+  function phoneRow(r, n, grouped, pending) {
+    var tr = el('tr', 'tx-p' + (r.self ? ' self-transfer' : '')), td = el('td'), b = el('button', 'tx-open'), mid = el('span', 'tx-mid');
+    var det = el('div', 'tx-det'), name = nameParts(r.description), meta = el('span', 'tx-meta', (grouped ? '' : dateText(r.date) + ' · ') + window.ftCatLabel(r.category));
+    b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', det.id = 'tx-d' + n); det.hidden = true;
+    mid.appendChild(el('span', 'desc', name[0]));
+    if (name[1]) { meta.appendChild(document.createTextNode(' · ')); meta.appendChild(el('span', 'desc', name[1])); }
+    mid.appendChild(meta);
+    if (pending) mid.appendChild(el('span', 'tx-sg', '→ ' + window.ftCatLabel(pending) + ' (' + window.ftT('sgPending') + ')'));
+    b.appendChild(window.ftCatIcon(r.category)); b.appendChild(mid); b.appendChild(el('span', 'amt', signed(r)));
+    b.addEventListener('click', function () {
+      if (!det.firstChild) {
+        det.appendChild(el('p', 'desc', r.description));
+        var act = el('div', 'tx-act'), ed = el('button', 'fp-btn', window.ftT(window.ftEntry(r.id) ? 'enEdit' : 'sgTitle')); ed.type = 'button';
+        ed.addEventListener('click', function () { editRow(r); });
+        act.appendChild(ed); window.ftReceiptChips(act, r.date, r.description, r.money_out); det.appendChild(act);
+      }
+      det.hidden = !det.hidden; b.setAttribute('aria-expanded', String(!det.hidden));
+    });
+    td.appendChild(b); td.appendChild(det); tr.appendChild(td); return tr;
+  }
+  function dayRow(date, spent) {
+    var tr = el('tr', 'tx-day'), td = el('td'); td.appendChild(el('span', '', dateText(date, true)));
+    if (spent) td.appendChild(el('span', 'amt', '-' + fmt(spent)));
+    tr.appendChild(td); return tr;
+  }
   function buildSelects() {
     var cat = $('tx-cat'), type = $('tx-type'), cv = cat.value, tv = type.value, rcs = $('tx-rc'), rv = rcs.value;
     rcs.innerHTML = '';
@@ -94,16 +152,22 @@
     var inn = 0, out = 0;
     list.forEach(function (r) { if (!r.self) { inn += r.money_in; out += r.money_out; } });
     var body = $('tx-body'); body.innerHTML = '';
-    list.slice(0, limit).forEach(function (r) {
+    var byDay = phone.matches && sort.col === 'date', dayOut = {}, dayN = {}, lastDay = '', sugs = loadSug();
+    if (byDay) list.forEach(function (r) { if (!r.self && r.money_out > 0) { dayOut[r.date] = (dayOut[r.date] || 0) + r.money_out; dayN[r.date] = (dayN[r.date] || 0) + 1; } });
+    list.slice(0, limit).forEach(function (r, n) {
+      if (phone.matches) {
+        if (byDay && r.date !== lastDay) { lastDay = r.date; body.appendChild(dayRow(r.date, dayN[r.date] > 1 ? dayOut[r.date] : 0)); }
+        body.appendChild(phoneRow(r, n, byDay, sugs[r.id])); return;
+      }
       var tr = document.createElement('tr'); if (r.self) tr.className = 'self-transfer';
       var d = document.createElement('td'); d.textContent = r.date;
       var s = document.createElement('td'); s.className = 'desc'; s.textContent = r.description;
       var k = document.createElement('td');
       var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tx-catbtn';
       var ed = document.createElement('span'); ed.className = 'tx-ed'; ed.setAttribute('aria-hidden', 'true'); ed.textContent = '✎'; window.ftCatCell(cb, r.category, ed); cb.setAttribute('aria-label', window.ftT(window.ftEntry(r.id) ? 'enEdit' : 'sgTitle') + ': ' + r.description.slice(0, 40));
-      cb.addEventListener('click', function () { var en = window.ftEntry(r.id); if (en) window.ftOpenEntry(en); else openSuggest(r); });
+      cb.addEventListener('click', function () { editRow(r); });
       k.appendChild(cb);
-      var sg = loadSug()[r.id];
+      var sg = sugs[r.id];
       if (sg) { var pill = document.createElement('span'); pill.className = 'tx-sg'; pill.textContent = '→ ' + window.ftCatLabel(sg) + ' (' + window.ftT('sgPending') + ')'; k.appendChild(pill); }
       var rcTd = document.createElement('td'); window.ftReceiptChips(rcTd, r.date, r.description, r.money_out);
       var a = document.createElement('td'); a.className = 'amt';
@@ -114,6 +178,7 @@
       var tr0 = document.createElement('tr'), td0 = document.createElement('td'); td0.colSpan = 5; td0.textContent = window.ftT('txNone');
       tr0.appendChild(td0); body.appendChild(tr0);
     }
+    syncFilters();
     var sum = $('tx-summary'); sum.innerHTML = '';
     sum.appendChild(document.createTextNode(window.ftFmt('txShown', [Math.min(limit, list.length), list.length]) + ' · '));
     var sp = document.createElement('span'); sp.className = 'amt-blur'; sp.textContent = window.ftFmt('txTotals', [fmt(inn), fmt(out)]);
@@ -164,6 +229,10 @@
   ['tx-q', 'tx-cat', 'tx-type', 'tx-rc', 'tx-from', 'tx-to', 'tx-nst'].forEach(function (id) {
     $(id).addEventListener(id === 'tx-q' ? 'input' : 'change', reset);
   });
+  $('tx-fbtn').addEventListener('click', function () { this.setAttribute('aria-expanded', String($('tx-fpanel').classList.toggle('open'))); });
+  $('tx-sort').addEventListener('change', function () { var p = this.value.split(' '); sort = { col: p[0], dir: p[1] }; reset(); });
+  $('tx-clear').addEventListener('click', function () { FILTERS.forEach(function (id) { $(id).value = ''; }); $('tx-nst').checked = false; reset(); $('tx-fbtn').focus(); });
+  phone.addEventListener('change', render);
   $('tx-more').addEventListener('click', function () { limit += STEP; render(); });
   document.querySelectorAll('table[data-table="tx"] th[data-sort-key]').forEach(function (th) {
     th.tabIndex = 0;

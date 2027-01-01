@@ -23,6 +23,13 @@
     });
   });
   syncTheme();
+  // Phone: "More" sheet (other pages, theme, language). A tap outside the sheet closes it.
+  var sheet = document.getElementById('more-dlg'), mb = document.getElementById('nav-more');
+  if (sheet && mb && sheet.showModal) {
+    mb.addEventListener('click', function () { if (!sheet.open) sheet.showModal(); });
+    document.getElementById('more-x').addEventListener('click', function () { sheet.close(); });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+  }
   var pb = document.getElementById('privacy-btn');
   if (pb) {
     function syncPrivacy() {

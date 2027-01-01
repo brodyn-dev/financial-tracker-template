@@ -39,6 +39,13 @@
 
   var privacy = document.documentElement.classList.contains('privacy');
   Array.prototype.forEach.call(document.querySelectorAll('details:not([open])'), function (d) { if (!d.closest('[hidden]')) d.open = true; });
+  // Phone: also check the "More" sheet, the filter panel and an opened transaction row.
+  var moreBtn = document.getElementById('nav-more');
+  if (moreBtn && moreBtn.offsetWidth) {
+    var sheet = document.getElementById('more-dlg'); sheet.style.animation = 'none'; sheet.show();
+    var fb = document.getElementById('tx-fbtn'); if (fb && fb.offsetWidth) fb.click();
+    Array.prototype.slice.call(document.querySelectorAll('.tx-open'), 0, 5).forEach(function (t) { t.click(); });
+  }
   function blurred(el) { for (var e = el; e; e = e.parentElement) { if (/blur/.test(getComputedStyle(e).filter)) return true; } return false; }
   function whereOf(el) { return (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : el.tagName.toLowerCase()); }
   var MONEY = /(^|[^\w])[-+]?RM\s?-?[\d]|\d[\d,]*\.\d{2}(?!\d)/;
