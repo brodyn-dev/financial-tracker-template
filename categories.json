@@ -99,16 +99,7 @@
       ]
     },
     "Bil & Utiliti Lain": {
-      "keywords": [
-        "unifi",
-        "maxis",
-        "celcom",
-        "digi",
-        "astro",
-        "u mobile",
-        "cuckoo",
-        "telekom malaysia"
-      ]
+      "keywords": ["maxis", "celcom", "digi", "astro"]
     },
     "Barangan Runcit": {
       "keywords": [
@@ -631,18 +622,7 @@
       "keywords": []
     },
     "Pinjaman & Ansuran": {
-      "keywords": [
-        "ptptn",
-        "loan payment",
-        "carloanpayment",
-        "loankereta",
-        "carpayment",
-        "paylater",
-        "pay later",
-        "hire purchase",
-        "ansuran",
-        "tiktokpaylater"
-      ]
+      "keywords": ["loan payment", "carloanpayment", "loankereta", "carpayment", "paylater", "pay later", "hire purchase", "ansuran", "tiktokpaylater"]
     },
     "Kos Faedah/Profit Pinjaman": {
       "tax_relief": [
