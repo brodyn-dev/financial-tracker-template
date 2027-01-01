@@ -160,7 +160,7 @@ dashboard EN/BM: Ringkasan, Sejarah, Tahunan, Bulanan, Transaksi, Net Worth (ter
 
 - **Boleh dipercayai:** setiap parser ada semakan tally (baki awal +/- transaksi = baki akhir); kalau tak padan, fail ditolak.
 - **Kira sekali:** bayar kad kredit atau top-up dompet ialah pindahan, bukan belanja kedua; bayaran PayLater dipecah ikut item.
-- **Privasi:** data kekal dalam PC (gitignored). Tiada akaun, tiada cloud. Tak sambung terus ke bank; kau muat turun penyata sendiri.
+- **Privasi:** data kekal dalam PC (gitignored). Tiada akaun, dan tiada cloud melainkan kau hidupkan sendiri. Tak sambung terus ke bank; kau muat turun penyata sendiri.
 - **Had:** belanja tunai hanya nampak kalau ada resit. Bukan nasihat cukai/kewangan.
 
 Mula dengan data demo: `python examples/make_demo_data.py`.
