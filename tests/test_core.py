@@ -686,6 +686,19 @@ class TestNetWorthLabels(unittest.TestCase):
         self.assertNotIn("<details", html)
         self.assertEqual(ft_render._asset_groups_html([]).count("pf-card"), 0)
 
+    def test_months_without_income_parts_add_up(self):
+        import ft_render
+        rows = [{"date": d, "category": "Makanan & Minuman", "description_clean": "Demo", "bank_source": "Demo", "money_out": 1000.0,
+                 "money_in": 0, "is_self_transfer": False} for d in ("2026-10-05", "2026-11-05", "2026-12-05")]
+        cash = {"name": "Demo bank", "value": 3000.0, "as_at": "2026-12-31"}
+        html = ft_render._runway_html(rows, [cash], [], {})
+        self.assertIn('rw-main" data-i18n data-en="3.0 months"', html)
+        self.assertEqual(html.count("<details class=\"pf-part"), 1)   # no ASNB, EPF or ASBF: one row only
+        kwsp = {"name": "KWSP", "value": 500.0, "as_at": "2026-12-31", "detail": [{"fund": "Akaun Fleksibel (Akaun 3)", "value_rm": 500.0}]}
+        html = ft_render._runway_html(rows, [cash, kwsp], [], {})
+        self.assertIn("Tambah KWSP Akaun 3", html)
+        self.assertIn('data-en="3.5 months"', html)
+
 
 class TestCategoryIcons(unittest.TestCase):
     def test_every_category_has_an_icon(self):

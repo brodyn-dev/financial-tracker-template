@@ -790,30 +790,39 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
 
     def mo(pool, spend):
         return pool / spend if spend > 0 and pool > 0 else None
-    scen = [
-        ("Cash only (after credit card & SPayLater)", "Tunai sahaja (selepas kad kredit & SPayLater)", net_cash, 0.0),
-        ("+ ASNB you can withdraw + EPF Account 3", "+ ASNB yang boleh dikeluarkan + KWSP Akaun 3", net_cash + asnb_free + kwsp3, 0.0),
-        ("Settle ASBF, redeem all ASNB, + EPF Account 3", "Langsaikan ASBF, tebus semua ASNB, + KWSP Akaun 3",
-         net_cash + max(asnb_total - asbf_bal, 0.0) + kwsp3, asbf_inst),
-    ]
-    calc = [(en, ms, pool, mo(pool, ess - drop), mo(pool, act - drop)) for en, ms, pool, drop in scen]
-    max_m = max([m for *_, me, ma in calc for m in (me, ma) if m] or [1.0])
+    owed_en = [n for n, v in (("credit card", card), ("SPayLater", spl)) if v > 0]
+    owed_ms = [n for n, v in (("kad kredit", card), ("SPayLater", spl)) if v > 0]
+    cash_part = (("Cash after " + " and ".join(owed_en), "Tunai selepas tolak " + " dan ".join(owed_ms)) if owed_en else ("Cash", "Tunai")) + (net_cash,)
+    kwsp_part = ("EPF Account 3", "KWSP Akaun 3", kwsp3)
+    scen = [("Cash only", "Tunai sahaja", [cash_part], 0.0)]   # (en, ms, parts that add up to the money available, instalment no longer paid)
+    extra = [("ASNB you can withdraw", "ASNB yang boleh dikeluarkan", asnb_free), kwsp_part]
+    if any(v > 0 for *_, v in extra):
+        names = [n for n, v in (("ASNB", asnb_free), ("KWSP", kwsp3)) if v > 0]
+        scen.append(("Add " + " and ".join("EPF Account 3" if n == "KWSP" else n for n in names),
+                     "Tambah " + " dan ".join("KWSP Akaun 3" if n == "KWSP" else n for n in names), [cash_part, *extra], 0.0))
+    if asbf_bal > 0 and asnb_total > 0:
+        scen.append(("Settle ASBF, redeem all ASNB", "Langsaikan ASBF, tebus semua ASNB",
+                     [cash_part, ("ASNB after paying off ASBF", "ASNB selepas bayar habis ASBF", max(asnb_total - asbf_bal, 0.0)), kwsp_part], asbf_inst))
 
-    def rw_row(l_en, l_ms, months, color):
-        if months is None:
-            return (f'<div class="bar-row"><div class="bar-label" data-i18n data-en="{l_en}" data-ms="{l_ms}">{l_en}</div>'
-                    f'<div class="bar-track"></div><div class="bar-amount">-</div></div>')
-        pct = max(months / max_m * 100, 1.5)
-        tip_en, tip_ms = f"{l_en}: {months:,.1f} months", f"{l_ms}: {months:,.1f} bulan"
-        return (f'<div class="bar-row"><div class="bar-label" data-i18n data-en="{l_en}" data-ms="{l_ms}">{l_en}</div>'
-                f'<div class="bar-track"><div class="bar-fill" style="width:{pct:.1f}%;background:{color}" '
-                f'data-tooltip-en="{tip_en}" data-tooltip-ms="{tip_ms}" data-tooltip="{tip_en}"></div></div>'
-                f'<div class="bar-amount" data-i18n data-en="{months:,.1f} mo" data-ms="{months:,.1f} bln">{months:,.1f} mo</div></div>')
-    trs = ""
-    for en, ms, pool, m_ess, m_act in calc:
-        trs += (f'<div class="pf-grp"><div class="tx-grp"><b data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</b>'
-                f'<span class="priv">RM&nbsp;{pool:,.0f}</span></div>'
-                f'{rw_row("Essentials", "Asas", m_ess, "var(--cat-1)")}{rw_row("Total", "Semua", m_act, "var(--cat-2)")}</div>')
+    def span(m, cls):
+        if m is None:
+            return f'<span class="{cls}">-</span>'
+        return f'<span class="{cls}" data-i18n data-en="{m:,.1f} months" data-ms="{m:,.1f} bulan">{m:,.1f} months</span>'
+
+    def part(en, ms, value_html):
+        return f'<div class="pf-item"><span data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</span>{value_html}</div>'
+    table = ""
+    for en, ms, parts, drop in scen:
+        pool = sum(v for *_, v in parts)
+        body = "".join(part(a, b, f'<span class="priv">RM&nbsp;{v:,.0f}</span>') for a, b, v in parts if v)
+        if drop:
+            body += part("ASBF instalment no longer paid", "Ansuran ASBF tak perlu dibayar lagi",
+                         f'<span class="priv" data-i18n data-en="saves RM {drop:,.0f}/mo" data-ms="jimat RM {drop:,.0f}/bln">saves RM {drop:,.0f}/mo</span>')
+        table += (f'<details class="pf-part"><summary class="pf-row"><span class="pf-name" data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</span>'
+                  f'{span(mo(pool, act - drop), "pf-amt")}{span(mo(pool, ess - drop), "pf-amt")}</summary><div class="pf-body">{body}</div></details>')
+    def col(en, ms, v):
+        return (f'<span><span data-i18n data-en="{en}" data-ms="{ms}">{en}</span><br>'
+                f'<span class="priv" data-i18n data-en="RM {v:,.0f}/mo" data-ms="RM {v:,.0f}/bln">RM {v:,.0f}/mo</span></span>')
     stale_en = ("Old balances (from before the latest month): " + ", ".join(mask_acct(s) for s in stale) + ".") if stale else ""
     stale_ms = ("Baki lama (sebelum bulan terkini): " + ", ".join(mask_acct(s) for s in stale) + ".") if stale else ""
     note_en = (f"Spending = average of {', '.join(_ym_text(m, False) for m in months)} (excl. own-account transfers) plus the ASBF instalment "
@@ -824,14 +833,14 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
                f"(RM{asbf_inst:,.0f}); bayaran Shopee SPayLater tak masuk dalam purata sebab baki belum bayar (RM{spl:,.0f}) dah ditolak daripada duit yang ada. 'Asas' = pinjaman, insurans, bil, runcit, makan, minyak, tol, pengangkutan, kesihatan. "
                f"Unit ASB dicagar untuk ASBF dianggap RM{ASBF_PLEDGED_UNITS_RM:,.0f} - sahkan dengan Maybank/ASNB; biasanya tak boleh ditebus selagi pembiayaan belum selesai. "
                f"Baki ASBF digunakan: RM{asbf_bal:,.0f} (penyata terakhir). {stale_ms}")
+    note = _note("Guide only, not financial advice." + (" Some account balances are old." if stale else ""), "Panduan sahaja, bukan nasihat kewangan." + (" Ada baki akaun yang dah lama." if stale else ""), note_en, note_ms, "priv")
+    card_html = (f'<div class="tx-card pf-card rw-card"><div><div class="pf-sub" data-i18n data-en="Cash only, spending as usual" data-ms="Tunai sahaja, belanja macam biasa">Cash only, spending as usual</div>'
+                 f'{span(mo(net_cash, act), "rw-main")}</div>'
+                 f'<div><div class="pf-row rw-head"><span data-i18n data-en="Money used" data-ms="Duit yang dipakai">Money used</span>'
+                 f'{col("Usual spending", "Belanja biasa", act)}{col("Essentials only", "Asas sahaja", ess)}</div>{table}</div><div>{note}</div></div>')
     return f"""
   <h2 data-i18n data-en="How many months you can last without income" data-ms="Tahan berapa bulan tanpa pendapatan">How many months you can last without income</h2>
-  <div class="kpi-row">
-    <div class="kpi"><div class="label" data-i18n data-en="Essential spending a month" data-ms="Belanja asas sebulan">Essential spending a month</div><div class="value">RM&nbsp;{ess:,.0f}</div></div>
-    <div class="kpi"><div class="label" data-i18n data-en="Total spending a month" data-ms="Semua belanja sebulan">Total spending a month</div><div class="value">RM&nbsp;{act:,.0f}</div></div>
-  </div>
-  <div style="margin-top:12px">{trs}</div>
-  {_note("Guide only, not financial advice." + (" Some account balances are old." if stale else ""), "Panduan sahaja, bukan nasihat kewangan." + (" Ada baki akaun yang dah lama." if stale else ""), note_en, note_ms, "priv")}
+  {card_html}
 """
 
 

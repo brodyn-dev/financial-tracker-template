@@ -3,6 +3,7 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- "How many months you can last without income" now gives one answer first (cash only, usual spending), then a small table. Open a row to see which money it counts. Rows for ASNB, EPF and ASBF appear only if you have them.
 - Net worth: assets and debts are now two short cards, each with one bar and one row per kind. Open a row to see the accounts and funds inside it. The separate list of recurring payments is gone; the bill chart shows each last payment date instead.
 - Faster menus: code, styles and fonts are now separate files the browser keeps, page data is smaller, and newly typed spending is added after the page appears. Chrome, Edge and Brave also fetch the next page while you point at the menu. Pages with your figures are still never stored by the browser. Run the import once after updating, and restart nginx if you use Docker.
 - e-Filing summary: the PDF is now a one-page summary followed by the qualifying items only, and the CSV starts with totals after the LHDN caps. Cinema tickets and ASNB are no longer ticked as qualifying, and extra voluntary EPF contributions count under the life insurance cap instead of PRS.
