@@ -3,6 +3,7 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- Net worth: the funds and accounts inside a holding now open under their own row in Assets, on the same bar scale. The separate list of recurring payments is gone; the bill chart shows each last payment date instead.
 - Faster menus: code, styles and fonts are now separate files the browser keeps, page data is smaller, and newly typed spending is added after the page appears. Chrome, Edge and Brave also fetch the next page while you point at the menu. Pages with your figures are still never stored by the browser. Run the import once after updating, and restart nginx if you use Docker.
 - e-Filing summary: the PDF is now a one-page summary followed by the qualifying items only, and the CSV starts with totals after the LHDN caps. Cinema tickets and ASNB are no longer ticked as qualifying, and extra voluntary EPF contributions count under the life insurance cap instead of PRS.
 - Malay and English terms checked against LHDN Form BE 2025 and the DBP dictionary, for example "chargeable income" and "nilai bersih". "Net" on the cards is now "Income minus spending". Labels use one capital letter at the start.

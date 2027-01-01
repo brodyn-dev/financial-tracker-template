@@ -658,6 +658,26 @@ class TestBillDay(unittest.TestCase):
         self.assertEqual([i["days"] for i in items], [[22, 22, 22]])
 
 
+class TestNetWorthLabels(unittest.TestCase):
+    def test_fund_names_are_short_but_never_ambiguous(self):
+        import ft_render
+        self.assertEqual(ft_render._fund_labels(["DEMO FUND 2 (CLASS B) - ZAKAT", "DEMO FUND 3 (CLASS B) - ZAKAT"]), ["Demo Fund 2", "Demo Fund 3"])
+        self.assertEqual(ft_render._fund_labels(["DEMO FUND (CLASS A)", "DEMO FUND (CLASS B)"]), ["Demo Fund (Class A)", "Demo Fund (Class B)"])
+
+    def test_payee_label(self):
+        import ft_render
+        self.assertEqual(ft_render._payee_label("DEMO* APP SUB + USCA"), "Demo App Sub")
+        self.assertEqual(ft_render._payee_label("Ansuran demo (nota panjang)"), "Ansuran demo")
+        self.assertEqual(ft_render._payee_label("(nota)"), "(nota)")
+
+    def test_holding_funds_sit_under_their_asset(self):
+        import ft_render
+        html = ft_render._asset_groups_html([{"name": "KWSP", "value": 30.0, "as_at": "2026-01-01", "detail": [
+            {"fund": "Akaun 1", "value_rm": 20.0}, {"fund": "Akaun 2", "value_rm": 10.0}]}])
+        self.assertIn("Lihat 2 akaun KWSP", html)
+        self.assertEqual(html.count('class="bar-row"'), 3)
+
+
 class TestCategoryIcons(unittest.TestCase):
     def test_every_category_has_an_icon(self):
         import json

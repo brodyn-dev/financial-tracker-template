@@ -87,7 +87,7 @@ def to_json(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-_KEEP_UPPER = {"asb", "asnb", "kwsp", "epf", "ptptn", "sspn", "gst", "sst", "rm", "tng", "cimb", "bsn"}
+_KEEP_UPPER = {"asb", "asn", "asnb", "kwsp", "epf", "ptptn", "sspn", "gst", "sst", "rm", "tng", "cimb", "bsn"}
 
 
 def smart_title(s):

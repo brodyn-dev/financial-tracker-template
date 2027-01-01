@@ -325,6 +325,9 @@ html.privacy .cat-row .cr-amt, html.privacy .desc, html.privacy #sg-desc { filte
 .pf-stack > span + span { border-left: 2px solid var(--surface-1); }
 .pf-stack + .pf-grp { margin-top: var(--sp-3); }
 .pf-grp + .pf-grp { margin-top: var(--sp-4); }
+.pf-more { margin: 0 0 var(--sp-2); }
+.pf-more .bar-label { padding-left: var(--sp-3); }
+.pf-more[open] > summary { margin-bottom: var(--sp-2); }
 .pf-grp .tx-grp { margin-top: 0; margin-bottom: var(--sp-2); padding: 0; }
 .tx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
 .tx-filed > summary { cursor: pointer; }

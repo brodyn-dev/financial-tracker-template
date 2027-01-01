@@ -1159,6 +1159,13 @@ def bill_day(days):
 _BILL_WEEKS = ((1, 7), (8, 14), (15, 21), (22, 31))
 
 
+def _payee_label(name):
+    """Readable payee: no bracketed notes, no card terminal tail, no ALL CAPS."""
+    short = re.sub(r"[\s+]+US[A-Z]{2}$", "", re.sub(r"\s*\(.*$", "", name)).replace("*", " ")
+    short = " ".join(short.split()) or name
+    return smart_title(short) if short.isupper() else short
+
+
 def _bill_timeline_html(items):
     """Garis masa bil: satu baris = satu bil, titik = hari biasa, jalur = julat 6 bulan terakhir. Anggaran dari ledger, bukan tarikh akhir rasmi."""
     rows = sorted(((*bill_day(i["days"]), i) for i in items), key=lambda t: (t[0], -t[3]["amount"]))
@@ -1177,16 +1184,18 @@ def _bill_timeline_html(items):
         vary = hi - lo > 10
         # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
         many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
-        name = f'<span data-user>{esc(i["name"])}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
+        name = f'<span data-user>{esc(_payee_label(i["name"]))}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
         when = ("day varies", "hari berubah") if vary else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
+        d = int(i["last"][8:10])
+        when = (f"{when[0]} · paid {d} {_ym_text(i['last'][:7], False)[:3]}", f"{when[1]} · dibayar {d} {_ym_text(i['last'][:7], True)[:3]}")
         out.append(f'<div class="bl-row"><span class="bl-name"><span data-cat-icon="{esc(i["category"])}"></span><span class="bl-txt">{name}'
                    f'<small data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</small></span></span>'
                    f'<span class="bl-track" aria-hidden="true">{band}<i class="bl-dot{" vary" if vary else ""}" style="left:{(day - 0.5) / 31 * 100:.2f}%"></i></span>'
                    f'<span class="bl-amt priv">{"~" if i["variable"] else ""}RM {i["amount"]:,.2f}</span></div>')
     end_en, end_ms = f"days {a} to {b if b < 31 else 'month end'}", f"{a} hb hingga {str(b) + ' hb' if b < 31 else 'hujung bulan'}"
-    note_en = ("Dot = usual payment day, band = earliest to latest day in the last 6 months recorded, hollow dot = no fixed day, dashed line = today. "
+    note_en = ("Paid = last payment recorded. Dot = usual payment day, band = earliest to latest day in the last 6 months recorded, hollow dot = no fixed day, dashed line = today. "
                "Estimated from past payments, not official due dates.")
-    note_ms = ("Titik = hari biasa bayar, jalur = hari paling awal hingga paling lewat dalam 6 bulan terakhir yang direkod, titik kosong = tiada hari tetap, garis putus = hari ini. "
+    note_ms = ("Dibayar = bayaran terakhir yang direkod. Titik = hari biasa bayar, jalur = hari paling awal hingga paling lewat dalam 6 bulan terakhir yang direkod, titik kosong = tiada hari tetap, garis putus = hari ini. "
                "Anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.")
     return f"""<div class="tx-card" id="bill-line">
     <div class="bl-title" data-i18n data-en="When the bills go out" data-ms="Bila bil keluar">When the bills go out</div>
@@ -1276,8 +1285,6 @@ def _detect_recurring(rows):
 
 
 def _recurring_html(rows):
-    import datetime
-    today = datetime.date.today().isoformat()
     items = _detect_recurring(rows)
     head = '<h2 data-i18n data-en="Recurring commitments" data-ms="Komitmen berulang">Recurring commitments</h2>'
     if not items:
@@ -1289,22 +1296,12 @@ def _recurring_html(rows):
                "Bills that change show their average. A payment can be missing if it stopped or the statement is not in yet.")
     note_ms = ("Dikira bila dibayar dalam 3 bulan atau lebih, kira-kira sekali sebulan; langganan baru dikira selepas 2 bulan. "
                "Bil yang berubah-ubah papar purata. Bayaran boleh tiada kalau dah berhenti atau penyatanya belum masuk.")
-    rows_html = "".join(
-        f"<div class='fund-row'><span><span data-user>{esc(i['name'])}</span><br><small class='acct-date'><span data-cat-label='{esc(i['category'])}'>{esc(i['category'])}</span> · {i['months']}x · {esc(i['last'])}"
-        f"{(' → ≈' + esc(i['next'])) if i['next'] >= today else ''}</small></span>"
-        f"<span class='priv'>RM {i['amount']:,.2f}{' ~' if i['variable'] else ''}</span></div>"
-        for i in items)
-    # Gaya sama dgn ASNB/KWSP: <details> tertutup, "Details: ..." (bukan senarai terbuka panjang).
-    n = len(items)
-    det = (f'<details class="tax-disc" style="margin-top:16px"><summary><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
-           f'<span data-i18n data-en="Recurring commitments ({n} payments)" data-ms="Komitmen berulang ({n} bayaran)">Recurring commitments ({n} payments)</span></summary>'
-           f"<div class='tax-disc-body'><div class='acct'>{rows_html}</div></div></details>")
     sub_en = f"Fixed RM {fixed_total:,.2f} + variable bills (average) RM {var_total:,.2f}"
     sub_ms = f"Tetap RM {fixed_total:,.2f} + bil berubah-ubah (purata) RM {var_total:,.2f}"
     total_row = (f"<div class='fund-row'><span><b data-i18n data-en='Monthly commitment (total)' data-ms='Jumlah komitmen bulanan'>Monthly commitment (total)</b>"
                  f"<br><small class='acct-date priv' data-i18n data-en=\"{esc(sub_en)}\" data-ms=\"{esc(sub_ms)}\">{esc(sub_en)}</small></span>"
                  f"<span class='priv' style='font-size:18px;font-weight:600'>RM {total:,.2f}</span></div>")
-    return (head + f"<div class='acct'>{total_row}</div>" + _bill_timeline_html(items) + _note("Payments that repeat almost every month in the last 12 months. Guide only.", "Bayaran yang berulang hampir setiap bulan dalam 12 bulan lepas. Panduan sahaja.", note_en, note_ms) + det)
+    return (head + f"<div class='acct'>{total_row}</div>" + _bill_timeline_html(items) + _note("Payments that repeat almost every month in the last 12 months. Guide only.", "Bayaran yang berulang hampir setiap bulan dalam 12 bulan lepas. Panduan sahaja.", note_en, note_ms))
 
 
 # Jenis aset utk page Profile. Padanan PERTAMA menang ('cash trade' pelaburan mesti sebelum 'maybank' simpanan).
@@ -1327,6 +1324,23 @@ def _asset_group(name):
     return _ASSET_GROUP_OTHER
 
 
+def _fund_labels(names):
+    """Short fund names: the share class and zakat suffix are dropped unless two funds would then look the same."""
+    short = [re.sub(r"\s*\(class [a-z]\)|\s*-\s*zakat$", "", n, flags=re.I).strip() for n in names]
+    return [smart_title(s if short.count(s) == 1 else n) for s, n in zip(short, names)]
+
+
+def _holding_detail_html(asset, max_v, color):
+    """Funds inside one holding, on the same bar scale as the assets around them; closed until asked for."""
+    funds = asset["detail"]
+    labels = _fund_labels([f["fund"] for f in funds])
+    bars = ranked_bars([(n, n, f["value_rm"]) for n, f in zip(labels, funds)], max_v=max_v, color=color)
+    name = asset["name"].split(" ")[0]
+    kind = ("accounts", "akaun") if name == "KWSP" else ("funds", "dana")
+    en, ms = f"See the {len(funds)} {name} {kind[0]}", f"Lihat {len(funds)} {kind[1]} {name}"
+    return (f'<details class="how pf-more"><summary data-i18n data-en="{esc(en)}" data-ms="{esc(ms)}">{esc(en)}</summary>{bars}</details>')
+
+
 def _asset_groups_html(assets):
     """Aset dikumpul ikut jenis: bar komposisi bertindan + tajuk kumpulan (titik warna, jumlah, %) +
     baris bar pada skala SAMA merentas kumpulan (bar kecil kekal kecil)."""
@@ -1347,7 +1361,9 @@ def _asset_groups_html(assets):
         if gv > 0:
             segs.append(f'<span style="flex:{gv:.2f};background:{g[3]}" data-tooltip-en="{esc(tip_en)}" '
                         f'data-tooltip-ms="{esc(tip_ms)}" data-tooltip="{esc(tip_en)}"></span>')
-        rows = ranked_bars([(*_label_pair(x["name"]), x["value"], x["as_at"]) for x in members], max_v=max_v, color=g[3])
+        rows = "".join(ranked_bars([(*_label_pair(x["name"]), x["value"], x["as_at"])], max_v=max_v, color=g[3])
+                       + (_holding_detail_html(x, max_v, g[3]) if x.get("detail") else "")
+                       for x in sorted(members, key=lambda x: -x["value"]))
         blocks.append(
             f'<div class="pf-grp"><div class="tx-grp"><i class="tx-dot" style="background:{g[3]}"></i>'
             f'<b data-i18n data-en="{esc(g[1])}" data-ms="{esc(g[2])}">{esc(g[1])}</b>'
@@ -1423,20 +1439,6 @@ def generate_profile(records_by_id):
     total_liabilities = sum(l["value"] for l in liabilities)
     net_worth = total_assets - total_liabilities
 
-    fund_detail_html = ""
-    for a in assets:
-        if "detail" in a:
-            rows_html = "".join(
-                f"<div class='fund-row'><span>{esc(smart_title(f['fund']))}</span><span class='priv'>RM {f['value_rm']:,.2f}</span></div>"
-                for f in sorted(a["detail"], key=lambda d: d["value_rm"], reverse=True)
-            )
-            name_en, name_ms = _label_pair(a["name"])
-            fund_detail_html += (
-                f'<details class="tax-disc" style="margin-top:16px"><summary><span data-i18n data-en="Details:" data-ms="Butiran">Details:</span> '
-                f'<span data-i18n data-en="{esc(name_en)}" data-ms="{esc(name_ms)}">{esc(name_en)}</span></summary>'
-                f"<div class='tax-disc-body'><div class='acct'>{rows_html}</div></div></details>"
-            )
-
     runway_html = _runway_html(rows, assets, liabilities, net_worth_data)
     recurring_html = _recurring_html(rows)
     trend_html = _net_worth_trend_html(_record_net_worth_history(assets, liabilities))
@@ -1491,8 +1493,6 @@ def generate_profile(records_by_id):
   {runway_html}
 
   {recurring_html}
-
-  {fund_detail_html}
 
   <div class="note" style="margin-top:24px" data-i18n data-i18n-html="1"
        data-en="{esc('Balances follow the latest statement of each account, so some may be old.')}"
