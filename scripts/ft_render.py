@@ -222,7 +222,7 @@ _YOY_HTML = """
         <th data-i18n data-en="Year" data-ms="Tahun">Year</th>
         <th data-i18n data-en="Income" data-ms="Masuk">Income</th>
         <th data-i18n data-en="Expenses" data-ms="Belanja">Expenses</th>
-        <th data-i18n data-en="Net" data-ms="Bersih">Net</th>
+        <th data-i18n data-en="Income minus spending" data-ms="Masuk tolak belanja">Income minus spending</th>
         <th data-i18n data-en="Savings rate" data-ms="Kadar simpanan">Savings rate</th>
       </tr></thead>
       <tbody id="yoy-body"></tbody>
@@ -260,7 +260,7 @@ def _split_layout_html(exp_h, exp_note, inc_h, trend_h, trend_note, ids, txn_tit
       <div id="mix-wrap"></div>
     </div>
     <div class="tx-card">
-      <h2 data-i18n data-en="Running net" data-ms="Bersih terkumpul">Running net</h2>
+      <h2 data-i18n data-en="Income minus spending so far" data-ms="Masuk tolak belanja setakat ini">Income minus spending so far</h2>
       <div class="note" id="net-note"></div>
       <div class="trend-chart-wrap" id="net-wrap"><svg id="net-svg" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg></div>
       <div id="net-stat"></div>
@@ -391,11 +391,11 @@ def generate_history(records_by_id):
       ("Biggest first. Press one to see its transactions.",
        "Paling besar di atas. Tekan satu untuk tengok transaksinya."),
       ("Income by category", "Duit masuk ikut kategori"),
-      ("Monthly Trend", "Trend Bulanan"),
+      ("Monthly trend", "Trend bulanan"),
       ("Income and spending every month. Pick a category to see just one.",
        "Duit masuk dan belanja setiap bulan. Pilih kategori untuk tengok satu sahaja."),
       ("trend-select", "trend-bars-wrap", "month-chart", "trend-line-wrap", "cat-trend-stat", "cat-trend-chart"),
-      ("All Transactions", "Semua Transaksi"),
+      ("All transactions", "Semua transaksi"),
       extra_html=_CAL_HTML)}
 
   <script>
@@ -404,7 +404,7 @@ def generate_history(records_by_id):
   </script>
 """
     html_out = app_shell(
-        "yearly", ("12 Months and History", "12 Bulan dan Sejarah"),
+        "yearly", ("12 Months and history", "12 Bulan dan sejarah"),
         (
             "Transfers between your own accounts are not counted.",
             "Pindahan antara akaun sendiri tak dikira.",
@@ -448,11 +448,11 @@ def generate_yearly(records_by_id):
       ("Biggest first. Press one to see its transactions.",
        "Paling besar di atas. Tekan satu untuk tengok transaksinya."),
       ("Income by category", "Duit masuk ikut kategori"),
-      ("Monthly Trend", "Trend Bulanan"),
+      ("Monthly trend", "Trend bulanan"),
       ("Income and spending every month. Pick a category to see just one.",
        "Duit masuk dan belanja setiap bulan. Pilih kategori untuk tengok satu sahaja."),
       ("trend-select-yearly", "trend-bars-wrap-yearly", "year-month-chart", "trend-line-wrap-yearly", "cat-trend-stat-yearly", "cat-trend-chart-yearly"),
-      ("This Year's Transactions", "Transaksi Tahun Ni"),
+      ("This year's transactions", "Transaksi tahun ini"),
       extra_html=_YOY_HTML)}
 
   <script>
@@ -461,7 +461,7 @@ def generate_yearly(records_by_id):
   </script>
 """
     html_out = app_shell(
-        "yearly", ("Yearly Expenses", "Perbelanjaan Tahunan"),
+        "yearly", ("Yearly expenses", "Perbelanjaan tahunan"),
         (
             "Your spending and income for one year.",
             "Belanja dan pendapatan untuk satu tahun.",
@@ -533,7 +533,7 @@ def generate_tax(records_by_id):
          data-en="How much income tax you would owe, from LHDN's published resident rates and the reliefs in the e-Filing summary below. Estimate only, not an official LHDN calculation."
          data-ms="Berapa cukai pendapatan yang awak kena bayar, ikut kadar penduduk LHDN dan pelepasan dalam Ringkasan untuk e-Filing di bawah. Anggaran sahaja, bukan pengiraan rasmi LHDN.">How much income tax you would owe, from LHDN's published resident rates and the reliefs in the e-Filing summary below. Estimate only, not an official LHDN calculation.</div>
     <div class="te-in">
-      <label for="te-salary" data-i18n data-en="What if my gross salary is (RM a month)" data-ms="Kalau gaji kasar saya (RM sebulan)">What if my gross salary is (RM a month)</label>
+      <label for="te-salary" data-i18n data-en="If my gross monthly salary is (RM)" data-ms="Kalau gaji kasar sebulan (RM)">If my gross monthly salary is (RM)</label>
       <input id="te-salary" type="number" inputmode="decimal" min="0" step="100">
     </div>
     <div class="note" id="te-src"></div>
@@ -542,9 +542,9 @@ def generate_tax(records_by_id):
     <details class="te-how">
       <summary data-i18n data-en="How this is worked out" data-ms="Cara dikira">How this is worked out</summary>
       <ol class="note">
-        <li data-i18n data-en="Income minus relief = taxable income. Relief = the automatic individual relief plus the reliefs in the e-Filing summary (solid colour = has a receipt)." data-ms="Pendapatan tolak pelepasan = pendapatan bercukai. Pelepasan = pelepasan individu automatik tambah pelepasan dalam Ringkasan untuk e-Filing (warna penuh = ada resit).">Income minus relief = taxable income. Relief = the automatic individual relief plus the reliefs in the e-Filing summary (solid colour = has a receipt).</li>
+        <li data-i18n data-en="Income minus relief = chargeable income. Relief = the automatic individual relief plus the reliefs in the e-Filing summary (solid colour = has a receipt)." data-ms="Pendapatan tolak pelepasan = pendapatan bercukai. Pelepasan = pelepasan individu automatik tambah pelepasan dalam Ringkasan untuk e-Filing (warna penuh = ada resit).">Income minus relief = chargeable income. Relief = the automatic individual relief plus the reliefs in the e-Filing summary (solid colour = has a receipt).</li>
         <li data-i18n data-en="Tax comes from LHDN's progressive table for that year of assessment (hasil.gov.my)." data-ms="Cukai datang daripada jadual progresif LHDN bagi tahun taksiran itu (hasil.gov.my).">Tax comes from LHDN's progressive table for that year of assessment (hasil.gov.my).</li>
-        <li data-i18n data-en="Rebates come off the tax: the individual rebate when taxable income is at or below its ceiling, then zakat paid, never below zero." data-ms="Rebat ditolak daripada cukai: rebat individu bila pendapatan bercukai di bawah atau sama dengan siling, kemudian zakat dibayar, tak pernah bawah sifar.">Rebates come off the tax: the individual rebate when taxable income is at or below its ceiling, then zakat paid, never below zero.</li>
+        <li data-i18n data-en="Rebates come off the tax: the individual rebate when chargeable income is at or below its ceiling, then zakat paid, never below zero." data-ms="Rebat ditolak daripada cukai: rebat individu bila pendapatan bercukai di bawah atau sama dengan siling, kemudian zakat dibayar, tak pernah bawah sifar.">Rebates come off the tax: the individual rebate when chargeable income is at or below its ceiling, then zakat paid, never below zero.</li>
         <li data-i18n data-en="PCB already deducted (Form EC) is subtracted to show what is left to pay or get back." data-ms="PCB yang dah dipotong (Borang EC) ditolak untuk tunjuk baki kena bayar atau dapat balik.">PCB already deducted (Form EC) is subtracted to show what is left to pay or get back.</li>
       </ol>
     </details>
@@ -589,7 +589,7 @@ def generate_tax(records_by_id):
       <div class="note" id="claim-cap-warn" style="margin-top:8px; font-weight:600"></div>
       <details class="tx-more"><summary data-i18n data-en="How this is worked out" data-ms="Cara dikira">How this is worked out</summary>
         <div class="note" data-i18n data-en="LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only."
-             data-ms="LHDN PR 5/2019. Kira mileage, petrol dan tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja.">LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only.</div>
+             data-ms="LHDN PR 5/2019. Kira tuntutan perbatuan, petrol dan tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja.">LHDN PR 5/2019. Counts mileage, petrol and toll claims only. Meal allowance (at your employer's written rate) and parking are exempt separately, so they are left out. Guide only.</div>
       </details>
     </section>
   <div class="tx-grid">
@@ -699,15 +699,15 @@ def generate_monthly(records_by_id):
   </details>
 
   {_split_layout_html(
-      ("Where the money went", "Ke mana duit pergi"),
+      ("All categories", "Semua kategori"),
       ("Biggest first, with the change from last month. Press one to see its transactions.",
        "Paling besar di atas, dengan naik atau turun dari bulan lepas. Tekan satu untuk tengok transaksinya."),
-      ("Where it came from", "Dari mana datang"),
-      ("Daily Trend", "Trend Harian"),
+      ("Where the money came from", "Dari mana duit datang"),
+      ("Daily trend", "Trend harian"),
       ("Income and spending every day. Pick a category to see just one.",
        "Duit masuk dan belanja setiap hari. Pilih kategori untuk tengok satu sahaja."),
       ("trend-select-daily", "trend-bars-wrap-daily", "day-chart", "trend-line-wrap-daily", "cat-trend-stat-daily", "cat-trend-chart-daily"),
-      ("This Month's Transactions", "Transaksi Bulan Ni"))}
+      ("This month's transactions", "Transaksi bulan ini"))}
 
   <script>
   {data_js_content}
@@ -715,7 +715,7 @@ def generate_monthly(records_by_id):
   </script>
 """
     html_out = app_shell(
-        "monthly", ("Monthly Expenses", "Perbelanjaan Bulanan"),
+        "monthly", ("Monthly expenses", "Perbelanjaan bulanan"),
         (
             "Your spending and income for one month.",
             "Belanja dan pendapatan untuk satu bulan.",
@@ -809,8 +809,8 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
         return pool / spend if spend > 0 and pool > 0 else None
     scen = [
         ("Cash only (after credit card & SPayLater)", "Tunai sahaja (selepas kad kredit & SPayLater)", net_cash, 0.0),
-        ("+ free ASNB + EPF Account 3", "+ ASNB bebas + KWSP Akaun 3", net_cash + asnb_free + kwsp3, 0.0),
-        ("Settle ASBF, redeem all ASNB, + EPF Account 3", "Selesai ASBF, tebus semua ASNB, + KWSP Akaun 3",
+        ("+ ASNB you can withdraw + EPF Account 3", "+ ASNB yang boleh dikeluarkan + KWSP Akaun 3", net_cash + asnb_free + kwsp3, 0.0),
+        ("Settle ASBF, redeem all ASNB, + EPF Account 3", "Langsaikan ASBF, tebus semua ASNB, + KWSP Akaun 3",
          net_cash + max(asnb_total - asbf_bal, 0.0) + kwsp3, asbf_inst),
     ]
     calc = [(en, ms, pool, mo(pool, ess - drop), mo(pool, act - drop)) for en, ms, pool, drop in scen]
@@ -874,8 +874,8 @@ def _patterns_html(rows):
     note_ms = ("Setiap petak ialah satu hari, diwarnakan ikut jumlah belanja (tolak bayar balik, tanpa pindahan antara akaun sendiri). "
                "Warna membandingkan hari-hari itu sesama sendiri, supaya satu bayaran besar tak menenggelamkan hari lain. "
                "Hari selepas penyata terkini nampak kosong sebab belum direkod, bukan sebab tiada belanja.")
-    inc_en = f"Bank statements are complete only from {_ym_text(PROFILE['full_records_from'], False)}. Earlier days show receipts and manual entries only, so they look lighter than they were."
-    inc_ms = f"Penyata bank penuh bermula {_ym_text(PROFILE['full_records_from'], True)} sahaja. Hari sebelum itu hanya ada resit dan rekod manual, jadi nampak lebih ringan daripada sebenar."
+    inc_en = f"Bank statements are complete only from {_ym_text(PROFILE['full_records_from'], False)}. Earlier days show receipts and manual entries only, so they look lower than they were."
+    inc_ms = f"Penyata bank penuh bermula {_ym_text(PROFILE['full_records_from'], True)} sahaja. Hari sebelum itu hanya ada resit dan rekod manual, jadi nampak lebih rendah daripada sebenar."
     toll_en = ("Counts toll passages (RFID/PayDirect) by the date and time printed on the Touch 'n Go record, not the day it was posted. "
                "Only passages with a recorded time are counted; hand-entered claim tolls have none. Shades compare the filled squares with each other.")
     toll_ms = ("Kiraan lalu tol (RFID/PayDirect) ikut tarikh dan masa pada rekod Touch 'n Go, bukan hari ia diposkan. "
@@ -886,16 +886,16 @@ def _patterns_html(rows):
                 "Hanya plaza tersibuk dipaparkan; '12 bulan terkini' bermaksud 12 bulan kalendar terkini; 'Semua masa' bermula dari plaza pertama direkod. Warna membandingkan petak yang berisi sesama sendiri.")
     cat_en = ("Net spending per category for each calendar month (refunds subtracted, transfers between your own accounts excluded). "
               "Shows the biggest categories only. Shades compare the filled squares with each other. "
-              "Point at or tap a square for the amount.")
+              "Point at or tap a square to see the amount.")
     cat_ms = ("Belanja bersih setiap kategori bagi setiap bulan kalendar (tolak bayar balik, tanpa pindahan antara akaun sendiri). "
-              "Hanya kategori terbesar dipaparkan. Warna membandingkan petak yang berisi sesama sendiri. Tuju atau tekan petak untuk lihat jumlah.")
+              "Hanya kategori terbesar dipaparkan. Warna membandingkan petak yang berisi sesama sendiri. Tekan petak untuk lihat amaun.")
     return f"""
   <div class="chip-row" id="pt-range" role="group" aria-label="Period"></div>
   <div class="kpi-row kpi-grid kpi-hero-row">
     <div class="kpi neg hero"><div class="label" data-i18n data-en="Total spent" data-ms="Jumlah belanja">Total spent</div><div class="value" id="pt-k-total">-</div></div>
     <div class="kpi"><div class="label" data-i18n data-en="Days with spending" data-ms="Hari ada belanja">Days with spending</div><div class="value" id="pt-k-active">-</div></div>
     <div class="kpi"><div class="label" data-i18n data-en="Average per spending day" data-ms="Purata sehari (hari berbelanja)">Average per spending day</div><div class="value" id="pt-k-avg">-</div></div>
-    <div class="kpi"><div class="label" data-i18n data-en="Biggest day" data-ms="Hari terbesar">Biggest day</div><div class="value" id="pt-k-best">-</div><div class="note" id="pt-k-best-d"></div></div>
+    <div class="kpi"><div class="label" data-i18n data-en="Highest-spending day" data-ms="Hari paling banyak belanja">Highest-spending day</div><div class="value" id="pt-k-best">-</div><div class="note" id="pt-k-best-d"></div></div>
   </div>
   <div id="pt-grid-wrap" class="pt-wrap"></div>
   <div class="pt-legend"><span data-i18n data-en="Less" data-ms="Kurang">Less</span>
@@ -1207,7 +1207,7 @@ def _bill_timeline_html(items):
                "Anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.")
     return f"""<div class="tx-card" id="bill-line">
     <div class="bl-title" data-i18n data-en="When the bills go out" data-ms="Bila bil keluar">When the bills go out</div>
-    <div class="bl-lead"><span data-i18n data-en="Heaviest stretch: {end_en}" data-ms="Paling berat: {end_ms}">Heaviest stretch: {end_en}</span><span class="priv">, RM {sums[top]:,.2f} / RM {total:,.2f}</span></div>
+    <div class="bl-lead"><span data-i18n data-en="Most bills: {end_en}" data-ms="Paling banyak bil: {end_ms}">Most bills: {end_en}</span><span class="priv">, RM {sums[top]:,.2f} / RM {total:,.2f}</span></div>
     <div class="bl-row bl-head"><span class="bl-name"></span><span class="bl-weeks">{head}</span><span class="bl-amt"></span></div>
     {"".join(out)}
     <div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>
@@ -1307,7 +1307,7 @@ def _recurring_html(rows):
     note_ms = ("Dikira bila dibayar dalam 3 bulan atau lebih, kira-kira sekali sebulan; langganan baru dikira selepas 2 bulan. "
                "Bil yang berubah-ubah papar purata. Bayaran boleh tiada kalau dah berhenti atau penyatanya belum masuk.")
     rows_html = "".join(
-        f"<div class='fund-row'><span><span data-user>{esc(i['name'])}</span><br><small class='acct-date'>{esc(i['category'])} · {i['months']}x · {esc(i['last'])}"
+        f"<div class='fund-row'><span><span data-user>{esc(i['name'])}</span><br><small class='acct-date'><span data-cat-label='{esc(i['category'])}'>{esc(i['category'])}</span> · {i['months']}x · {esc(i['last'])}"
         f"{(' → ≈' + esc(i['next'])) if i['next'] >= today else ''}</small></span>"
         f"<span class='priv'>RM {i['amount']:,.2f}{' ~' if i['variable'] else ''}</span></div>"
         for i in items)
@@ -1462,8 +1462,8 @@ def generate_profile(records_by_id):
     narrative_bits_en, narrative_bits_ms = [], []
     if total_assets and total_liabilities:
         ratio = total_assets / total_liabilities
-        narrative_bits_en.append(f"Your assets are <b>{ratio:,.1f}x</b> larger than your liabilities.")
-        narrative_bits_ms.append(f"Aset awak <b>{ratio:,.1f}x</b> ganda lebih besar daripada hutang.")
+        narrative_bits_en.append(f"Your assets are <b>{ratio:,.1f} times</b> your liabilities.")
+        narrative_bits_ms.append(f"Aset awak <b>{ratio:,.1f} kali ganda</b> hutang.")
     elif total_assets and not total_liabilities:
         narrative_bits_en.append("No liabilities recorded yet - every balance below is an asset.")
         narrative_bits_ms.append("Tiada hutang direkod buat masa ini - semua baki di bawah ialah aset.")
@@ -1491,9 +1491,9 @@ def generate_profile(records_by_id):
     body_html = f"""
   {narrative_html}
   <div class="kpi-row kpi-grid kpi-hero-row two">
-    <div class="kpi {nw_cls} hero"><div class="label" data-i18n data-en="Net Worth" data-ms="Nilai bersih">Net Worth</div><div class="value">{nw_sign}<span class="cur">RM</span>{nw_int}<span class="cents">.{nw_dec}</span></div></div>
-    <div class="kpi pos"><div class="label" data-i18n data-en="Total Assets" data-ms="Jumlah Aset">Total Assets</div><div class="value">RM&nbsp;{total_assets:,.2f}</div></div>
-    <div class="kpi neg"><div class="label" data-i18n data-en="Total Liabilities" data-ms="Jumlah Hutang">Total Liabilities</div><div class="value">RM&nbsp;{total_liabilities:,.2f}</div></div>
+    <div class="kpi {nw_cls} hero"><div class="label" data-i18n data-en="Net worth" data-ms="Nilai bersih">Net worth</div><div class="value">{nw_sign}<span class="cur">RM</span>{nw_int}<span class="cents">.{nw_dec}</span></div></div>
+    <div class="kpi pos"><div class="label" data-i18n data-en="Total assets" data-ms="Jumlah aset">Total assets</div><div class="value">RM&nbsp;{total_assets:,.2f}</div></div>
+    <div class="kpi neg"><div class="label" data-i18n data-en="Total liabilities" data-ms="Jumlah hutang">Total liabilities</div><div class="value">RM&nbsp;{total_liabilities:,.2f}</div></div>
   </div>
 
   {trend_html}
@@ -1518,7 +1518,7 @@ def generate_profile(records_by_id):
   </div>
 """
     html_out = app_shell(
-        "profile", ("Net Worth", "Nilai bersih"),
+        "profile", ("Net worth", "Nilai bersih"),
         (
             "What you own, minus what you owe.",
             "Apa yang awak ada, tolak apa yang awak hutang.",
@@ -1543,7 +1543,7 @@ def generate_transactions(records_by_id):
     body = f"<script>{_txn_data_js(rows, {'ids': [r['txn_id'] for r in rows]})}</script>" + _asset("add_button.html") + TXN_PAGE_BODY
     html_out = app_shell(
         "transactions", ("Transactions", "Transaksi"),
-        ("Find any money in or out.", "Cari semua duit masuk dan keluar."),
+        ("Search all money in and out.", "Cari semua duit masuk dan keluar."),
         body,
     )
     TRANSACTIONS_PATH.parent.mkdir(exist_ok=True)
@@ -1556,8 +1556,8 @@ def generate_patterns(records_by_id):
     """Page Corak: kalendar haba belanja harian."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     html_out = app_shell(
-        "patterns", ("Spending Patterns", "Corak Belanja"),
-        ("Your spending day by day: which days were heavy, which were quiet.", "Belanja awak hari demi hari: hari mana berat, hari mana senyap."),
+        "patterns", ("Spending patterns", "Corak belanja"),
+        ("Your spending day by day: which days you spent a lot, which days a little.", "Belanja awak hari demi hari: hari mana banyak belanja, hari mana sikit."),
         _patterns_html(rows),
     )
     PATTERNS_PATH.parent.mkdir(exist_ok=True)
@@ -1570,7 +1570,7 @@ def generate_map(records_by_id):
     """Page Peta: heat map lawatan stesen minyak & plaza tol (ikut bilangan lawatan)."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     html_out = app_shell(
-        "map", ("Fuel & Toll Map", "Peta Minyak & Tol"),
+        "map", ("Fuel & toll map", "Peta minyak & tol"),
         ("Where you fill up and pay toll, by number of visits.", "Tempat awak isi minyak dan bayar tol, ikut bilangan lawatan."),
         _map_html(rows),
         extra_head='<link rel="stylesheet" href="vendor/leaflet/leaflet.css">',

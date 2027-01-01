@@ -353,10 +353,10 @@
     "Insurans Hayat/Takaful": {
       "tax_relief": [
         {
-          "relief": "Insurans hayat / takaful keluarga (+ KWSP)",
+          "relief": "Insurans nyawa / takaful keluarga (+ KWSP)",
           "relief_en": "Life insurance / family takaful (+ EPF)",
           "ya2025_cap_rm": 7000,
-          "note": "KWSP RM4,000 + hayat RM3,000 digabung",
+          "note": "KWSP RM4,000 + nyawa RM3,000 digabung",
           "note_en": "EPF RM4,000 + life RM3,000 combined"
         }
       ],
@@ -437,7 +437,7 @@
     "Simpanan & Pelaburan": {
       "tax_relief": [
         {
-          "relief": "PRS / anuiti tertunda",
+          "relief": "PRS / anuiti tertangguh",
           "relief_en": "PRS / deferred annuity",
           "ya2025_cap_rm": 3000,
           "note": "ASNB BUKAN pelepasan",
@@ -551,7 +551,7 @@
       },
       "tax_relief": [
         {
-          "relief": "KWSP (dalam had insurans hayat+KWSP)",
+          "relief": "KWSP (dalam had insurans nyawa+KWSP)",
           "relief_en": "EPF (within life insurance+EPF cap)",
           "ya2025_cap_rm": 4000,
           "note": "Potongan slip gaji, tidak direkod (kita simpan gaji bersih)",

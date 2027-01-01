@@ -94,7 +94,7 @@
   var KEEP_UPPER = ['tng', 'cimb', 'bsn', 'asnb', 'asb', 'kwsp', 'epf', 'ptptn', 'sspn', 'tnb', 'fpx', 'gst', 'sst', 'rm'];
   function smartTitle(s) {
     // Nama merchant dari bank raw ALL CAPS - sentence-case utk senang baca
-    // (bukan ubah data asal, display je - jadual "Semua Transaksi" kekal verbatim).
+    // (bukan ubah data asal, display je - jadual "Semua transaksi" kekal verbatim).
     return s.replace(/[A-Za-z]+/g, function (w) {
       if (w.length === 1 || KEEP_UPPER.indexOf(w.toLowerCase()) !== -1) return w.toUpperCase();
       return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
@@ -157,7 +157,7 @@
     // Satu chip je - "kembali ke tempoh semasa" (bukan tukar skop macam
     // dulu, sebab page ni sentiasa satu tempoh je, tiada mod "semua").
     // Monthly Expenses (f-month wujud) -> chip "Bulan Semasa"; Yearly
-    // Expenses (f-month tiada) -> chip "Tahun Semasa" (m: 'all').
+    // Expenses (f-month tiada) -> chip "Tahun semasa" (m: 'all').
     var hasMonth = !!document.getElementById('f-month');
     var defs = hasMonth
       ? [{ label: window.ftT('currentMonth') + ' (' + monthNames()[LATEST_M] + ' ' + LATEST_Y + ')', y: LATEST_Y, m: LATEST_M }]
@@ -1046,7 +1046,7 @@
       .sort(function (a, b) { return b[1] - a[1]; }).map(function (kv) { return kv[0]; });
   }
 
-  // Satu seksyen, satu dropdown - gabung "Trend Bulanan" (masuk vs belanja,
+  // Satu seksyen, satu dropdown - gabung "Trend bulanan" (masuk vs belanja,
   // bar) dengan "Trend ikut Kategori" (satu kategori, garis) jadi SATU carta
   // bertukar mod (bukan 2 carta bersebelahan macam sebelum ni). "" = Semua
   // Kategori -> bar masuk/belanja (boleh klik bulan utk tapis terus). Pilih
@@ -1082,7 +1082,7 @@
         sideH.dataset.enMonthly = sideH.getAttribute('data-en'); sideH.dataset.msMonthly = sideH.getAttribute('data-ms');
         sideN.dataset.enMonthly = sideN.getAttribute('data-en'); sideN.dataset.msMonthly = sideN.getAttribute('data-ms');
       }
-      var en1 = yrly ? 'Yearly Trend' : sideH.dataset.enMonthly, ms1 = yrly ? 'Trend Tahunan' : sideH.dataset.msMonthly;
+      var en1 = yrly ? 'Yearly trend' : sideH.dataset.enMonthly, ms1 = yrly ? 'Trend tahunan' : sideH.dataset.msMonthly;
       var en2 = (!yrly && f.from) ? 'Income and spending every month. Pick a category to see just one.' : yrly ? 'Income and spending every year. Earlier years only have receipts and tax documents, so they look smaller. Pick a category to see just one.' : sideN.dataset.enMonthly;
       var ms2 = (!yrly && f.from) ? 'Duit masuk dan belanja setiap bulan. Pilih kategori untuk tengok satu sahaja.' : yrly ? 'Duit masuk dan belanja setiap tahun. Tahun awal hanya ada resit dan dokumen cukai, jadi nampak kecil. Pilih kategori untuk tengok satu sahaja.' : sideN.dataset.msMonthly;
       sideH.setAttribute('data-en', en1); sideH.setAttribute('data-ms', ms1);
@@ -1319,7 +1319,7 @@
     if (window.wireTooltips) window.wireTooltips(svg.parentNode);
   }
 
-  // Versi "Yearly Trend" (page Yearly Expenses je) - sama struktur dgn
+  // Versi "Yearly trend" (page Yearly Expenses je) - sama struktur dgn
   // renderDayChart/renderDailyTrendSection atas, cuma bucket BULAN dalam
   // SATU tahun terpilih (f.y, f.m sentiasa 'all' kat page ni) bukan hari
   // dalam SATU bulan. 12 bucket fixed (Jan..Dis tahun tu), bukan ikut
@@ -1644,7 +1644,7 @@
     // Potongan gaji drpd payslip (KWSP/PERKESO/PCB): gaji dlm ledger BERSIH, jadi ambil dr payslip_deductions.
     var ps = (DATA.payslipDeductions || {})[f.y];
     if (ps) {
-      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Slip gaji: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans hayat, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
+      [{ val: ps.kwsp, en: 'Payslip: EPF (employee)', ms: 'Slip gaji: KWSP (pekerja)', rEn: 'EPF mandatory contribution (with life insurance, max RM7,000 combined)', rMs: 'Caruman wajib KWSP (bersama insurans nyawa, maks RM7,000 gabungan)', cap: ftCap('Gaji:EPF', 0, 4000, f.y) },
        { val: ps.perkeso, en: 'Payslip: SOCSO (employee)', ms: 'Slip gaji: PERKESO (pekerja)', rEn: 'SOCSO contribution', rMs: 'Caruman PERKESO', cap: ftCap('Gaji:SOCSO', 0, 350, f.y) },
        { val: ps.pcb, en: 'Payslip: PCB (tax withheld)', ms: 'Slip gaji: PCB (cukai dipotong)', rEn: 'Monthly tax deduction already paid - credited against final tax (not a relief)', rMs: 'Potongan cukai bulanan yang dah dibayar - ditolak daripada cukai akhir (bukan pelepasan)', cap: 0 }
       ].forEach(function (r) {

@@ -68,8 +68,13 @@
     "Pendidikan": "Education",
     "Lain-lain": "Other"
   };
+  // Malay names that read better than the stored key. The key itself never changes.
+  window.FT_CATEGORY_MS = {
+    "Claim": "Tuntutan", "Game & Hobi": "Permainan & Hobi", "Pembaikan & Renovation Rumah": "Pembaikan & Ubah Suai Rumah",
+    "Kos Faedah/Profit Pinjaman": "Kos Faedah/Keuntungan Pinjaman"
+  };
   window.ftCatLabel = function (cat) {
-    return (window.FT_LANG === 'en' && window.FT_CATEGORY_EN[cat]) ? window.FT_CATEGORY_EN[cat] : cat;
+    return (window.FT_LANG === 'en' ? window.FT_CATEGORY_EN : window.FT_CATEGORY_MS)[cat] || cat;
   };
 
   window.FT_I18N = {
@@ -84,7 +89,7 @@
       noData: "No data for this period.", refundsNet: "Refunds (net)", catTotal: "Total", noPriorMonth: "No prior month data",
       pctOfExpense: "% of expenses this period", pctOfIncome: "% of income this period",
       up: "up", down: "down", fromLastMonth: "from last month",
-      currentMonth: "Latest Month", currentYear: "Current Year", allCategoriesOpt: "All categories (income and spending)",
+      currentMonth: "Latest month", currentYear: "Current year", allCategoriesOpt: "All categories (income and spending)",
       income: "Income", expense: "Expense", filtering: "Filtering", category: "category",
       allYears: "(all years)", unidentified: "Not categorised yet", allTime: "all time",
       avgPerMonth: "Averaging {0}/month across {1} months tracked \u00b7 peak {2} ({3})",
@@ -100,7 +105,7 @@
       ccNote: "Claims received in {0}: {1} of the {2} exemption cap ({3}%). Remaining: {4}.",
       ccOver: "Over the cap by {0}. The excess is taxable unless you keep records of actual official-duty spending (keep 7 years).",
       ccNear: "Close to the cap - the next claim may push it over.",
-      savingsRate: "Savings Rate", rcMissing: "Missing receipt ({0})", rcAll: "All ({0})",
+      savingsRate: "Savings rate", rcMissing: "Missing receipt ({0})", rcAll: "All ({0})",
       rcSummary: "{0} of {1} relief-related expenses have a receipt. Missing: {2}.",
       rcNone: "Nothing to show here.", rcHave: "Have receipt", rcAuto: "from receipt",
       rcColHave: "Have", rcColDate: "Date", rcColDesc: "Description", rcColAmt: "Amount", rcColLink: "Receipt",
@@ -112,26 +117,26 @@
       srNone: "Spending was higher than income, so nothing was saved (shown as 0%).",
       upSending: "Sending...", upDone: "Uploaded", upFail: "Failed", upBadType: "File type not allowed (pdf, jpg, png, csv, xlsx, heic, webp only)",
       upTooBig: "Too big (max 25 MB)", upNoServer: "Upload only works when the app is opened online.",
-      enAdd: "Add spending", enEdit: "Edit spending", enAmount: "Amount (RM)", enDesc: "What for", enDescEg: "e.g. Rice 5 kg - Mydin", enCat: "Category", enPick: "Choose a category", enOften: "Used often", enAll: "All categories", enDate: "Date", enPay: "Paid with", enBank: "Bank, card or e-wallet", enCash: "Cash", enSave: "Save", enMore: "Save, add another", enDelete: "Delete", enSending: "Saving…", enSaved: "Saved: {0}. Enter the next one.", enFail: "Not saved. Check the connection, then press again.", enBadAmount: "Enter an amount, for example 12.50.", enBadDesc: "Write what it was for.", enBadCat: "Choose a category.", enBadDate: "Choose a date up to today.", enSame: "{0} is already recorded on {1}: {2}. If this is a different one, press Save again.", enSure: "Delete this spending? Press Delete again to confirm.", hiMorning: "Good morning", hiNoon: "Good afternoon", hiAfternoon: "Good afternoon", hiEvening: "Good evening", hmSay: "In {0}, most of your money went to {1} ({2}%).", hmFirst: "This is the first month in your records.", hmUpSay: "You are spending more than the month before.", hmDownSay: "You are spending less than the month before.", hmSameSay: "", noIncomeNote: "Net and Savings Rate appear once income is recorded.", covNote: "Bank statements only cover {0} onwards. Expenses before that are incomplete (receipts and tax documents only), so Net and Savings Rate are hidden for periods that include earlier months.",
-      hmSpent: "Spent in {0}", hmAsOf: "Recorded up to {0}", hmVs: "Compared with {0}", hmMore: "{0} more", hmLess: "{0} less", hmSame: "About the same", hmNoPrev: "No earlier month yet", hmNet: "Net {0}", hmTo: "{0} to {1}",
+      enAdd: "Add spending", enEdit: "Edit spending", enAmount: "Amount (RM)", enDesc: "What for", enDescEg: "e.g. Rice 5 kg - Mydin", enCat: "Category", enPick: "Choose a category", enOften: "Used often", enAll: "All categories", enDate: "Date", enPay: "Paid with", enBank: "Bank, card or e-wallet", enCash: "Cash", enSave: "Save", enMore: "Save, add another", enDelete: "Delete", enSending: "Saving…", enSaved: "Saved: {0}. Enter the next one.", enFail: "Not saved. Check the connection, then press again.", enBadAmount: "Enter an amount, for example 12.50.", enBadDesc: "Write what it was for.", enBadCat: "Choose a category.", enBadDate: "Choose a date up to today.", enSame: "{0} is already recorded on {1}: {2}. If this is a different one, press Save again.", enSure: "Delete this spending? Press Delete again to confirm.", hiMorning: "Good morning", hiNoon: "Good afternoon", hiAfternoon: "Good afternoon", hiEvening: "Good evening", hmSay: "In {0}, most of your money went to {1} ({2}%).", hmFirst: "This is the first month in your records.", hmUpSay: "You are spending more than the month before.", hmDownSay: "You are spending less than the month before.", hmSameSay: "", noIncomeNote: "These totals appear once income is recorded.", covNote: "Bank statements only cover {0} onwards. Expenses before that are incomplete (receipts and tax documents only), so income minus spending and the savings rate are hidden for periods that include earlier months.",
+      hmSpent: "Spent in {0}", hmAsOf: "Recorded up to {0}", hmVs: "Compared with {0}", hmMore: "{0} more", hmLess: "{0} less", hmSame: "About the same", hmNoPrev: "No earlier month yet", hmNet: "Income minus spending: {0}", hmTo: "{0} to {1}",
       ovLast12: "Last 12 months", ovAll: "All history", hiddenIncomplete: "Hidden: this period includes months without full bank statements.",
       mixTitle: "Spending by category", mixOther: "All other", mixSpent: "spent", chartEmpty: "Nothing to show for this period.",
-      netNote: "Income minus spending, added up over the period. Below the zero line means you have spent more than you earned so far.", netEnd: "Ends at {0}",
-      teIncome: "Income", teRelief: "Relief", teChargeable: "Taxable income", teTax: "Tax on that", teRebates: "Rebates", tePayable: "Tax payable", tePcb: "PCB already paid", teBal: "To pay (\u2212 refund)",
+      netNote: "Added up over the period. Below the zero line means you have spent more than you earned so far.", netEnd: "Ends at {0}",
+      teIncome: "Income", teRelief: "Relief", teChargeable: "Chargeable income", teTax: "Tax on that", teRebates: "Rebates", tePayable: "Tax payable", tePcb: "PCB already paid", teBal: "To pay (\u2212 refund)",
       teFiled: "Filed (Form BE)", teToday: "Relief today", tePot: "If all receipts found", tePh: "Blank = use filed income",
       teSrcWhat: "What-if: {0} a month x 12 = {1} a year", teSrcFiled: "Using the income on your Form BE: {0}",
       teNoIncome: "No filed income for this year. Enter a monthly salary above to see an estimate.",
       teChkOk: "Check: the tax table reproduces your Form BE tax ({0}).",
-      teChkDiff: "Check: the plain table gives {0} on your filed taxable income, against {1} on your Form BE. The gap is usually income LHDN taxes at a special rate, such as dividends at 2%.",
+      teChkDiff: "Check: the plain table gives {0} on your filed chargeable income, against {1} on your Form BE. The gap is usually income LHDN taxes at a special rate, such as dividends at 2%.",
       teSave: "Finding the missing receipts could lower your tax by about {0}.",
       teZero: "Your tax is already {0} after rebates, so extra relief would not change it this year.",
       teMarg: "While you pay tax, each extra RM 1,000 of relief saves about {0} (the {1}% band).",
-      teCliff: "Your taxable income is {0} above the {1} line. At or below it LHDN gives a {2} rebate.",
+      teCliff: "Your chargeable income is {0} above the {1} line. At or below it LHDN gives a {2} rebate.",
       teYa: "YA {0} rates are not published on hasil.gov.my yet, so YA {1} rates are used.",
       teWhatNote: "What-if: EPF and SOCSO relief come from your actual payslips; a full-year salary usually adds more EPF relief (cap RM 4,000). PCB is not estimated.",
       thPick: "Pick a single year to see your relief position.", thSubMore: "of {0} potential. {1} more if you find the {2} missing receipts.", thNone: "Nothing recorded for this year that may qualify.", thSubAll: "All relief-related receipts are in place.", thMeterAria: "{0}% of potential relief is backed by receipts", thBe: "Form BE", thBeDet: "{0} filed", thBeNone: "Not on record", thRc: "Receipts", thRcOk: "All {0} kept", thRcDet: "{0} / {1} kept · {2} missing", thCap: "Travel claim cap", thCapDet: "{0}% used · {1} left", calCap: "Showing the last 12 months. Earlier history has incomplete bank statements.", grpLabel: "Category group", grpAll: "All", grpFixed: "Fixed", grpVariable: "Flexible", grpDebt: "Debt",
       grpFixedTip: "Recurring commitments: rent, bills, insurance, subscriptions, zakat, support, SSPN.", grpVariableTip: "Everything you choose to spend, and could cut back.", grpDebtTip: "Loan repayments and interest: PTPTN, instalments.",
-      yoyNew: "new", yoyPP: "pts", yoyToDate: "to date", yoyPartial: "partial statements", yoyApprox: "Approximate: one of these two years has incomplete bank statements.",
+      yoyNew: "new", yoyPP: "percentage points", yoyToDate: "to date", yoyPartial: "partial statements", yoyApprox: "Approximate: one of these two years has incomplete bank statements.",
       bgTitle: "Set a monthly budget", bgNone: "No budgets yet. Pick a category and set a monthly limit.", bgLeft: "{0} left of {1}", bgOver: "{0} over {1}", bgSum: "Budget: {0} left of {1} budgeted", bgSumOver: "Budget: {0} over of {1} budgeted", bgRemove: "Remove",
       frAllOk: "Statements are up to date ({0} accounts)", frBehind: "{0} of {1} accounts are missing a recent statement",
       frLast: "Last statement {0}", frBehindBy: "{0} months behind", frBehindBy1: "1 month behind", frOkTxt: "up to date",
@@ -149,10 +154,10 @@
       ptTrip: "perjalanan", ptTrips: "perjalanan",
       ptLast12: "12 bulan terkini", ptAria: "Kalendar belanja harian. Warna petak ikut petunjuk Kurang ke Lebih. Guna kekunci anak panah untuk bergerak antara hari.", ptNoSpend: "Tiada belanja",
       mapLibFail: "Peta tak dapat dimuatkan.", mapTilesFail: "Gambar peta tak dapat dimuatkan. Titik dan warna masih dipaparkan.", mapNone: "Belum ada lokasi minyak atau tol untuk dipeta.", mapVisit: "lawatan", mapVisits: "lawatan", mapApprox: "lokasi anggaran",
-      noData: "Tiada data untuk tempoh ini.", refundsNet: "Bayaran balik (bersih)", catTotal: "Jumlah", noPriorMonth: "Tiada bulan lepas",
+      noData: "Tiada data untuk tempoh ini.", refundsNet: "Bayaran balik (bersih)", catTotal: "Jumlah", noPriorMonth: "Tiada data bulan lepas",
       pctOfExpense: "% daripada belanja tempoh ini", pctOfIncome: "% daripada pendapatan tempoh ini",
       up: "naik", down: "turun", fromLastMonth: "daripada bulan lepas",
-      currentMonth: "Bulan Terkini", currentYear: "Tahun Semasa", allCategoriesOpt: "Semua kategori (masuk dan belanja)",
+      currentMonth: "Bulan terkini", currentYear: "Tahun semasa", allCategoriesOpt: "Semua kategori (masuk dan belanja)",
       income: "Masuk", expense: "Belanja", filtering: "Menapis", category: "kategori",
       allYears: "(semua tahun)", unidentified: "Belum dikategorikan", allTime: "kesemua tempoh",
       avgPerMonth: "Purata {0}/bulan sepanjang {1} bulan direkod \u00b7 tertinggi {2} ({3})",
@@ -162,17 +167,17 @@
       tfEcEpf: "KWSP (pekerja, EC)", tfEcSocso: "PERKESO (pekerja, EC)", tfEcZakat: "Zakat potongan gaji (EC)", tfEcPcb: "PCB dipotong (EC)",
       tfNoFiled: "Tiada rekod Borang BE untuk tahun ini.",
       tfEcOnly: "Tiada Borang BE untuk tahun ini - penyata gaji majikan (EC) dipaparkan di bawah.",
-      tfFromBe: "Daripada Borang BE yang awak file. Jumlah pelepasan RM{0}, semakan dengan borang: {1}.",
+      tfFromBe: "Daripada Borang BE yang awak hantar. Jumlah pelepasan RM{0}, semakan dengan borang: {1}.",
       tfChecked: "padan", tfUnchecked: "TAK disahkan",
       ccAll: "Pilih satu tahun untuk lihat had tuntutan perjalanan.",
       ccNote: "Tuntutan diterima dalam {0}: {1} daripada had pengecualian {2} ({3}%). Baki: {4}.",
       ccOver: "Melebihi had sebanyak {0}. Lebihan kena cukai kecuali awak simpan rekod perbelanjaan sebenar tugas rasmi (simpan 7 tahun).",
       ccNear: "Hampir had - tuntutan seterusnya mungkin melepasi.",
-      savingsRate: "Kadar Simpanan", rcMissing: "Belum ada resit ({0})", rcAll: "Semua ({0})",
+      savingsRate: "Kadar simpanan", rcMissing: "Belum ada resit ({0})", rcAll: "Semua ({0})",
       rcSummary: "{0} daripada {1} belanja berkaitan pelepasan ada resit. Belum ada: {2}.",
       rcNone: "Tiada apa nak dipaparkan di sini.", rcHave: "Ada resit", rcAuto: "dari resit",
-      rcColHave: "Ada", rcColDate: "Tarikh", rcColDesc: "Deskripsi", rcColAmt: "Jumlah", rcColLink: "Resit",
-      privacyOn: "Tunjuk nombor", privacyOff: "Sorok nombor",
+      rcColHave: "Ada", rcColDate: "Tarikh", rcColDesc: "Deskripsi", rcColAmt: "Amaun", rcColLink: "Resit",
+      privacyOn: "Tunjuk amaun", privacyOff: "Sorok amaun",
       rcSynced: "Tanda disimpan dan dikongsi antara peranti awak.",
       rcLocalOnly: "Disimpan pada peranti ini sahaja.",
       rcSyncFail: "Tiada sambungan. Tanda ini disimpan pada peranti ini sahaja.", rcLoading: "Memuatkan tanda...", rcOpen: "Buka resit", rcAllRelief: "Semua jenis pelepasan",
@@ -180,11 +185,11 @@
       srNone: "Belanja lebih daripada pendapatan, jadi tiada simpanan (dipaparkan 0%).",
       upSending: "Menghantar...", upDone: "Berjaya dimuat naik", upFail: "Gagal", upBadType: "Jenis fail tak dibenarkan (pdf, jpg, png, csv, xlsx, heic, webp sahaja)",
       upTooBig: "Terlalu besar (maks 25 MB)", upNoServer: "Muat naik hanya berfungsi bila app dibuka dalam talian.",
-      enAdd: "Tambah belanja", enEdit: "Ubah belanja", enAmount: "Jumlah (RM)", enDesc: "Untuk apa", enDescEg: "contohnya Beras 5 kg - Mydin", enCat: "Kategori", enPick: "Pilih kategori", enOften: "Selalu guna", enAll: "Semua kategori", enDate: "Tarikh", enPay: "Cara bayar", enBank: "Bank, kad atau e-wallet", enCash: "Tunai", enSave: "Simpan", enMore: "Simpan, tambah lagi", enDelete: "Padam", enSending: "Menyimpan…", enSaved: "Disimpan: {0}. Isi yang seterusnya.", enFail: "Tak dapat simpan. Semak sambungan internet, kemudian tekan semula.", enBadAmount: "Isi jumlah, contohnya 12.50.", enBadDesc: "Tulis belanja ini untuk apa.", enBadCat: "Pilih kategori.", enBadDate: "Pilih tarikh hingga hari ini.", enSame: "{0} sudah direkod pada {1}: {2}. Kalau ini belanja lain, tekan Simpan sekali lagi.", enSure: "Padam belanja ini? Tekan Padam sekali lagi untuk sahkan.", hiMorning: "Selamat pagi", hiNoon: "Selamat tengah hari", hiAfternoon: "Selamat petang", hiEvening: "Selamat malam", hmSay: "Dalam {0}, duit awak paling banyak pergi ke {1} ({2}%).", hmFirst: "Ini bulan pertama dalam rekod awak.", hmUpSay: "Belanja awak lebih tinggi daripada bulan sebelumnya.", hmDownSay: "Belanja awak lebih rendah daripada bulan sebelumnya.", hmSameSay: "", noIncomeNote: "Bersih dan Kadar simpanan muncul bila pendapatan direkod.", covNote: "Penyata bank hanya meliputi {0} ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi Bersih dan Kadar simpanan disorok untuk tempoh yang ada bulan lebih awal.",
-      hmSpent: "Belanja {0}", hmAsOf: "Rekod setakat {0}", hmVs: "Berbanding {0}", hmMore: "Lebih {0}", hmLess: "Kurang {0}", hmSame: "Lebih kurang sama", hmNoPrev: "Belum ada bulan sebelumnya", hmNet: "Bersih {0}", hmTo: "{0} hingga {1}",
+      enAdd: "Tambah belanja", enEdit: "Ubah belanja", enAmount: "Amaun (RM)", enDesc: "Untuk apa", enDescEg: "contohnya Beras 5 kg - Mydin", enCat: "Kategori", enPick: "Pilih kategori", enOften: "Selalu guna", enAll: "Semua kategori", enDate: "Tarikh", enPay: "Cara bayar", enBank: "Bank, kad atau e-wallet", enCash: "Tunai", enSave: "Simpan", enMore: "Simpan, tambah lagi", enDelete: "Padam", enSending: "Menyimpan…", enSaved: "Disimpan: {0}. Isi yang seterusnya.", enFail: "Tak dapat simpan. Semak sambungan internet, kemudian tekan semula.", enBadAmount: "Isi amaun, contohnya 12.50.", enBadDesc: "Tulis belanja ini untuk apa.", enBadCat: "Pilih kategori.", enBadDate: "Pilih tarikh hingga hari ini.", enSame: "{0} sudah direkod pada {1}: {2}. Kalau ini belanja lain, tekan Simpan sekali lagi.", enSure: "Padam belanja ini? Tekan Padam sekali lagi untuk sahkan.", hiMorning: "Selamat pagi", hiNoon: "Selamat tengah hari", hiAfternoon: "Selamat petang", hiEvening: "Selamat malam", hmSay: "Dalam {0}, duit awak paling banyak pergi ke {1} ({2}%).", hmFirst: "Ini bulan pertama dalam rekod awak.", hmUpSay: "Belanja awak lebih tinggi daripada bulan sebelumnya.", hmDownSay: "Belanja awak lebih rendah daripada bulan sebelumnya.", hmSameSay: "", noIncomeNote: "Angka ini muncul bila pendapatan direkod.", covNote: "Penyata bank hanya meliputi {0} ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi masuk tolak belanja dan kadar simpanan disorok untuk tempoh yang ada bulan lebih awal.",
+      hmSpent: "Belanja {0}", hmAsOf: "Rekod setakat {0}", hmVs: "Berbanding {0}", hmMore: "Lebih {0}", hmLess: "Kurang {0}", hmSame: "Lebih kurang sama", hmNoPrev: "Belum ada bulan sebelumnya", hmNet: "Masuk tolak belanja: {0}", hmTo: "{0} hingga {1}",
       ovLast12: "12 bulan terkini", ovAll: "Semua sejarah", hiddenIncomplete: "Disorok: tempoh ini ada bulan tanpa penyata bank penuh.",
       mixTitle: "Belanja ikut kategori", mixOther: "Selebihnya", mixSpent: "dibelanjakan", chartEmpty: "Tiada apa nak dipaparkan untuk tempoh ini.",
-      netNote: "Masuk tolak belanja, dijumlah sepanjang tempoh. Bawah garis sifar bermakna belanja dah lebih daripada pendapatan setakat ini.", netEnd: "Berakhir pada {0}",
+      netNote: "Dijumlah sepanjang tempoh. Bawah garis sifar bermakna belanja dah lebih daripada pendapatan setakat ini.", netEnd: "Berakhir pada {0}",
       teIncome: "Pendapatan", teRelief: "Pelepasan", teChargeable: "Pendapatan bercukai", teTax: "Cukai ke atasnya", teRebates: "Rebat", tePayable: "Cukai kena dibayar", tePcb: "PCB yang dah dibayar", teBal: "Kena bayar (\u2212 bayaran balik)",
       teFiled: "Dihantar (Borang BE)", teToday: "Pelepasan hari ini", tePot: "Kalau semua resit dijumpai", tePh: "Kosong = guna pendapatan dihantar",
       teSrcWhat: "Andaian: {0} sebulan x 12 = {1} setahun", teSrcFiled: "Guna pendapatan dalam Borang BE awak: {0}",
@@ -199,7 +204,7 @@
       teWhatNote: "Andaian: pelepasan KWSP dan PERKESO datang daripada slip gaji sebenar; gaji setahun penuh biasanya tambah pelepasan KWSP (had RM 4,000). PCB tak dianggar.",
       thPick: "Pilih satu tahun untuk lihat kedudukan pelepasan.", thSubMore: "daripada potensi {0}. Tambah {1} kalau {2} resit yang belum ada dijumpai.", thNone: "Belum ada belanja yang mungkin layak untuk tahun ini.", thSubAll: "Semua resit berkaitan pelepasan sudah ada.", thMeterAria: "{0}% pelepasan berpotensi disokong resit", thBe: "Borang BE", thBeDet: "{0} dihantar", thBeNone: "Tiada dalam rekod", thRc: "Resit", thRcOk: "Semua {0} disimpan", thRcDet: "{0} / {1} disimpan · {2} belum ada", thCap: "Had tuntutan perjalanan", thCapDet: "{0}% digunakan · baki {1}", calCap: "Dipaparkan 12 bulan terkini. Sejarah lebih awal tiada penyata bank penuh.", grpLabel: "Kumpulan kategori", grpAll: "Semua", grpFixed: "Tetap", grpVariable: "Boleh ubah", grpDebt: "Hutang",
       grpFixedTip: "Komitmen berulang: sewa, bil, insurans, langganan, zakat, nafkah, SSPN.", grpVariableTip: "Semua yang awak pilih nak belanja, dan boleh dikurangkan.", grpDebtTip: "Bayar hutang dan faedah: PTPTN, ansuran.",
-      yoyNew: "baru", yoyPP: "mata", yoyToDate: "setakat ini", yoyPartial: "penyata tak lengkap", yoyApprox: "Anggaran: salah satu daripada dua tahun ini tiada penyata bank penuh.",
+      yoyNew: "baru", yoyPP: "mata peratusan", yoyToDate: "setakat ini", yoyPartial: "penyata tak lengkap", yoyApprox: "Anggaran: salah satu daripada dua tahun ini tiada penyata bank penuh.",
       bgTitle: "Tetapkan bajet bulanan", bgNone: "Belum ada bajet. Pilih kategori dan tetapkan had bulanan.", bgLeft: "baki {0} daripada {1}", bgOver: "lebih {0} daripada {1}", bgSum: "Bajet: baki {0} daripada {1} dibajet", bgSumOver: "Bajet: lebih {0} daripada {1} dibajet", bgRemove: "Buang",
       frAllOk: "Penyata dah terkini ({0} akaun)", frBehind: "{0} daripada {1} akaun belum ada penyata terkini",
       frLast: "Penyata terakhir {0}", frBehindBy: "tertinggal {0} bulan", frBehindBy1: "tertinggal 1 bulan", frOkTxt: "terkini",
@@ -207,7 +212,7 @@
       sgTitle: "Cadang kategori", sgFor: "Transaksi", sgCurrent: "Kategori sekarang", sgNew: "Kategori baru", sgNote: "Nota (tak wajib)", sgSend: "Hantar cadangan", sgCancel: "Batal", sgSent: "Cadangan dihantar. Ia disemak pada kemas kini seterusnya.", sgFail: "Gagal hantar. Cuba lagi nanti.", sgNoServer: "Ini hanya berfungsi bila app dibuka dalam talian.", sgSame: "Pilih kategori yang berbeza.", sgPending: "dicadang",
       txShown: "Papar {0} daripada {1} transaksi", txTotals: "Masuk {0} · Keluar {1} (pindahan sendiri tak dikira)", txMore: "Papar 200 lagi", txFilter: "Tapis", txNewest: "Terbaru dahulu", txOldest: "Terlama dahulu", txBigOut: "Belanja terbesar", txBigIn: "Duit masuk terbesar", txNone: "Tiada transaksi sepadan dengan tapisan ini.", txAllCats: "Semua kategori", txRcAny: "Resit: semua", txRcHas: "Ada resit", txRcNone: "Tiada resit", txAny: "Semua jenis", txOut: "Duit keluar", txIn: "Duit masuk",
       itTaxable: "Kena cukai", itExempt: "Dikecualikan", itMixed: "Campur", itReview: "Semak", itNone: "Tiada pendapatan tahun ini",
-      ccScope: "Kira mileage/petrol/tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja, bukan nasihat cukai."
+      ccScope: "Kira tuntutan perbatuan, petrol dan tol sahaja. Elaun makan (ikut kadar bertulis majikan) dan parkir dikecualikan berasingan, jadi tak dikira. Panduan sahaja, bukan nasihat cukai."
     }
   };
   window.ftT = function (key) {
@@ -252,6 +257,7 @@
       else el.textContent = val;
       if (el.hasAttribute('title')) el.title = val;
     });
+    document.querySelectorAll('[data-cat-label]').forEach(function (el) { el.textContent = window.ftCatLabel(el.getAttribute('data-cat-label')); });
     document.querySelectorAll('[data-tooltip-en]').forEach(function (el) {
       el.setAttribute('data-tooltip', lang === 'ms' ? el.dataset.tooltipMs : el.dataset.tooltipEn);
     });

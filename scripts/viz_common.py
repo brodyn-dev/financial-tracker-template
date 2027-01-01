@@ -149,8 +149,8 @@ _LANG_TOGGLE = """  <div class="lang-toggle" role="group" aria-label="Language">
 _MORE_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'
               '<path d="M4 7h16M4 12h16M4 17h16"/></svg>')
 # A phone shows four pages in the bottom bar; the rest open from "More".
-_MORE_PAGES = {"yearly": ("Yearly Expenses", "Perbelanjaan Tahunan"), "patterns": ("Patterns", "Corak Belanja"),
-               "map": ("Fuel & Toll Map", "Peta Minyak & Tol"), "tax": ("Tax", "Cukai"), "upload": ("Upload documents", "Muat naik dokumen")}
+_MORE_PAGES = {"yearly": ("Yearly expenses", "Perbelanjaan tahunan"), "patterns": ("Patterns", "Corak belanja"),
+               "map": ("Fuel & toll map", "Peta minyak & tol"), "tax": ("Tax", "Cukai"), "upload": ("Upload documents", "Muat naik dokumen")}
 
 
 def _more_sheet(active):
@@ -175,7 +175,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     sub_en, sub_ms = subtitle
 
     _SHORT = {"overview": ("Home", "Utama"), "yearly": ("Year", "Tahun"), "monthly": ("Month", "Bulan"),
-              "profile": ("Worth", "Nilai"), "transactions": ("Transactions", "Transaksi"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Habits", "Corak")}
+              "profile": ("Net worth", "Nilai bersih"), "transactions": ("Transactions", "Transaksi"), "tax": ("Tax", "Cukai"), "upload": ("Upload", "Hantar"), "map": ("Map", "Peta"), "patterns": ("Habits", "Corak")}
 
     def link(href, label, key):
         short = _SHORT[key]
@@ -216,7 +216,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <body>
 <div class="lang-bar">
 {_THEME_TOGGLE}  <div class="lang-toggle" role="group" aria-label="Privacy">
-    <button type="button" class="lang-btn icon-btn" id="privacy-btn" aria-pressed="false" data-i18n data-i18n-target="ariaLabel" data-en="Hide amounts" data-ms="Sorok nombor" aria-label="Hide amounts" title="Hide amounts"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye-off"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16"/></svg></button>
+    <button type="button" class="lang-btn icon-btn" id="privacy-btn" aria-pressed="false" data-i18n data-i18n-target="ariaLabel" data-en="Hide amounts" data-ms="Sorok amaun" aria-label="Hide amounts" title="Hide amounts"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye-off"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16"/></svg></button>
   </div>
 {_LANG_TOGGLE}</div>
 <div class="app-shell">
@@ -225,12 +225,12 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
     {owner_html}<div class="brand-sub" data-i18n data-en="Personal finance dashboard" data-ms="Dashboard kewangan peribadi">Personal finance dashboard</div>
     <nav>
       {link("index.html", ("Overview", "Ringkasan"), "overview")}
-      {link("yearly.html", ("Yearly Expenses", "Perbelanjaan Tahunan"), "yearly")}
-      {link("monthly.html", ("Monthly Expenses", "Perbelanjaan Bulanan"), "monthly")}
+      {link("yearly.html", ("Yearly expenses", "Perbelanjaan tahunan"), "yearly")}
+      {link("monthly.html", ("Monthly expenses", "Perbelanjaan bulanan"), "monthly")}
       {link("transactions.html", ("Transactions", "Transaksi"), "transactions")}
-      {link("profile.html", ("Net Worth", "Nilai bersih"), "profile")}
-      {link("patterns.html", ("Patterns", "Corak Belanja"), "patterns")}
-      {link("map.html", ("Fuel & Toll Map", "Peta Minyak & Tol"), "map")}
+      {link("profile.html", ("Net worth", "Nilai bersih"), "profile")}
+      {link("patterns.html", ("Patterns", "Corak belanja"), "patterns")}
+      {link("map.html", ("Fuel & toll map", "Peta minyak & tol"), "map")}
       {link("tax.html", ("Tax", "Cukai"), "tax")}
       {link("upload.html", ("Upload documents", "Muat naik dokumen"), "upload")}
       <button type="button" id="nav-more" class="{'active' if active in _MORE_PAGES else ''}" aria-haspopup="dialog">{_MORE_ICON}<span data-i18n data-en="More" data-ms="Lagi">More</span></button>
@@ -281,9 +281,8 @@ def ranked_bars(items, negative=False, max_v=None, color=None):
         pct = max(value / max_v * 100, 1.5)
         cls = "neg" if negative else ""
         fill = f";background:{color}" if color else ""
-        suffix = f" (as at {as_at})" if as_at else ""
-        tooltip_en = f"{label_en}: RM {value:,.2f}{suffix}"
-        tooltip_ms = f"{label_ms}: RM {value:,.2f}{suffix}"
+        tooltip_en = f"{label_en}: RM {value:,.2f}" + (f" (as at {as_at})" if as_at else "")
+        tooltip_ms = f"{label_ms}: RM {value:,.2f}" + (f" (setakat {as_at})" if as_at else "")
         out.append(
             f'<div class="bar-row"><div class="bar-label" data-i18n data-en="{esc(label_en)}" '
             f'data-ms="{esc(label_ms)}" title="{esc(label_en)}">{esc(label_en)}</div>'
