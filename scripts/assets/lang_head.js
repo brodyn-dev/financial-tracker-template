@@ -1,10 +1,22 @@
 
 <script>
 (function () {
-  window.FT_LANG = localStorage.getItem('fintrack_lang') || 'en';
-  // Tema: default Midnight (bukan ikut OS). Pilihan user disimpan; 'light' kekal pilihan; 'dark' lama -> midnight.
-  var _th = localStorage.getItem('fintrack_theme');
-  document.documentElement.setAttribute('data-theme', _th === 'light' ? 'light' : 'midnight');
+  // Defaults: Light theme, Bahasa Melayu. Choices made before this default existed are cleared once; later choices are kept.
+  if (localStorage.getItem('fintrack_defaults') !== '2') {
+    localStorage.removeItem('fintrack_lang'); localStorage.removeItem('fintrack_theme'); localStorage.setItem('fintrack_defaults', '2');
+  }
+  window.FT_LANG = localStorage.getItem('fintrack_lang') === 'en' ? 'en' : 'ms';
+  window.ftApplyTheme = function (t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.content = getComputedStyle(document.documentElement).getPropertyValue('--surface-1').trim();
+  };
+  window.ftApplyTheme(localStorage.getItem('fintrack_theme') === 'midnight' ? 'midnight' : 'light');
+  // The HTML is written in English, so hold the first paint until the Malay text is in place (released in lang_body.js).
+  if (window.FT_LANG === 'ms') {
+    document.documentElement.classList.add('i18n-wait');
+    window.addEventListener('load', function () { document.documentElement.classList.remove('i18n-wait'); });
+  }
 
   window.FT_CATEGORY_EN = {
     "Makanan & Minuman": "Food & Drinks",
@@ -13,17 +25,21 @@
     "Pengangkutan Lain": "Other Transport",
     "Bil Elektrik": "Electricity Bill",
     "Bil Air": "Water Bill",
+    "Unifi": "Unifi",
+    "U Mobile": "U Mobile",
+    "Cuckoo": "Cuckoo",
     "Bil & Utiliti Lain": "Other Bills & Utilities",
     "Barangan Runcit": "Groceries",
     "Beli-belah": "Shopping",
     "Hiburan": "Entertainment",
     "Langganan & Perisian": "Subscriptions & Software",
+    "Perniagaan": "Business",
     "Insurans Motor": "Motor Insurance",
     "Insurans Lain": "Other Insurance",
     "Insurans Hayat/Takaful": "Life Insurance/Takaful",
     "Insurans Perubatan/Pendidikan": "Medical/Education Insurance",
     "Kesihatan": "Health",
-    "Penjagaan Diri": "Personal Care",
+    "Penjagaan Diri": "Personal Care", "Barang Bayi": "Baby Supplies", "Kelengkapan Susu Ibu": "Breastfeeding Equipment", "Taska & Tadika": "Childcare & Kindergarten",
     "Simpanan & Pelaburan": "Savings & Investments",
     "Sewa/Perumahan": "Rent/Housing",
     "Zakat": "Zakat",
@@ -96,7 +112,8 @@
       srNone: "Spending was higher than income, so nothing was saved (shown as 0%).",
       upSending: "Sending...", upDone: "Uploaded", upFail: "Failed", upBadType: "File type not allowed (pdf, jpg, png, csv, xlsx, heic, webp only)",
       upTooBig: "Too big (max 25 MB)", upNoServer: "Upload only works through the dashboard server (http://127.0.0.1:8788 or your private link), not when the page is opened as a file.",
-      covNote: "Bank statements only cover Nov 2025 onwards. Expenses before that are incomplete (receipts and tax documents only), so Net and Savings Rate are hidden for periods that include earlier months.",
+      noIncomeNote: "Net and Savings Rate appear once income is recorded.", covNote: "Bank statements only cover {0} onwards. Expenses before that are incomplete (receipts and tax documents only), so Net and Savings Rate are hidden for periods that include earlier months.",
+      hmSpent: "Spent in {0}", hmAsOf: "Recorded up to {0}", hmVs: "Compared with {0}", hmMore: "{0} more", hmLess: "{0} less", hmSame: "About the same", hmNoPrev: "No earlier month yet", hmNet: "Net {0}", hmTo: "{0} to {1}",
       ovLast12: "Last 12 months", ovAll: "All history", hiddenIncomplete: "Hidden: this period includes months without full bank statements.",
       mixTitle: "Spending by category", mixOther: "All other", mixSpent: "spent", chartEmpty: "Nothing to show for this period.",
       netNote: "Income minus spending, added up over the period. Below the zero line means you have spent more than you earned so far.", netEnd: "Ends at {0}",
@@ -112,13 +129,13 @@
       teCliff: "Your taxable income is {0} above the {1} line. At or below it LHDN gives a {2} rebate.",
       teYa: "YA {0} rates are not published on hasil.gov.my yet, so YA {1} rates are used.",
       teWhatNote: "What-if: EPF and SOCSO relief come from your actual payslips; a full-year salary usually adds more EPF relief (cap RM 4,000). PCB is not estimated.",
-      thPick: "Pick a single year to see your relief position.", thSubMore: "of {0} potential. {1} more if you find the {2} missing receipts.", thSubAll: "All relief-related receipts are in place.", thMeterAria: "{0}% of potential relief is backed by receipts", thBe: "Form BE", thBeDet: "{0} filed", thBeNone: "Not on record", thRc: "Receipts", thRcOk: "All {0} kept", thRcDet: "{0} / {1} kept · {2} missing", thCap: "Travel claim cap", thCapDet: "{0}% used · {1} left", calCap: "Showing the last 12 months. Earlier history has incomplete bank statements.", grpLabel: "Category group", grpAll: "All", grpFixed: "Fixed", grpVariable: "Flexible", grpDebt: "Debt",
+      thPick: "Pick a single year to see your relief position.", thSubMore: "of {0} potential. {1} more if you find the {2} missing receipts.", thNone: "Nothing recorded for this year that may qualify.", thSubAll: "All relief-related receipts are in place.", thMeterAria: "{0}% of potential relief is backed by receipts", thBe: "Form BE", thBeDet: "{0} filed", thBeNone: "Not on record", thRc: "Receipts", thRcOk: "All {0} kept", thRcDet: "{0} / {1} kept · {2} missing", thCap: "Travel claim cap", thCapDet: "{0}% used · {1} left", calCap: "Showing the last 12 months. Earlier history has incomplete bank statements.", grpLabel: "Category group", grpAll: "All", grpFixed: "Fixed", grpVariable: "Flexible", grpDebt: "Debt",
       grpFixedTip: "Recurring commitments: rent, bills, insurance, subscriptions, zakat, support, SSPN.", grpVariableTip: "Everything you choose to spend, and could cut back.", grpDebtTip: "Loan repayments and interest: PTPTN, instalments.",
       yoyNew: "new", yoyPP: "pts", yoyToDate: "to date", yoyPartial: "partial statements", yoyApprox: "Approximate: one of these two years has incomplete bank statements.",
       bgTitle: "Budget", bgNone: "No budgets yet. Pick a category and set a monthly limit.", bgLeft: "{0} left of {1}", bgOver: "{0} over {1}", bgSum: "Budget: {0} left of {1} budgeted", bgSumOver: "Budget: {0} over of {1} budgeted", bgRemove: "Remove",
       frAllOk: "Statements are up to date ({0} accounts)", frBehind: "{0} of {1} accounts are missing a recent statement",
       frLast: "Last statement {0}", frBehindBy: "{0} months behind", frBehindBy1: "1 month behind", frOkTxt: "up to date",
-      zkNoBe: "No BE on record", zkFull: "Claimed in full", zkUnclaimed: "{0} not claimed", zkOver: "Claimed {0} more than paid", zkPaid: "Paid", zkClaimed: "Claimed", rrCap: "Yearly cap", rrNoCap: "No cap or not a relief ({0})", rcDone: "Complete", rcGroupMissing: "{0} missing", rcDoneHidden: "{0} complete categories hidden", fpNow: "Claimable with receipts today", fpPotKpi: "Potential if all receipts found", fpMissKpi: "Receipts still to find", fpFiled: "Filed in Form BE", fpPickYear: "Pick a single year to build the filing pack.", fpQual: "Qualifies", fpPool: "Counted spend", fpWithRc: "With receipt", fpPot: "Potential", fpCapped: "Reliefs with a yearly cap", fpRebates: "Rebates and deductions (no cap)", fpPayslip: "From your payslip deductions: no receipt needed.", fpItemsLine: "{0} items, {1} still without a receipt. Untick Qualifies for anything that does not meet LHDN rules. Lifestyle is auto-ticked only for phones, computers, tablets, books and own-name internet; tick anything else yourself.", fpUnverified: "{0} items in unverified reliefs are left out.", fpNone: "No relief-related spending for this year.", fpRules: "Caps and groups follow the LHDN table for YA {0} (checked {1}). Guide only, not tax advice.", fpRulesNone: "The LHDN table for YA {0} is not recorded here yet, so the latest recorded year (YA {1}) is used. Confirm with LHDN.", fpExtraDev: "Lifestyle: additional PC / smartphone / tablet", fpExtraSport: "Lifestyle: additional sports",
+      zkNoBe: "No BE on record", zkFull: "Claimed in full", zkUnclaimed: "{0} not claimed", zkOver: "Claimed {0} more than paid", zkPaid: "Paid", zkClaimed: "Claimed", rrCap: "Yearly cap", rrNoCap: "No cap or not a relief ({0})", rcDone: "Complete", rcGroupMissing: "{0} missing", rcDoneHidden: "{0} complete categories hidden", fpNow: "Claimable with receipts today", fpPotKpi: "Potential if all receipts found", fpMissKpi: "Receipts still to find", fpFiled: "Filed in Form BE", fpPickYear: "Pick a single year to build the filing pack.", fpQual: "Qualifies", fpPool: "Counted spend", fpWithRc: "With receipt", fpPot: "Potential", fpCapped: "Reliefs with a yearly cap", fpRebates: "Rebates and deductions (no cap)", fpPayslip: "From your payslip deductions: no receipt needed.", fpItemsLine: "{0} items, {1} still without a receipt. Untick Qualifies for anything that does not meet LHDN rules. Lifestyle is auto-ticked only for phones, computers, tablets, books and own-name internet, and Medical only for dental, vaccination, fertility and check-ups; tick anything else yourself.", fpUnverified: "{0} items in unverified reliefs are left out.", fpNone: "No relief-related spending for this year.", fpRules: "Caps and groups follow the LHDN table for YA {0} (checked {1}). Guide only, not tax advice.", fpRulesNone: "The LHDN table for YA {0} is not recorded here yet, so the latest recorded year (YA {1}) is used. Confirm with LHDN.", fpExtraDev: "Lifestyle: additional PC / smartphone / tablet", fpExtraSport: "Lifestyle: additional sports",
       sgTitle: "Suggest a category", sgFor: "Transaction", sgCurrent: "Current category", sgNew: "New category", sgNote: "Note (optional)", sgSend: "Send suggestion", sgCancel: "Cancel", sgSent: "Suggestion sent. Tell Claude to check suggestions.", sgFail: "Could not send. Is the server running?", sgNoServer: "Open this page from the dashboard server (not as a file).", sgSame: "Pick a different category.", sgPending: "suggested",
       txShown: "Showing {0} of {1} transactions", txTotals: "In {0} · Out {1} (self-transfers excluded)", txMore: "Show 200 more", txNone: "No transactions match these filters.", txAllCats: "All categories", txRcAny: "Receipt: any", txRcHas: "With receipt", txRcNone: "No receipt", txAny: "All types", txOut: "Money out", txIn: "Money in",
       itTaxable: "Taxable", itExempt: "Exempt", itMixed: "Mixed", itReview: "Check", itNone: "No income this year",
@@ -163,7 +180,8 @@
       srNone: "Belanja lebih daripada pendapatan, jadi tiada simpanan (dipaparkan 0%).",
       upSending: "Menghantar...", upDone: "Berjaya dimuat naik", upFail: "Gagal", upBadType: "Jenis fail tak dibenarkan (pdf, jpg, png, csv, xlsx, heic, webp sahaja)",
       upTooBig: "Terlalu besar (maks 25 MB)", upNoServer: "Muat naik hanya berfungsi melalui pelayan dashboard (http://127.0.0.1:8788 atau pautan peribadi), bukan bila halaman dibuka sebagai fail.",
-      covNote: "Penyata bank hanya meliputi Nov 2025 ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi Net dan Kadar Simpanan disorok untuk tempoh yang ada bulan lebih awal.",
+      noIncomeNote: "Net dan Kadar Simpanan muncul bila pendapatan direkod.", covNote: "Penyata bank hanya meliputi {0} ke atas. Belanja sebelum itu tak lengkap (resit dan dokumen cukai sahaja), jadi Net dan Kadar Simpanan disorok untuk tempoh yang ada bulan lebih awal.",
+      hmSpent: "Belanja {0}", hmAsOf: "Rekod setakat {0}", hmVs: "Berbanding {0}", hmMore: "Lebih {0}", hmLess: "Kurang {0}", hmSame: "Lebih kurang sama", hmNoPrev: "Belum ada bulan sebelumnya", hmNet: "Bersih {0}", hmTo: "{0} hingga {1}",
       ovLast12: "12 bulan terkini", ovAll: "Semua sejarah", hiddenIncomplete: "Disorok: tempoh ni ada bulan tanpa penyata bank penuh.",
       mixTitle: "Belanja ikut kategori", mixOther: "Selebihnya", mixSpent: "dibelanjakan", chartEmpty: "Tiada apa nak dipaparkan untuk tempoh ni.",
       netNote: "Masuk tolak belanja, dijumlah sepanjang tempoh. Bawah garis sifar bermakna belanja dah lebih daripada pendapatan setakat ini.", netEnd: "Berakhir pada {0}",
@@ -179,13 +197,13 @@
       teCliff: "Pendapatan bercukai kau {0} di atas garisan {1}. Pada atau bawah garisan itu LHDN beri rebat {2}.",
       teYa: "Kadar YA {0} belum diterbitkan di hasil.gov.my, jadi guna kadar YA {1}.",
       teWhatNote: "Andaian: relief KWSP dan PERKESO datang daripada payslip sebenar; gaji setahun penuh biasanya tambah relief KWSP (had RM 4,000). PCB tak dianggar.",
-      thPick: "Pilih satu tahun untuk lihat kedudukan pelepasan.", thSubMore: "daripada potensi {0}. Tambah {1} kalau {2} resit yang belum ada dijumpai.", thSubAll: "Semua resit berkaitan pelepasan sudah ada.", thMeterAria: "{0}% pelepasan berpotensi disokong resit", thBe: "Borang BE", thBeDet: "{0} difile", thBeNone: "Tiada dalam rekod", thRc: "Resit", thRcOk: "Semua {0} disimpan", thRcDet: "{0} / {1} disimpan · {2} belum ada", thCap: "Had claim perjalanan", thCapDet: "{0}% digunakan · baki {1}", calCap: "Dipaparkan 12 bulan terkini. Sejarah lebih awal tiada penyata bank penuh.", grpLabel: "Kumpulan kategori", grpAll: "Semua", grpFixed: "Tetap", grpVariable: "Boleh ubah", grpDebt: "Hutang",
+      thPick: "Pilih satu tahun untuk lihat kedudukan pelepasan.", thSubMore: "daripada potensi {0}. Tambah {1} kalau {2} resit yang belum ada dijumpai.", thNone: "Belum ada belanja yang mungkin layak untuk tahun ni.", thSubAll: "Semua resit berkaitan pelepasan sudah ada.", thMeterAria: "{0}% pelepasan berpotensi disokong resit", thBe: "Borang BE", thBeDet: "{0} difile", thBeNone: "Tiada dalam rekod", thRc: "Resit", thRcOk: "Semua {0} disimpan", thRcDet: "{0} / {1} disimpan · {2} belum ada", thCap: "Had claim perjalanan", thCapDet: "{0}% digunakan · baki {1}", calCap: "Dipaparkan 12 bulan terkini. Sejarah lebih awal tiada penyata bank penuh.", grpLabel: "Kumpulan kategori", grpAll: "Semua", grpFixed: "Tetap", grpVariable: "Boleh ubah", grpDebt: "Hutang",
       grpFixedTip: "Komitmen berulang: sewa, bil, insurans, langganan, zakat, nafkah, SSPN.", grpVariableTip: "Semua yang kau pilih nak belanja, dan boleh dikurangkan.", grpDebtTip: "Bayar hutang dan faedah: PTPTN, ansuran.",
       yoyNew: "baru", yoyPP: "mata", yoyToDate: "setakat ini", yoyPartial: "penyata tak lengkap", yoyApprox: "Anggaran: salah satu daripada dua tahun ini tiada penyata bank penuh.",
       bgTitle: "Bajet", bgNone: "Belum ada bajet. Pilih kategori dan tetapkan had bulanan.", bgLeft: "baki {0} daripada {1}", bgOver: "lebih {0} daripada {1}", bgSum: "Bajet: baki {0} daripada {1} dibajet", bgSumOver: "Bajet: lebih {0} daripada {1} dibajet", bgRemove: "Buang",
       frAllOk: "Penyata dah terkini ({0} akaun)", frBehind: "{0} daripada {1} akaun belum ada penyata terkini",
       frLast: "Penyata terakhir {0}", frBehindBy: "tertinggal {0} bulan", frBehindBy1: "tertinggal 1 bulan", frOkTxt: "terkini",
-      zkNoBe: "Tiada BE dalam rekod", zkFull: "Dituntut penuh", zkUnclaimed: "{0} belum dituntut", zkOver: "Dituntut {0} lebih daripada dibayar", zkPaid: "Dibayar", zkClaimed: "Dituntut", rrCap: "Had tahunan", rrNoCap: "Tiada had atau bukan pelepasan ({0})", rcDone: "Lengkap", rcGroupMissing: "{0} belum ada", rcDoneHidden: "{0} kategori lengkap disembunyikan", fpNow: "Boleh dituntut dgn resit hari ni", fpPotKpi: "Potensi kalau semua resit dijumpai", fpMissKpi: "Resit belum ada", fpFiled: "Difile dlm Borang BE", fpPickYear: "Pilih satu tahun untuk bina filing pack.", fpQual: "Layak", fpPool: "Belanja dikira", fpWithRc: "Ada resit", fpPot: "Potensi", fpCapped: "Pelepasan ada had tahunan", fpRebates: "Rebat dan potongan (tiada had)", fpPayslip: "Daripada potongan payslip: tak perlu resit.", fpItemsLine: "{0} item, {1} belum ada resit. Nyahtanda Layak untuk apa-apa yg tak menepati syarat LHDN. Gaya hidup auto-ditanda hanya untuk telefon, komputer, tablet, buku dan internet nama sendiri; tanda sendiri yang lain.", fpUnverified: "{0} item dlm pelepasan belum disahkan ditinggalkan.", fpNone: "Tiada belanja berkaitan pelepasan untuk tahun ni.", fpRules: "Had dan kumpulan ikut jadual LHDN untuk YA {0} (disemak {1}). Panduan sahaja, bukan nasihat cukai.", fpRulesNone: "Jadual LHDN untuk YA {0} belum direkod di sini, jadi tahun terkini yang direkod (YA {1}) dipakai. Sahkan dgn LHDN.", fpExtraDev: "Gaya hidup: tambahan PC / telefon / tablet", fpExtraSport: "Gaya hidup: tambahan sukan",
+      zkNoBe: "Tiada BE dalam rekod", zkFull: "Dituntut penuh", zkUnclaimed: "{0} belum dituntut", zkOver: "Dituntut {0} lebih daripada dibayar", zkPaid: "Dibayar", zkClaimed: "Dituntut", rrCap: "Had tahunan", rrNoCap: "Tiada had atau bukan pelepasan ({0})", rcDone: "Lengkap", rcGroupMissing: "{0} belum ada", rcDoneHidden: "{0} kategori lengkap disembunyikan", fpNow: "Boleh dituntut dgn resit hari ni", fpPotKpi: "Potensi kalau semua resit dijumpai", fpMissKpi: "Resit belum ada", fpFiled: "Difile dlm Borang BE", fpPickYear: "Pilih satu tahun untuk bina filing pack.", fpQual: "Layak", fpPool: "Belanja dikira", fpWithRc: "Ada resit", fpPot: "Potensi", fpCapped: "Pelepasan ada had tahunan", fpRebates: "Rebat dan potongan (tiada had)", fpPayslip: "Daripada potongan payslip: tak perlu resit.", fpItemsLine: "{0} item, {1} belum ada resit. Nyahtanda Layak untuk apa-apa yg tak menepati syarat LHDN. Gaya hidup auto-ditanda hanya untuk telefon, komputer, tablet, buku dan internet nama sendiri, dan Perubatan hanya untuk gigi, vaksin, kesuburan dan pemeriksaan; tanda sendiri yang lain.", fpUnverified: "{0} item dlm pelepasan belum disahkan ditinggalkan.", fpNone: "Tiada belanja berkaitan pelepasan untuk tahun ni.", fpRules: "Had dan kumpulan ikut jadual LHDN untuk YA {0} (disemak {1}). Panduan sahaja, bukan nasihat cukai.", fpRulesNone: "Jadual LHDN untuk YA {0} belum direkod di sini, jadi tahun terkini yang direkod (YA {1}) dipakai. Sahkan dgn LHDN.", fpExtraDev: "Gaya hidup: tambahan PC / telefon / tablet", fpExtraSport: "Gaya hidup: tambahan sukan",
       sgTitle: "Cadang kategori", sgFor: "Transaksi", sgCurrent: "Kategori sekarang", sgNew: "Kategori baru", sgNote: "Nota (pilihan)", sgSend: "Hantar cadangan", sgCancel: "Batal", sgSent: "Cadangan dihantar. Bagitahu Claude untuk semak cadangan.", sgFail: "Gagal hantar. Server hidup?", sgNoServer: "Buka page ni dari server dashboard (bukan sebagai fail).", sgSame: "Pilih kategori yang berbeza.", sgPending: "dicadang",
       txShown: "Papar {0} daripada {1} transaksi", txTotals: "Masuk {0} · Keluar {1} (pindahan sendiri tak dikira)", txMore: "Papar 200 lagi", txNone: "Tiada transaksi sepadan dgn tapisan ni.", txAllCats: "Semua kategori", txRcAny: "Resit: semua", txRcHas: "Ada resit", txRcNone: "Tiada resit", txAny: "Semua jenis", txOut: "Duit keluar", txIn: "Duit masuk",
       itTaxable: "Kena cukai", itExempt: "Dikecualikan", itMixed: "Campur", itReview: "Semak", itNone: "Tiada pendapatan tahun ni",

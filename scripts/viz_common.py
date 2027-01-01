@@ -10,6 +10,8 @@ import html
 import json
 import re
 
+from ft_paths import PROFILE
+
 # Palette Round 15 (fix) - sumber TERUS dari happyhues.co/palettes/8 (bukan
 # reka/guess hex), ikut rule global "rujuk happyhues dulu, verify hex kat
 # site". Cream + teal + coral - calm/trustworthy, bukan dark+orange dev-tool
@@ -143,7 +145,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
                 f'<span class="nl-short" aria-hidden="true" data-i18n data-en="{esc(short[0])}" data-ms="{esc(short[1])}">{esc(short[0])}</span></a>')
 
     return f"""<!DOCTYPE html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -153,7 +155,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       content="Local-only personal finance dashboard - transactions, categories and net worth.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-<meta name="theme-color" content="#02060d">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -161,6 +163,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <title data-i18n data-en="{esc(title_en)} - Financial Tracker" data-ms="{esc(title_ms)} - Financial Tracker">{esc(title_en)} - Financial Tracker</title>
 <style>{BASE_CSS}</style>
 {LANG_JS_HEAD}
+<script>window.FT_PROFILE = {to_json({"fullFrom": PROFILE["full_records_from"]})}; Object.assign(window.FT_CATEGORY_EN, {to_json(PROFILE["category_labels_en"])});</script>
 <script>{CAT_ICONS_JS}</script>
 <script>try{{if(localStorage.getItem('ftPrivacy')==='1')document.documentElement.classList.add('privacy')}}catch(e){{}}</script>
 {extra_head}
@@ -168,11 +171,11 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 <body>
 <div class="lang-bar">
   <div class="lang-toggle" role="group" aria-label="Theme">
-    <button type="button" class="lang-btn theme-btn" data-theme-choice="midnight" data-i18n data-en="Midnight" data-ms="Midnight">Midnight</button>
-    <button type="button" class="lang-btn theme-btn" data-theme-choice="light" data-i18n data-en="Light" data-ms="Cerah">Light</button>
+    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="light" data-i18n data-i18n-target="ariaLabel" data-en="Light theme" data-ms="Tema cerah" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg></button>
+    <button type="button" class="lang-btn icon-btn theme-btn" data-theme-choice="midnight" data-i18n data-i18n-target="ariaLabel" data-en="Dark theme" data-ms="Tema gelap" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></button>
   </div>
   <div class="lang-toggle" role="group" aria-label="Privacy">
-    <button type="button" class="lang-btn" id="privacy-btn" aria-pressed="false" data-i18n data-en="Hide amounts" data-ms="Sorok nombor">Hide amounts</button>
+    <button type="button" class="lang-btn icon-btn" id="privacy-btn" aria-pressed="false" data-i18n data-i18n-target="ariaLabel" data-en="Hide amounts" data-ms="Sorok nombor" aria-label="Hide amounts" title="Hide amounts"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="ic-eye-off"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16"/></svg></button>
   </div>
   <div class="lang-toggle" role="group" aria-label="Language">
     <button type="button" class="lang-btn" data-lang="en">EN</button>
@@ -194,7 +197,7 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
       {link("tax.html", ("Tax", "Cukai"), "tax")}
       {link("upload.html", ("Upload documents", "Muat naik dokumen"), "upload")}
     </nav>
-    <div class="sidebar-foot" data-i18n data-en="Your data stays local. Only map tiles (Map page) load from OpenStreetMap." data-ms="Data kekal local. Hanya tile peta (page Peta) dimuat dari OpenStreetMap.">Your data stays local. Only map tiles (Map page) load from OpenStreetMap.</div>
+    <div class="sidebar-foot" data-i18n data-en="Your data is private to you. Only map tiles (Map page) load from OpenStreetMap." data-ms="Data ini peribadi untuk awak. Hanya tile peta (page Peta) dimuat dari OpenStreetMap.">Your data is private to you. Only map tiles (Map page) load from OpenStreetMap.</div>
   </aside>
   <main class="app-main">
     <h1 data-i18n data-en="{esc(title_en)}" data-ms="{esc(title_ms)}">{esc(title_en)}</h1>

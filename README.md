@@ -1,12 +1,12 @@
 # Financial Tracker (local-first, Malaysia)
 
-A personal finance dashboard that runs **entirely on your own PC**. You drop in bank / e-wallet / investment
+A personal finance dashboard that runs on your own PC, with an optional private online copy. You drop in bank / e-wallet / investment
 statements and receipts; [Claude Code](https://claude.com/claude-code) reads them, categorises each transaction
 (LHDN tax-relief categories first), removes duplicates across sources and builds a static dashboard:
-Overview, Yearly, Monthly, Transactions, Net Worth (with runway), Patterns, Fuel & Toll Map, Tax and Upload pages, in English and Bahasa Melayu.
+Home, History, Yearly, Monthly, Transactions, Net Worth (with runway), Patterns, Fuel & Toll Map, Tax and Upload pages, in English and Bahasa Melayu.
 
 [![Demo: Financial Tracker in 37 seconds (fake data)](video/preview.gif)](video/where-did-my-money-go.mp4)
-*37-second demo with fake data. Click for the full-quality video with sound.*
+*37-second demo with fake data. Click for the full-quality video with sound. It shows an earlier design.*
 
 > **Not tax or financial advice.** Tax figures are a record-keeping guide based on public LHDN pages. Always confirm
 > with LHDN or a licensed tax agent. See the disclaimer on the Tax page.
@@ -34,8 +34,9 @@ duplicate decision is visible (date + amount + description).
 
 | Page | The question it answers | What you see |
 |---|---|---|
-| **Overview** | "Am I doing okay lately?" | KPIs (spending, income, net, savings rate), a 12-month trend and a category list. Click a category to open its transactions. A freshness card shows when each account's last statement ends. |
-| **Yearly / Monthly** | "Is my spending trending up or down?" | One screen, two columns: charts and categories. Charts have a Y-axis and clear month labels, on a phone too. Category group tabs (fixed, variable, debt), a year-over-year table and a spending calendar heatmap on Overview. |
+| **Home** | "How is this month going?" | Spending this month against the same days last month, top categories and the latest transactions. |
+| **History** | "Am I doing okay lately?" | KPIs (spending, income, net, savings rate), a 12-month trend and a category list. Click a category to open its transactions. A freshness card shows when each account's last statement ends. |
+| **Yearly / Monthly** | "Is my spending trending up or down?" | One screen, two columns: charts and categories. Charts have a Y-axis and clear month labels, on a phone too. Category group tabs (fixed, variable, debt), a year-over-year table and a spending calendar heatmap on History. |
 | **Transactions** | "Where did that RM40 go?" | Forgiving search (`7-e` finds `7 e` too). Filters for category, date, direction and receipt status. |
 | **Net Worth** | "What am I actually worth?" | Assets grouped by type with a composition bar, liabilities against assets, a net-worth trend, a month-end cash and wallets chart built from statement balances, and **runway**: how many months your reachable cash lasts without income, as meters per scenario. |
 | **Patterns** | "When and where do I spend?" | A daily spending calendar, toll trips by weekday and hour, toll plazas by month and categories by month, all as heatmaps. |
@@ -51,7 +52,7 @@ duplicate decision is visible (date + amount + description).
 - **Cash-basis counting.** Paying a credit-card bill or topping up a wallet is a transfer, not a second expense.
 - **Runway.** Cash you can reach (after short-term debt such as credit cards and SPayLater) divided by monthly spending. Useful when income stops.
 - **Audit trail.** Manual ledger changes are logged with a reason, and backups run automatically.
-- **Local-first.** Statements, ledger and tax papers stay on your PC and out of git. No account, no cloud. For phone access there is an optional Cloudflare Tunnel that you protect with email login.
+- **Local-first.** Statements, ledger and tax papers stay on your PC and out of git. No account, no cloud by default. For phone access there are two optional ways, both behind an email login: a Cloudflare Tunnel to your PC, or a copy of the finished pages on Cloudflare that opens with the PC off.
 - **Made for daily use:** English and Bahasa Melayu, two themes, a privacy mode that blurs amounts and an installable phone app (PWA).
 
 ### Who it is for
@@ -104,6 +105,14 @@ python examples/make_demo_data.py --clean   # remove demo data before using real
 3. Put statements/receipts in `statements/raw/` (or use the Upload page), then tell Claude: **"check raw"**.
 4. Claude parses, renames files into `statements/parsed/`, updates the ledger and rebuilds the dashboard.
 
+**Settings:** copy `profile.example.json` to `profile.json` (gitignored) for account names, the first month with complete statements and the language of the update script. Every setting is explained in `scripts/ft_paths.py`.
+
+**Tracking for someone else too?** Do not copy the app. Give each person a data folder with its own `categories.json` and `profile.json` (with a different `offsite_dir`), then set `FT_HOME` to that folder when you run a script:
+
+```powershell
+$env:FT_HOME = "D:\Trackers\Partner"; python scripts/update.py; Remove-Item Env:FT_HOME
+```
+
 **Without Claude (Windows):** once your statement formats are supported, drop the files in `statements/raw/` and double-click
 **`Update Dashboard.bat`** (or run `python scripts/update.py` on any system). It imports, organises receipts, rebuilds the dashboard and audits the ledger.
 It stops and names the file if a document cannot be read. Images and unknown formats stay in `raw/` and are listed for you.
@@ -124,7 +133,7 @@ Employer-specific example: the payslip parser (`parse_payslip`) is an example bu
 ## Privacy and safety
 
 - Statements, ledger, tax documents, receipts and backups are **gitignored**. Check `git status` before every push.
-- Nothing is sent to third parties by this project. Do not paste your statements into online converters either.
+- Nothing is sent to third parties unless you set up the optional online copy (`deploy/cloudflare/README.md`). That copy holds your transactions, on your own Cloudflare account. Do not paste your statements into online converters either.
 - If you enable the Cloudflare Tunnel you **must** protect the hostname with Cloudflare Access (email login) first. See `deploy/README.md`.
 - Upload endpoint accepts files only (never serves them back), with a file-type allow-list and a 25 MB limit.
 
@@ -147,7 +156,7 @@ setiap satu dengan app sendiri. Time cukai pula, kau menyelongkar resit sampai p
 
 **Financial Tracker buat satu benda: kau letak penyata, dia susun semuanya dan tunjuk duit pergi mana.** Letak penyata bank/e-wallet/resit
 dalam `statements/raw/`, suruh Claude Code **"cek raw"**; dia baca, kategorikan (pelepasan cukai LHDN diutamakan), buang duplikat dan bina
-dashboard EN/BM: Overview, Yearly, Monthly, Transactions, Net Worth (termasuk runway), Patterns, Peta minyak & tol, Tax (Filing pack + anggaran cukai) dan Upload.
+dashboard EN/BM: Ringkasan, Sejarah, Tahunan, Bulanan, Transaksi, Net Worth (termasuk runway), Patterns, Peta minyak & tol, Tax (Filing pack + anggaran cukai) dan Upload.
 
 - **Boleh dipercayai:** setiap parser ada semakan tally (baki awal +/- transaksi = baki akhir); kalau tak padan, fail ditolak.
 - **Kira sekali:** bayar kad kredit atau top-up dompet ialah pindahan, bukan belanja kedua; bayaran PayLater dipecah ikut item.

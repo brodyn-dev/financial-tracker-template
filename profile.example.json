@@ -1,0 +1,8 @@
+{
+ "language": "en",
+ "full_records_from": "",
+ "offsite_dir": "FinancialTracker-backups",
+ "account_types": {"1234": "Savings Account"},
+ "fuel_alias": [["BANKLINETEXT", "Standard station name"]],
+ "category_labels_en": {}
+}

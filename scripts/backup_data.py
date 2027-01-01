@@ -8,7 +8,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import PROFILE, ROOT  # noqa: E402
 FILES = [
     "transactions_master.csv", "net_worth_snapshot.json", "net_worth_history.json", "tax_history.json",
     "payslip_deductions.csv", "payslip_deductions_manual.csv",
@@ -39,8 +39,8 @@ def backup_data(root=ROOT):
 
 
 def offsite_dir():
-    """Folder sandaran luar: env FT_OFFSITE_DIR, atau ~/FinancialTracker-backups (di luar projek & OneDrive projek)."""
-    return Path(os.environ.get("FT_OFFSITE_DIR") or Path.home() / "FinancialTracker-backups")
+    """Folder sandaran luar: env FT_OFFSITE_DIR, atau ~/<offsite_dir dlm profile.json> (di luar projek & OneDrive projek)."""
+    return Path(os.environ.get("FT_OFFSITE_DIR") or Path.home() / PROFILE["offsite_dir"])
 
 
 def offsite_backup(root, stamp):

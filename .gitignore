@@ -55,3 +55,8 @@ video/demo_root/
 video/out/
 video/frames/
 video/shots/
+
+# Your own settings (see the .example files)
+profile.json
+deploy/cloudflare/wrangler.jsonc
+.wrangler/

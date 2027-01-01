@@ -5,6 +5,7 @@ import re
 import pdfplumber
 
 from reconcile import to_cents as _c
+from ft_paths import PROFILE
 from ft_core import categorize, clean_amount, clean_description, find_near_duplicate, make_txn_id, parse_date
 
 def detect_format(header_row):
@@ -530,9 +531,7 @@ def _is_boilerplate_line(line):
 # semula, dan regex atas nama fail asal bank akan pecah lepas tu). Nombor
 # akaun sendiri yang jadi "source of truth", diekstrak dari KANDUNGAN PDF.
 # Kunci = 4 digit TERAKHIR sahaja (nombor akaun penuh tak boleh ada dlm kod yg dikomit). Akaun lain = "Current Account" (lalai).
-MAYBANK_ACCOUNT_TYPES = {
-    # Contoh sahaja - isi 4 digit TERAKHIR akaun sendiri, cth "1234": "Savings Account (FlexiSaver)",
-}
+MAYBANK_ACCOUNT_TYPES = PROFILE["account_types"]
 
 
 def maybank_account_type(acct_number):
@@ -640,8 +639,8 @@ def parse_term_loan(path, self_names, categories):
 
     acct_number = extract_maybank_account_number(full_text)
     acct_suffix = acct_number[-4:] if acct_number else "????"
-    # ASBF (ASB Financing): unit ASB dicagar sebagai cagaran; ansuran bulanan
-    # didebit dari akaun simpanan Maybank.
+    # ASBF (ASB Financing): unit ASB dicagar sebagai cagaran;
+    # ansuran bulanan didebit dari akaun simpanan Maybank (...1234).
     bank_source = f"Maybank Islamic Term Financing - ASBF (...{acct_suffix})"
 
     start = full_text.find("BEGINNING BALANCE")
@@ -967,7 +966,7 @@ def parse_transfer_receipt(path, self_names, categories):
     note = ref_m.group(1).strip() if ref_m else ""
     bank_source = "Resit: Pemindahan Bank"
     description_raw = f"Transfer (resit, bukan statement) | To: {recipient} | {note}"
-    if "wiring" in note.lower():
+    if "wiring" in note.lower() or any(p in recipient.lower() for p in PROFILE["renovation_payees"]):
         category = "Pembaikan & Renovation Rumah"
     else:
         category, _ = categorize(description_raw, self_names, categories)
@@ -981,7 +980,7 @@ RACE_RECEIPT_SIGNATURES = [
     "ONLINE REGISTRATION", "SHOW YOUR QR TO THE STAFF", "ORDER TOTAL", "PAYMENT RECEIPT",
     "ACKNOWLEDGEMENT RECEIPT", "RECEIPT OF PAYMENT FOR INVOICE", "FPX TRANSACTION ID",
     "CONFIRMATION SLIP", "IS CONFIRMED!", "FREE ORDER", "DIRIGO EVENTS",
-    "ABSOLUTEGO",  # AbsoluteGO official receipt (contoh acara larian) - teks tanpa ruang
+    "ABSOLUTEGO",  # AbsoluteGO official receipt - teks tanpa ruang
     "ADAPTIS PAYMENT SERVICES", "TICKET2U.COM.MY/TICKET/INVOICE",  # Ticket2u acknowledgement - teks berganda ("TTiicckkeett") jadi signature biasa tak match
 ]
 
@@ -1092,7 +1091,14 @@ def parse_race_receipt(path, self_names, categories):
             amount = float(m_amt.group(1).replace(",", ""))
             date = _parse_date_any(*m_date.groups())
             method = "FPX Maybank2u"
-    elif "ABSOLUTEGO" in upper:  # AbsoluteGO official receipt (contoh acara larian)
+    elif "RECEIPT OF PAYMENT FOR INVOICE" in upper:
+        m_amt = re.search(r"Amount\s*:\s*MYR([\d,]+\.\d{2})", text)
+        m_date = re.search(r"Date time\s*:\s*(\d{4})-(\d{2})-(\d{2})", text)
+        if m_amt and m_date:
+            amount = float(m_amt.group(1).replace(",", ""))
+            date = f"{m_date.group(1)}-{m_date.group(2)}-{m_date.group(3)}"
+            method = PROFILE["invoice_receipt_method"]
+    elif "ABSOLUTEGO" in upper:  # AbsoluteGO official receipt
         # Teks PDF tiada ruang (cth "Totalpaid RM 95.04", "28Jul2026"). Tarikh pertama
         # (lajur DATE atas) = tarikh bayaran; tarikh acara kemudian ("Sun,06Dec2026") diabaikan.
         m_amt = re.search(r"Totalpaid\s*RM\s*([\d,]+\.\d{2})", text, re.I)
@@ -1123,7 +1129,7 @@ def parse_race_receipt(path, self_names, categories):
 
 
 def parse_payslip(path, self_names, categories):
-    """Slip gaji majikan (CONTOH khusus satu format PDF - ganti utk majikan sendiri). Gaji biasa yang dah ada statement
+    """Slip gaji majikan (tetapan: profile.json -> payslip). Gaji biasa yang dah ada statement
     bank utk bulan tu REDUNDANT (dah tercatat sebagai kredit - main() check
     vs money_in guna find_near_duplicate, skip kalau match). Tapi kalau
     takde statement bank utk tempoh tu (contoh Jan-Okt 2025 sblm mula track
@@ -1141,14 +1147,14 @@ def parse_payslip(path, self_names, categories):
     amount = float(net_m.group(1).replace(",", ""))
     month_label = month_m.group(1).title() if month_m else ""
     special = None
-    for kw in ("ADVANCE", "BONUS", "GANJARAN", "G13"):
+    for kw in PROFILE["payslip"]["special"]:
         if kw in text.upper():
             special = kw.title()
             break
-    description_raw = f"Payslip | {month_label}" + (f" | {special}" if special else "")
+    description_raw = f"{PROFILE['payslip']['label']} | {month_label}" + (f" | {special}" if special else "")
     return {
-        "date": date, "bank_source": "Maybank Savings Account (FlexiSaver) (...XXXX)",
-        "description": description_raw, "category": "Bonus" if special in ("Bonus Korporat", "Bonus") else "Gaji",  # G13 = gaji bulan ke-13
+        "date": date, "bank_source": PROFILE["payslip"]["account"],
+        "description": description_raw, "category": "Bonus" if special in PROFILE["payslip"]["bonus"] else "Gaji",  # G13 = gaji (majikan anggap gaji); Festival Advance = pendahuluan BONUS (bonus masuk lepas raya)
         "amount": amount,
     }
 

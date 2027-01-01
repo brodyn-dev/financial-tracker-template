@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import ROOT  # noqa: E402
 SUGG = ROOT / "suggestions"
 NAME_RE = re.compile(r"^sg-\d{8}-\d{6}-[A-Za-z0-9]{4,10}\.json$")
 MAX_BYTES = 4096

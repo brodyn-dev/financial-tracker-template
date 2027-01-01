@@ -1,6 +1,8 @@
 """Ujian teras Financial Tracker. DATA REKAAN SAHAJA (tiada data peribadi).
 Jalan:  python -m unittest discover -s tests -v      (unittest terbina dalam; tiada pemasangan)
 `expectedFailure` = kelemahan DIKETAHUI yg belum dibaiki (lihat docs/MUHASABAH-2026-12.md)."""
+import subprocess
+import os
 import csv
 import sys
 import tempfile
@@ -212,7 +214,8 @@ class TestUpdateRunner(unittest.TestCase):
                     (t / "index.json").write_text("{}")
                 return types.SimpleNamespace(returncode=(codes or {}).get(script, 0), stdout="  RALAT   x" if codes else "", stderr="")
             out = io.StringIO()
-            with patch.multiple(update, RAW=t / "raw", INDEX=t / "index.json", LEDGER=t / "m.csv", step=fake), \
+            with patch.object(update.cloud_sync, "configured", return_value=False), \
+                    patch.multiple(update, LANG="en", RAW=t / "raw", INDEX=t / "index.json", LEDGER=t / "m.csv", step=fake), \
                     contextlib.redirect_stdout(out):
                 rc = update.run([])
         return rc, calls, out.getvalue()
@@ -679,6 +682,56 @@ class TestTollPassages(unittest.TestCase):
         self.assertEqual(ft_geo.toll_passages(rows),
                          [["2025-12-03", 7, "PLUS - KAJANG"], ["2026-11-06", 15, "SKVE - AYER HITAM"],
                           ["2026-11-07", 0, "X"], ["2026-11-07", 12, "X"]])
+
+
+
+class TestMedicalRelief(unittest.TestCase):
+    """Ordinary clinic and pharmacy spending must not count towards the medical relief by itself."""
+    def test_rules(self):
+        root = Path(__file__).resolve().parent.parent
+        tag = json.loads((root / "categories.json").read_text(encoding="utf-8"))["categories"]["Kesihatan"]["tax_relief"][0]
+        def ok(desc):
+            return any(k in desc.lower() for k in tag["auto_qualify"])
+        self.assertFalse(ok("DuitNow QR | CONTOH CARE SDN. BHD."))
+        self.assertFalse(ok("KLINIK CONTOH"))
+        self.assertTrue(ok("KLINIK PERGIGIAN CONTOH"))
+        rules = json.loads((root / "tax_rules.json").read_text(encoding="utf-8"))
+        self.assertEqual([x["cap"] for x in rules["medical_sub_limits"]], [1000, 1000, 1000])
+        self.assertEqual(rules["category_not_after_ya"], {"Hiburan": 2026})   # tourism relief: YA 2026 only until LHDN extends it
+
+
+
+class TestHomePage(unittest.TestCase):
+    """Home is a short summary of the latest month; the long view lives on history.html."""
+    def test_markup_and_pages(self):
+        root = Path(__file__).resolve().parent.parent
+        home = (root / "scripts" / "assets" / "home.html").read_text(encoding="utf-8")
+        js = (root / "scripts" / "assets" / "dashboard.js").read_text(encoding="utf-8")
+        for el in ("hm-spent", "hm-asof", "hm-vs", "hm-cats", "hm-recent", "hm-year"):
+            self.assertIn(f'id="{el}"', home)
+            self.assertIn(f"'{el}'", js)
+        self.assertIn('href="history.html"', home)
+        self.assertIn('"history"', (root / "scripts" / "cloud_sync.py").read_text(encoding="utf-8"))
+
+
+
+class TestDataFolder(unittest.TestCase):
+    """One app for everyone: FT_HOME picks the data folder, profile.json holds what differs."""
+    def run_paths(self, home):
+        scripts = Path(__file__).resolve().parent.parent / "scripts"
+        return subprocess.run([sys.executable, "-X", "utf8", "-c", "import ft_core, ft_paths; print(ft_core.MASTER_PATH); print(ft_paths.PROFILE['offsite_dir'])"],
+                              cwd=scripts, env={**os.environ, "FT_HOME": str(home)}, capture_output=True, text=True, encoding="utf-8")
+
+    def test_data_folder(self):
+        with tempfile.TemporaryDirectory() as t:
+            home = Path(t)
+            self.assertNotEqual(self.run_paths(home).returncode, 0)   # not a data folder: refuse, never create a new ledger
+            (home / "categories.json").write_text('{"categories": {}}', encoding="utf-8")
+            (home / "profile.json").write_text('{"offsite_dir": "Someone-backups"}', encoding="utf-8")
+            r = self.run_paths(home)
+            self.assertEqual(r.stdout.split("\n")[:2], [str((home / "transactions_master.csv").resolve()), "Someone-backups"], r.stderr)
+            (home / "profile.json").write_text('{"offsite_dri": "typo"}', encoding="utf-8")
+            self.assertNotEqual(self.run_paths(home).returncode, 0)
 
 
 if __name__ == "__main__":

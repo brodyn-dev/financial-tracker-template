@@ -4,6 +4,7 @@ import json
 import os
 
 
+from ft_paths import PROFILE
 from ft_core import CATEGORIES_PATH, MASTER_FIELDS, MASTER_PATH, PARSED_DIR, ROOT, make_txn_id, PAYSLIP_DEDUCTIONS_PATH, TAX_HISTORY_PATH
 from reconcile import best_receipt, best_setel_row
 
@@ -167,7 +168,7 @@ def add_payslip_zakat(master):
     if not PAYSLIP_DEDUCTIONS_PATH.exists():
         return 0
     added = 0
-    src = "Payslip (potongan gaji)"
+    src = f"{PROFILE['payslip']['label']} (potongan gaji)"
     with open(PAYSLIP_DEDUCTIONS_PATH, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             amt = round(float(r["zakat_salary"] or 0), 2)
@@ -175,7 +176,7 @@ def add_payslip_zakat(master):
                 continue
             d = r["payment_date"]
             desc_out = f"Resit: Zakat potongan gaji {d[:7]} (payslip {r['payslip_no']})"
-            desc_in = f"Payslip | {d[:7]} | tambah balik zakat potongan gaji (gaji kasar) | {r['payslip_no']}"
+            desc_in = f"{PROFILE['payslip']['label']} | {d[:7]} | tambah balik zakat potongan gaji (gaji kasar) | {r['payslip_no']}"
             for cat, desc, m_in, m_out in (("Zakat", desc_out, 0.0, amt), ("Gaji", desc_in, amt, 0.0)):
                 tid = make_txn_id(d, src, desc, m_in, m_out)
                 if tid in master:

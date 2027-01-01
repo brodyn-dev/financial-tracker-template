@@ -40,13 +40,14 @@ _install_pdf_password_fallback()
 warnings.filterwarnings("ignore", module="pdfplumber")
 warnings.filterwarnings("ignore", module="pdfminer")
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import ROOT  # noqa: E402
 RAW_DIR = ROOT / "statements" / "raw"
 PARSED_DIR = ROOT / "statements" / "parsed"
 CATEGORIES_PATH = ROOT / "categories.json"
 MASTER_PATH = ROOT / "transactions_master.csv"
 DASHBOARD_PATH = ROOT / "dashboard" / "index.html"
 YEARLY_PATH = ROOT / "dashboard" / "yearly.html"
+HISTORY_PATH = ROOT / "dashboard" / "history.html"
 TAX_PATH = ROOT / "dashboard" / "tax.html"
 MONTHLY_PATH = ROOT / "dashboard" / "monthly.html"
 UPLOAD_PATH = ROOT / "dashboard" / "upload.html"

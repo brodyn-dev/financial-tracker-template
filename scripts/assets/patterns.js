@@ -173,7 +173,7 @@
     document.getElementById('pt-top-h').style.display = top.length ? '' : 'none';
     document.getElementById('pt-top-tbl').style.display = top.length ? '' : 'none';
     document.getElementById('pt-empty').style.display = active ? 'none' : '';
-    document.getElementById('pt-incomplete').style.display = iso(b.start) < '2025-11-01' ? '' : 'none';
+    document.getElementById('pt-incomplete').style.display = iso(b.start) < window.FT_PROFILE.fullFrom ? '' : 'none';
     renderToll(b);
     renderPlaza(b);
     renderCat(b);

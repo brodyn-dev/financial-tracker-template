@@ -2,6 +2,15 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (1 Jan 2027): one app, many people
+- Personal settings moved out of the code into `profile.json` (copy `profile.example.json`). `FT_HOME` runs the same app on another person's data folder.
+- New Home page with a short summary of the latest month. The former Overview is now History.
+- Optional online copy on Cloudflare that opens with the PC off (`deploy/cloudflare/`).
+- Net and Savings Rate stay hidden until income is recorded. Runway stays hidden until an asset is recorded.
+- Light is now the default theme and Malay the default language; both can be switched at the top of each page.
+- Medical relief is ticked only for items LHDN lists, such as dental and vaccination. Domestic tourism relief ends after YA 2026.
+- New categories: baby supplies, breastfeeding equipment, childcare, education, car service, business, PTPTN, Unifi, U Mobile and Cuckoo.
+
 ## Update (31 Dec 2026): exact-match transfer keywords
 - A keyword starting with `=` in `force_internal_transfer_keywords` or `merchant_labels` now matches the whole description only. Use it for short bank codes that also appear inside other descriptions, such as `=ESIPYMTDEBIT` for a standing instruction to your own savings. No such rule is enabled by default.
 - `ledger_edit.py`: changing a category to or from own-account transfer now updates the transfer flag as well, so totals follow the category.

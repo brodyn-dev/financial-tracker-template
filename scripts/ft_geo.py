@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+from ft_paths import PROFILE
+
 GEO_PATH = Path(__file__).resolve().parent / "geo_places.json"
 
 _TOLL_RE = re.compile(r"^(?:RFID|PayDirect) Payment \| (?P<n>[^|]+?) \|", re.I)
@@ -14,7 +16,7 @@ _FUEL_RES = (
     re.compile(r"^Fuel - (?P<n>PETRONAS .+?) \| PRIMAX", re.I),
 )
 # Baris bank mentah (tiada resit) -> nama stesen piawai. Kunci = huruf besar, padanan 'mengandungi'.
-_FUEL_ALIAS = ()   # add (KEY, "Standard station name") pairs for raw bank lines that carry no station name
+_FUEL_ALIAS = PROFILE["fuel_alias"]
 
 
 def place_of(row):

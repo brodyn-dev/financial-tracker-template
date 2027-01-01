@@ -22,11 +22,7 @@
   ],
   "_merchant_labels_readme": "Label info ditambah di DEPAN description_clean bila description mengandungi teks 'match' (squash, tanpa ruang). Description mentah (description_raw) tak diubah. Awalan '=' pada 'match' = description_raw mesti sama tepat. Diterap oleh save_master(). Tambah merchant baru di sini bila user bagitahu jenis kedai.",
   "_tax_readme": "Tag pelepasan cukai individu LHDN YA 2025 (rujukan: hasil.gov.my/en/individu/pelepasan-cukai/). HANYA panduan, bukan nasihat cukai - YA 2026 ditambah dari Public Ruling 5/2026 (4 Nov 2026) utk fi masuk pelancongan & CCTV sahaja; item lain YA 2026 (insurans hayat anak, dll) belum disahkan. Medan ya2025_cap_rm dipakai juga utk had YA 2026. Medan tax_relief tak digunakan dalam logik categorize().",
-  "category_groups": {
-    "fixed": ["Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Langganan & Perisian", "Nafkah Isteri", "Zakat", "Yuran Perniagaan/Kerajaan"],
-    "debt": ["Pinjaman & Ansuran", "Kos Faedah/Profit Pinjaman"],
-    "variable": ["Makanan & Minuman", "Minyak/Petrol", "Tol", "Pengangkutan Lain", "Barangan Runcit", "Beli-belah", "Sukan & Larian", "Hiburan", "Kesihatan", "Penjagaan Diri", "Derma", "ATM/Tunai", "CCTV & Rumah Pintar", "Perabot & Peralatan Rumah", "Game & Hobi", "Pembaikan & Renovation Rumah", "Penginapan", "Simpanan & Pelaburan", "SSPN", "Lain-lain"]
-  },
+  "category_groups": {"fixed": ["Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Unifi", "U Mobile", "Cuckoo", "Bil & Utiliti Lain", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Langganan & Perisian", "Nafkah Isteri", "Zakat", "Yuran Perniagaan/Kerajaan", "Taska & Tadika"], "debt": ["PTPTN", "Pinjaman & Ansuran", "Kos Faedah/Profit Pinjaman"], "variable": ["Makanan & Minuman", "Minyak/Petrol", "Tol", "Pengangkutan Lain", "Barangan Runcit", "Beli-belah", "Sukan & Larian", "Hiburan", "Perniagaan", "Kesihatan", "Penjagaan Diri", "Derma", "ATM/Tunai", "CCTV & Rumah Pintar", "Perabot & Peralatan Rumah", "Game & Hobi", "Pembaikan & Renovation Rumah", "Servis Kereta", "Penginapan", "Pendidikan", "Simpanan & Pelaburan", "SSPN", "Barang Bayi", "Kelengkapan Susu Ibu", "Lain-lain"]},
   "categories": {
     "Makanan & Minuman": {
       "keywords": [
@@ -404,7 +400,7 @@
           "relief_en": "Medical: serious disease, fertility, vaccination, dental",
           "ya2025_cap_rm": 10000,
           "note": "Vaksin & pergigian masing-masing had RM1,000",
-          "note_en": "Vaccination & dental each capped at RM1,000"
+          "note_en": "Vaccination & dental each capped at RM1,000", "auto_qualify": ["vaksin", "vaccin", "gigi", "dental", "kesuburan", "fertility", "ivf", "iui", "penyakit serius", "pemeriksaan penuh", "full medical", "ujian kesihatan", "glukometer", "glucometer", "tekanan darah", "kesihatan mental"]
         },
         {
           "relief": "Pemeriksaan perubatan penuh / ujian kesihatan / alat pantau kesihatan",
@@ -721,6 +717,16 @@
         "hotel/lojing"
       ]
     },
+    "Unifi": {"tax_relief": [{"relief": "Gaya hidup", "relief_en": "Lifestyle", "ya2025_cap_rm": 2500, "note": "Bil internet atas nama sendiri", "note_en": "Internet bill in your own name", "auto_qualify": ["unifi", "tm tech", "telekom"]}], "keywords": ["unifi", "tm tech", "telekom malaysia"]},
+    "U Mobile": {"keywords": ["u mobile", "umobile", "amg umobile"]},
+    "Cuckoo": {"keywords": ["cuckoo"]},
+    "Perniagaan": {"keywords": []},
+    "PTPTN": {"keywords": ["ptptn"]},
+    "Servis Kereta": {"keywords": []},
+    "Pendidikan": {"tax_relief": [{"relief": "Yuran pendidikan (sendiri): Sarjana/Doktor Falsafah mana-mana bidang; selain itu undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi", "relief_en": "Education fees (self): Masters/PhD any field; otherwise law, accounting, Islamic finance, technical, vocational, industrial, scientific or technology", "ya2025_cap_rm": 7000, "note": "Hanya yuran pengajian (auto_qualify). Servis/lesen kajian & yuran konvokesyen bukan yuran pengajian: tanda manual jika mahu. Disemak hasil.gov.my 12 Dis 2026; syarat institusi belum disemak", "note_en": "Tuition fees only (auto_qualify). Research services/licences and convocation fees are not tuition: tick manually if wanted. Checked hasil.gov.my 12 Dec 2026; institution conditions not yet checked", "auto_qualify": ["yuran pengajian", "tuition"]}], "keywords": []},
+    "Barang Bayi": {"tax_relief": [{"relief": "TIADA - barang bayi biasa bukan pelepasan cukai", "relief_en": "NONE - ordinary baby supplies are not a tax relief", "ya2025_cap_rm": 0}], "keywords": ["very important baby", "barang bayi", "anakku", "pureen", "molfix", "lampin", "pampers"]},
+    "Kelengkapan Susu Ibu": {"tax_relief": [{"relief": "Kelengkapan susu ibu", "relief_en": "Breastfeeding equipment", "ya2025_cap_rm": 1000, "note": "Ibu bekerja, anak 2 tahun ke bawah: pam susu + pek ais, bekas kumpul/simpan susu, beg/set sejuk. Sekali setiap 2 tahun taksiran, perlu resit (PR 5/2026 6.12). Berus botol, lampin TAK layak", "note_en": "Working mothers, child aged 2 or below: pump kit + ice pack, milk collection/storage, cooler set/bag. Once every 2 years of assessment, receipts needed (PR 5/2026 6.12). Bottle brushes and diapers do NOT qualify"}], "keywords": ["breast pump", "pam susu", "milk storage", "breastmilk", "susu ibu"]},
+    "Taska & Tadika": {"tax_relief": [{"relief": "Yuran taska / tadika", "relief_en": "Childcare / kindergarten fees", "ya2025_cap_rm": 3000, "note": "Pusat BERDAFTAR sahaja, perlu resit yuran + dokumen kelahiran anak; suami ATAU isteri yang membayar (PR 5/2026 6.13). Mulai YA 2026: pusat jagaan/transit dan umur hingga 12 tahun", "note_en": "REGISTERED centres only, needs fee receipts + child's birth document; claimed by the husband OR wife who pays (PR 5/2026 6.13). From YA 2026: day care/transit centres and age up to 12"}], "keywords": ["taska", "tadika", "kindergarten", "child care", "childcare"]},
     "Lain-lain": {
       "keywords": []
     }

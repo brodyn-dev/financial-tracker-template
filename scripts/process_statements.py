@@ -21,6 +21,7 @@ import ft_render
 # Eksport semula semua nama (termasuk _peribadi) supaya skrip/ujian lama (P.detect_pdf_format dll) terus berfungsi.
 for _m in (ft_core, ft_parsers, ft_ledger, ft_render):
     globals().update({k: v for k, v in vars(_m).items() if not k.startswith("__")})
+from ft_paths import PROFILE  # noqa: E402
 from ft_core import *  # noqa: E402,F401,F403  (untuk pyflakes/IDE)
 from ft_ledger import LEDGER_STATE  # noqa: E402
 
@@ -408,7 +409,7 @@ def _main_impl():
                     "money_in": slip["amount"], "money_out": 0.0,
                     "amount_signed": slip["amount"], "balance": "", "is_self_transfer": False,
                 }
-                new_name = type_first_name(f"{slip['date'].replace('-', '')}_payslip.pdf")
+                new_name = type_first_name(f"{slip['date'].replace('-', '')}_{PROFILE['payslip']['file']}.pdf")
                 row["source_file"] = new_name
                 master[txn_id] = row
                 final_name = move_to_parsed(path, new_name)
@@ -461,6 +462,7 @@ def _main_impl():
     if master:
         generate_overview(master)
         print(f"Overview dijana: {DASHBOARD_PATH}")
+        generate_history(master)
         generate_yearly(master)
         print(f"Yearly Expenses dijana: {YEARLY_PATH}")
         generate_tax(master)

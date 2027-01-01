@@ -11,8 +11,8 @@ Local-first personal finance tracker for Malaysian users. Statements/receipts ->
 1. Ask the user for their full name as printed on bank statements -> `categories.json` -> `self_names` (squashed, uppercase variants).
 2. Ask which banks/e-wallets/investments they use. Existing parsers: Maybank, CIMB CSV, BSN card, TNG eWallet, ASNB, KWSP.
    For others write a new parser with a **tally check** (see 5).
-3. Replace example account numbers in `MAYBANK_ACCOUNT_TYPES` (process_statements.py) with the user's, and review `ASBF_PLEDGED_UNITS_RM`.
-4. Delete or adapt the employer-specific payslip parser (`parse_payslip`) so it matches the user's payslips.
+3. Copy `profile.example.json` to `profile.json` and fill it in with the user (all settings: `scripts/ft_paths.py` -> `DEFAULTS`). Personal values go there, never in the code. Review `ASBF_PLEDGED_UNITS_RM`.
+4. Set `payslip` in `profile.json`, and adapt `parse_payslip` if the user's payslips use another format.
 5. Remove demo data: `python examples/make_demo_data.py --clean`.
 
 ## 3. Commands
@@ -28,6 +28,8 @@ python -m unittest discover -s tests   # unit tests (synthetic data only)
 ```
 
 ## 4. Data and safety rules
+- One app, many people: `FT_HOME` selects the data folder. Never copy the code for another person.
+- Online copy (only if `deploy/cloudflare/wrangler.jsonc` exists): `cloud_sync.py pull` before processing, `push` after the audit passes.
 - Sensitive data stays LOCAL. Never upload statements to third-party services (incl. OCR) without asking the user.
 - Never copy IC numbers, tax numbers (TIN), full account numbers or passwords into docs, code or output.
 - **Safe file writes:** back up -> build full content in memory -> `.encode()` check -> write `.tmp` -> `os.replace`. Never `open(p,'w')` directly on files you cannot rebuild.

@@ -21,6 +21,14 @@
   "gym",
   "keahlian"
  ],
+ "medical_sub_limits": [
+  {"cap": 1000, "keywords": ["vaksin", "vaccin"]},
+  {"cap": 1000, "keywords": ["gigi", "dental"]},
+  {"cap": 1000, "keywords": ["pemeriksaan penuh", "full medical", "ujian kesihatan", "glukometer", "glucometer", "tekanan darah", "kesihatan mental"]}
+ ],
+ "category_not_after_ya": {
+  "Hiburan": 2026
+ },
  "category_not_before_ya": {
   "Hiburan": 2026,
   "CCTV & Rumah Pintar": 2026
@@ -60,8 +68,12 @@
     "Gaji:EPF": 4000,
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
-    "Simpanan & Pelaburan": 3000
-   }
+    "Simpanan & Pelaburan": 3000,
+    "Pendidikan": 7000
+   },
+   "notes": [
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
+   ]
   },
   "2020": {
    "lifestyle": {
@@ -84,11 +96,13 @@
     "Gaji:EPF": 4000,
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
-    "Simpanan & Pelaburan": 3000
+    "Simpanan & Pelaburan": 3000,
+    "Pendidikan": 7000
    },
    "notes": [
     "Tambahan RM2,500 PC/telefon/tablet: pembelian 1 Jun-31 Dis 2020 sahaja (jadual LHDN YA 2020 item 10).",
-    "Penginapan berdaftar & tiket pelancongan domestik RM1,000 (1 Mac 2020 ke atas): tak dijejak oleh app ini."
+    "Penginapan berdaftar & tiket pelancongan domestik RM1,000 (1 Mac 2020 ke atas): tak dijejak oleh app ini.",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   },
   "2021": {
@@ -110,12 +124,14 @@
     "Gaji:EPF": 4000,
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
-    "Simpanan & Pelaburan": 3000
+    "Simpanan & Pelaburan": 3000,
+    "Pendidikan": 7000
    },
    "notes": [
     "Tambahan RM2,500 PC/telefon/tablet disenaraikan pada jadual LHDN YA 2021 (item 11, 'tambahan kepada item 10'); teks item itu bercampur dgn item penyusuan pada laman LHDN - sahkan dgn Nota BE 2021.",
     "Tambahan sukan RM500 (item 26): peralatan sukan, sewa/yuran masuk kemudahan, yuran pendaftaran pertandingan - TIDAK termasuk yuran gim (gim kekal dlm RM2,500 utama).",
-    "Pelancongan domestik RM1,000 (penginapan/tiket, 1 Mac 2020-31 Dis 2021): tak dijejak."
+    "Pelancongan domestik RM1,000 (penginapan/tiket, 1 Mac 2020-31 Dis 2021): tak dijejak.",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   },
   "2022": {
@@ -137,11 +153,13 @@
     "Gaji:EPF": 4000,
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
-    "Simpanan & Pelaburan": 3000
+    "Simpanan & Pelaburan": 3000,
+    "Pendidikan": 7000
    },
    "notes": [
     "Tambahan RM2,500 PC/telefon/tablet (item 9b); tambahan sukan RM500 (item 9a, tak termasuk gim).",
-    "Pelancongan domestik RM1,000 (item 20): tak dijejak."
+    "Pelancongan domestik RM1,000 (item 20): tak dijejak.",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   },
   "2023": {
@@ -163,10 +181,12 @@
     "Gaji:EPF": 4000,
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
-    "Simpanan & Pelaburan": 3000
+    "Simpanan & Pelaburan": 3000,
+    "Pendidikan": 7000
    },
    "notes": [
-    "Tambahan sukan RM500 (item 10), tak termasuk gim."
+    "Tambahan sukan RM500 (item 10), tak termasuk gim.",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   },
   "2024": {
@@ -189,10 +209,12 @@
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
     "Simpanan & Pelaburan": 3000,
-    "Sukan & Larian": 1000
+    "Sukan & Larian": 1000,
+    "Pendidikan": 7000
    },
    "notes": [
-    "Sukan + gim + latihan sukan = RM1,000 berasingan; RM2,500 utama kini termasuk yuran kursus pembangunan kemahiran, bukan sukan."
+    "Sukan + gim + latihan sukan = RM1,000 berasingan; RM2,500 utama kini termasuk yuran kursus pembangunan kemahiran, bukan sukan.",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   },
   "2025": {
@@ -215,11 +237,14 @@
     "Insurans Hayat/Takaful": 3000,
     "SSPN": 8000,
     "Simpanan & Pelaburan": 3000,
-    "Sukan & Larian": 1000
+    "Sukan & Larian": 1000,
+    "Pendidikan": 7000
    },
    "notes": [
-    "Jadual LHDN YA 2025 (rujukan asal fail ini)."
+    "Jadual LHDN YA 2025 (rujukan asal fail ini).",
+    "Yuran pendidikan (sendiri) RM7,000: Sarjana/Doktor Falsafah = mana-mana bidang; selain itu hanya undang-undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains/teknologi (jadual LHDN item 5). Siling RM2,000 hanya utk kursus peningkatan kemahiran (YA 2022+; YA 2021 RM1,000). Syarat institusi/dokumen belum disemak: rujuk Nota BE."
    ]
   }
- }
+ },
+ "education_checked": "2026-12-12 (jadual hasil.gov.my, 'Education fees (Self)' YA 2017-2025: siling RM7,000 sama semua tahun)"
 }

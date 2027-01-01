@@ -2,6 +2,7 @@
 <script>
 (function () {
   window.ftApplyStaticI18n();
+  document.documentElement.classList.remove('i18n-wait');
   document.querySelectorAll('.lang-btn[data-lang]').forEach(function (b) {
     b.classList.toggle('active', b.dataset.lang === window.FT_LANG);
     b.addEventListener('click', function () { window.ftSetLang(this.dataset.lang); });
@@ -10,13 +11,14 @@
     var t = document.documentElement.getAttribute('data-theme');
     document.querySelectorAll('.theme-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.themeChoice === t);
+      b.setAttribute('aria-pressed', b.dataset.themeChoice === t ? 'true' : 'false');
     });
   }
   document.querySelectorAll('.theme-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       var t = this.dataset.themeChoice;
       localStorage.setItem('fintrack_theme', t);
-      document.documentElement.setAttribute('data-theme', t);
+      window.ftApplyTheme(t);
       syncTheme();
     });
   });

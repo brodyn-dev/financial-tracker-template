@@ -14,7 +14,7 @@ import pandas as pd
 
 from reconcile import cross_file_duplicates
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import CODE, ROOT  # noqa: E402
 ERR, WARN = [], []
 
 
@@ -88,8 +88,8 @@ def main():
     known = {k for k in cats if not k.startswith("_") and k not in reserved}
     unk = {k: v for k, v in Counter(d.category).items() if k not in known}
     err(f"kategori ledger tiada dlm categories.json: {unk}") if unk else ok("semua kategori ledger wujud dlm categories.json")
-    vz = (ROOT / "scripts" / "viz_common.py").read_text(encoding="utf-8")
-    vz += "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "scripts" / "assets").glob("*")) if f.is_file() and f.suffix != ".woff2")   # JS/CSS dipecah ke assets/
+    vz = (CODE / "scripts" / "viz_common.py").read_text(encoding="utf-8")
+    vz += "".join(f.read_text(encoding="utf-8") for f in sorted((CODE / "scripts" / "assets").glob("*")) if f.is_file() and f.suffix != ".woff2")   # JS/CSS dipecah ke assets/
     m = re.search(r"FT_CATEGORY_EN = \{(.*?)\}", vz, re.S)
     en = set(re.findall(r'"([^"]+)":', m.group(1))) if m else set()
     noen = sorted(k for k in set(d.category) if k not in en)
@@ -123,7 +123,7 @@ def main():
         # satu atau beberapa fail dipisah ' + ', nota selepas ' (' diabaikan; laluan receipts/ = relatif dari akar
         return all((ROOT / n).is_file() if n.startswith("receipts/") else n in parsed | tax
                    for n in k.split(" (")[0].split(" + "))
-    miss = {k: v for k, v in sf.items() if k and k != "demo" and not _ada(k)}   # TEMPLATE: baris demo ("demo") dikecualikan; data sebenar WAJIB rujuk fail dokumen
+    miss = {k: v for k, v in sf.items() if k and k != "demo" and not _ada(k)}   # "demo" = made-up rows from examples/
     err(f"source_file tiada dlm parsed/, tax/ atau receipts/: {list(miss)}") if miss else ok("semua source_file wujud")
     es = int((d.source_file == "").sum())
     err(f"{es} baris TANPA source_file (setiap baris mesti ada sumber rujukan dokumen)") if es else ok("setiap baris ada source_file")

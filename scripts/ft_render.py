@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pdfplumber
 
-from ft_core import DASHBOARD_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
+from ft_paths import CODE, PROFILE
+from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
 import ft_geo
 from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
 
@@ -27,7 +28,7 @@ def _tax_relief_map():
 
 def _tax_rules():
     """tax_rules.json -> peraturan pelepasan LHDN ikut YA (siling, kumpulan, tetingkap tarikh). {} kalau fail tiada."""
-    p = ROOT / "tax_rules.json"
+    p = CODE / "tax_rules.json"
     if not p.exists():
         return {}
     return json.loads(p.read_text(encoding="utf-8"))
@@ -43,7 +44,7 @@ def _payslip_deductions():
     + return {tahun: {kwsp, perkeso, zakat, payslips}}."""
     import glob
     seen, rows = set(), []
-    paths = sorted(set(glob.glob(str(PARSED_DIR / "*payslip.pdf"))))
+    paths = sorted({f for g in PROFILE["payslip"]["globs"] for f in glob.glob(str(PARSED_DIR / g))})
     num = r"([\d,]+\.\d{2})"
     for p in paths:
         try:
@@ -136,6 +137,14 @@ def _tax_history_payload():
         if entry:
             out[ta] = entry
     return out
+
+
+def _ym_text(ym, malay):
+    """'2025-11' -> 'Nov 2025' (empty stays empty)."""
+    if not ym:
+        return ""
+    names = "Jan Feb Mac Apr Mei Jun Jul Ogo Sep Okt Nov Dis" if malay else "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+    return f"{names.split()[int(ym[5:7]) - 1]} {ym[:4]}"
 
 
 def _txn_data_js(rows, extra=None):
@@ -322,10 +331,37 @@ def _statement_freshness(rows):
     return [{"name": mask_acct(k), "last": v} for k, v in sorted(last.items()) if v >= cutoff]
 
 
+_HOME_HTML = _asset("home.html").replace("__EXTRA__", """<details class="fresh" id="freshness" hidden>
+    <summary id="fresh-sum"></summary>
+    <div class="fresh-list" id="fresh-list"></div>
+    <a class="fresh-up" href="upload.html" data-i18n data-en="Upload a statement" data-ms="Muat naik penyata">Upload a statement</a>
+  </details>""")
+
+
 def generate_overview(records_by_id):
-    """Data KESELURUHAN (semua tempoh, tiada filter bulan/tahun) - KPI,
-    trend sejarah penuh, kategori, corak hari, jadual penuh boleh search.
-    Drill ke satu bulan tertentu ada di page Monthly Expenses (monthly.html)."""
+    """Home: a short summary of the latest month. Detail lives on the Monthly, Yearly and History pages.
+    Only the months it needs are embedded (12 months plus the one before), so the page opens fast on a phone."""
+    rows = sorted(records_by_id.values(), key=lambda r: r["date"])
+    freshness = _statement_freshness(rows)
+    if rows:
+        last = rows[-1]["date"]
+        rows = [r for r in rows if r["date"] >= f"{int(last[:4]) - 1}{last[4:7]}-01"]
+    data_js_content = _txn_data_js(rows, {"freshness": freshness})
+    body_html = f"""
+  {_HOME_HTML}
+  <script>
+  {data_js_content}
+  {DASHBOARD_JS}
+  </script>
+"""
+    html_out = app_shell("overview", ("Overview", "Ringkasan"), ("Transfers between your own accounts are not counted as spending.", "Pindahan akaun sendiri tak dikira dalam belanja."), body_html)
+    DASHBOARD_PATH.parent.mkdir(exist_ok=True)
+    with open(DASHBOARD_PATH, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+
+def generate_history(records_by_id):
+    """Last 12 months and the full history (linked from Home and the Yearly page)."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     data_js_content = _txn_data_js(rows, {"freshness": _statement_freshness(rows)})
 
@@ -357,7 +393,7 @@ def generate_overview(records_by_id):
   </script>
 """
     html_out = app_shell(
-        "overview", ("Overview", "Ringkasan"),
+        "yearly", ("12 Months and History", "12 Bulan dan Sejarah"),
         (
             f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
             "Self-transfers are not counted as expenses.",
@@ -366,8 +402,8 @@ def generate_overview(records_by_id):
         ),
         body_html,
     )
-    DASHBOARD_PATH.parent.mkdir(exist_ok=True)
-    with open(DASHBOARD_PATH, "w", encoding="utf-8") as f:
+    HISTORY_PATH.parent.mkdir(exist_ok=True)
+    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
         f.write(html_out)
 
 
@@ -392,6 +428,7 @@ def generate_yearly(records_by_id):
       data-en="Next year" data-ms="Tahun selepas" aria-label="Next year">&rsaquo;</button>
     <span class="filter-note" id="f-note"></span>
   </div>
+  <a class="chip" href="history.html" data-i18n data-en="12 months and history ›" data-ms="12 bulan dan sejarah ›">12 months and history ›</a>
   </div>
 
   <div class="narrative" id="narrative"></div>
@@ -524,9 +561,9 @@ def generate_tax(records_by_id):
   <section class="tx-card" id="receipt-section">
     <h2 data-i18n data-en="Receipts to find" data-ms="Resit untuk dicari">Receipts to find</h2>
     <div class="note" data-i18n
-         data-en="Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay."
-         data-ms="Calon sahaja: belanja dalam kategori yang mungkin layak pelepasan LHDN. Tandakan yang awak simpan resit (disimpan di komputer awak sendiri, tiada dihantar kepada pihak ketiga). Baris dari resit ditanda auto. Sewa disembunyikan; zakat dan derma kekal.">
-      Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (saved on your own computer, never sent to a third party). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay.
+         data-en="Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (ticks are shared between your devices). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay."
+         data-ms="Calon sahaja: belanja dalam kategori yang mungkin layak pelepasan LHDN. Tandakan yang awak simpan resit (tanda dikongsi antara peranti awak). Baris dari resit ditanda auto. Sewa disembunyikan; zakat dan derma kekal.">
+      Candidates only: expenses in categories that may qualify for LHDN relief. Tick the ones where you kept the receipt (ticks are shared between your devices). Rows from a receipt are ticked automatically. Rent is hidden; zakat and donations stay.
   </div>
     <div class="chip-row" style="margin-top:12px">
       <button type="button" class="chip active" id="rc-missing">-</button>
@@ -698,12 +735,12 @@ def _label_pair(name):
 
 
 # ---- Runway (berapa lama simpanan tahan bila tiada gaji) ----
-# Unit ASB yang dicagar untuk pembiayaan ASBF.
+# Unit ASB yang dicagar untuk ASBF (Maybank). Pembiayaan RM10,240 ~ 10,000 unit (PROGRESS 2 Dis 2026).
 # BELUM disahkan dgn Maybank/ASNB - tukar nilai ni kalau berbeza.
-ASBF_PLEDGED_UNITS_RM = 0.0   # anggaran unit ASB yg dicagar utk pembiayaan ASBF (set ikut keadaan sendiri)
+ASBF_PLEDGED_UNITS_RM = 10000.0
 RUNWAY_ESSENTIAL_CATS = {
     "Sewa/Perumahan", "Pinjaman & Ansuran", "PTPTN", "Kos Faedah/Profit Pinjaman", "Insurans Motor", "Insurans Lain",
-    "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain",
+    "Insurans Hayat/Takaful", "Insurans Perubatan/Pendidikan", "Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "Unifi", "U Mobile", "Cuckoo",
     "Barangan Runcit", "Makanan & Minuman", "Minyak/Petrol", "Tol", "Pengangkutan Lain", "Servis Kereta", "Kesihatan",
 }
 
@@ -712,7 +749,7 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
     """Seksyen Runway untuk page Profile. Semua angka dikira auto drpd ledger + snapshot.
     Belanja = purata 2 bulan penuh terakhir (sebelum bulan baris terkini) + ansuran ASBF (pindahan
     akaun sendiri dlm ledger, tapi duit sebenar keluar). Panduan sahaja, bukan nasihat kewangan."""
-    if not rows:
+    if not rows or not assets:   # nothing saved on record yet: a runway of RM 0 would only mislead
         return ""
     latest_date = max(r["date"] for r in rows)
     ly, lm = int(latest_date[:4]), int(latest_date[5:7])
@@ -742,7 +779,7 @@ def _runway_html(rows, assets, liabilities, net_worth_data):
     ess += asbf_inst; act += asbf_inst
 
     cash_assets = [a for a in assets if "detail" not in a and "ASNB" not in a["name"]
-                   and not any(w in a["name"] for w in ("SSPN", "Kereta", "ASNB Ria"))]
+                   and not any(w in a["name"] for w in ("SSPN", "Kereta", "Bezza", "ASNB Ria"))]
     cash = sum(a["value"] for a in cash_assets)
     card = sum(l["value"] for l in liabilities if "credit card" in l["name"].lower())
     spl = sum(l["value"] for l in liabilities if "spaylater" in l["name"].lower())
@@ -825,8 +862,8 @@ def _patterns_html(rows):
     note_ms = ("Setiap petak ialah satu hari, diwarnakan ikut jumlah belanja (tolak bayar balik, tanpa pindahan antara akaun sendiri). "
                "Warna ialah kuartil hari dalam tempoh dipilih, supaya satu bayaran besar tak menenggelamkan hari lain. "
                "Hari selepas penyata terkini diproses nampak kosong sebab belum direkod, bukan sebab tiada belanja.")
-    inc_en = "Bank statements are complete only from Nov 2025. Earlier days show receipts and manual entries only, so they look lighter than they were."
-    inc_ms = "Penyata bank penuh bermula Nov 2025 sahaja. Hari sebelum itu hanya ada resit dan rekod manual, jadi nampak lebih ringan daripada sebenar."
+    inc_en = f"Bank statements are complete only from {_ym_text(PROFILE['full_records_from'], False)}. Earlier days show receipts and manual entries only, so they look lighter than they were."
+    inc_ms = f"Penyata bank penuh bermula {_ym_text(PROFILE['full_records_from'], True)} sahaja. Hari sebelum itu hanya ada resit dan rekod manual, jadi nampak lebih ringan daripada sebenar."
     toll_en = ("Counts toll passages (RFID/PayDirect) by the date and time printed on the Touch 'n Go record, not the day it was posted. "
                "Only passages with a recorded time are counted; hand-entered claim tolls have none. Shades are quartiles of the filled slots.")
     toll_ms = ("Kiraan lalu tol (RFID/PayDirect) ikut tarikh dan masa pada rekod Touch 'n Go, bukan hari ia diposkan. "
@@ -1017,7 +1054,7 @@ def _net_worth_trend_html(hist):
     return head + _trend_block(pts, "Net worth trend")
 
 
-_CASH_TREND_FROM = "2025-11"   # penyata bank penuh bermula Nov 2025 (CLAUDE.md); sebelum itu cantuman akaun tak lengkap
+_CASH_TREND_FROM = PROFILE["full_records_from"]   # before this month not every account has statements
 
 
 def _closing_balance(cands):
@@ -1092,17 +1129,17 @@ def _cash_trend_html(rows):
             f'<div class="note" data-i18n data-en="{esc(note_en)}" data-ms="{esc(note_ms)}">{esc(note_en)}</div>')
 
 
-_RECUR_VARIABLE_CATS = {"Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "U Mobile", "Unifi", "Langganan & Perisian"}
+_RECUR_VARIABLE_CATS = {"Bil Elektrik", "Bil Air", "Bil & Utiliti Lain", "U Mobile", "Unifi", "Cuckoo", "Langganan & Perisian"}
 # Komitmen = KEWAJIPAN tetap (ansuran, insurans, bil, langganan, simpanan berjadual, nafkah). BUKAN belanja pilihan yg kebetulan kerap
-# (petrol, makan, runcit, beli-belah...): petrol bayar tiap bulan tapi bukan komitmen.
+# (petrol, makan, runcit, beli-belah...) - user tegur 14 Dis 2026: petrol bayar tiap bulan tapi bukan komitmen.
 # Bil satu penyedia per kategori: bayaran sama muncul dgn deskripsi berbeza ikut sumber (FPX Maybank, kad BSN, resit) -> kumpul ikut KATEGORI
 # (bukan deskripsi) supaya Unifi / Bil Air dikesan; amaun = purata 3 bayaran terkini (bil lama/yuran awal tak menyimpang).
-# Langganan baru cukup 2 bulan berturut untuk dikira komitmen; kategori lain 3 bulan.
+# Langganan baru (cth Claude Pro mula Okt 2026) cukup 2 bulan berturut untuk dikira komitmen; kategori lain 3 bulan.
 _RECUR_MIN_MONTHS = {"Perniagaan": 2, "Langganan & Perisian": 2}
-_RECUR_BY_CAT = {"Unifi", "Bil Air", "Bil Elektrik", "U Mobile"}
+_RECUR_BY_CAT = {"Unifi", "Bil Air", "Bil Elektrik", "U Mobile", "Cuckoo"}
 _RECUR_COMMIT_CATS = {"Pinjaman & Ansuran", "PTPTN", "Kos Faedah/Profit Pinjaman", "Insurans Motor", "Insurans Lain", "Insurans Hayat/Takaful",
                       "Insurans Perubatan/Pendidikan", "SSPN", "Simpanan & Pelaburan", "Sewa/Perumahan", "Bil Elektrik", "Bil Air", "Unifi",
-                      "U Mobile", "Bil & Utiliti Lain", "Langganan & Perisian", "Perniagaan", "Nafkah Isteri", "Yuran Perniagaan/Kerajaan"}
+                      "U Mobile", "Cuckoo", "Bil & Utiliti Lain", "Langganan & Perisian", "Perniagaan", "Nafkah Isteri", "Yuran Perniagaan/Kerajaan"}
 
 
 # Kategori dgn banyak penerima berbeza: amaun hampir sama BUKAN bukti bil yang sama.
@@ -1213,10 +1250,11 @@ def _detect_recurring(rows):
         day = min(int(last["date"][8:10]), 28)
         out.append({"name": re.sub(r"\s*\|\s*", " ", re.sub(r"\b[A-Za-z]*\d{6,}\w*", "", last["description_clean"])).strip()[:60] or last["description_clean"][:30], "category": cat, "amount": round(float(last["money_out"]) if stable else avg, 2),
                     "variable": not stable, "months": len(months), "last": last["date"], "next": f"{y}-{m:02d}-{day:02d}", "days": _recent_days(rs)})
-    # Ansuran ASBF: dicatat sbg pindahan akaun sendiri, jadi tapisan belanja di atas tak nampak. Tetap KOMITMEN hutang (macam PTPTN).
-    # Sumber: kredit dlm penyata akaun pembiayaan ASBF.
-    asbf = sorted((r for r in rows if r["is_self_transfer"] in (True, "True") and 
-        "ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0),
+    # Ansuran ASBF (RM106/bulan): dicatat sbg pindahan akaun sendiri, jadi tapisan belanja di atas tak nampak. Tetap KOMITMEN hutang (macam PTPTN).
+    # Dua sumber: debit `ESIPYMTDEBIT ... 6538` dlm penyata simpanan Maybank (lebih terkini) + kredit dlm akaun pembiayaan ASBF (penyata lapuk).
+    asbf = sorted((r for r in rows if r["is_self_transfer"] in (True, "True") and (
+        ("ASBF" in r["bank_source"] and float(r["money_in"] or 0) > 0) or
+        ("ESIPYMTDEBIT" in r["description_raw"] and r["description_raw"].rstrip().endswith("6538") and float(r["money_out"] or 0) > 0))),
         key=lambda r: r["date"])
     if len({r["date"][:7] for r in asbf}) >= 3:
         last = asbf[-1]

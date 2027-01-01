@@ -39,8 +39,8 @@ console.error = function () { window.__ftErr.push('console.error ' + [].slice.ca
 INTERACT_JS = r"""
 (function () {
   function c(el) { try { if (el) el.click(); } catch (e) {} }
-  document.querySelectorAll('.chip').forEach(c);
-  var rows = document.querySelectorAll('.cat-row');
+  document.querySelectorAll('button.chip').forEach(c);   // link chips and rows would leave the page
+  var rows = document.querySelectorAll('button.cat-row');
   for (var i = 0; i < Math.min(3, rows.length); i++) c(rows[i]);
   c(document.getElementById('txn-back'));
   document.querySelectorAll('select').forEach(function (s) {

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pdfplumber
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import ROOT  # noqa: E402
 TAX_DIR = ROOT / "statements" / "tax"
 OUT = ROOT / "tax_history.json"
 

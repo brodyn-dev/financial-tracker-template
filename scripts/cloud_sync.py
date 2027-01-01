@@ -1,0 +1,148 @@
+"""Hantar dashboard ke Cloudflare (boleh dibuka tanpa PC) dan ambil fail yang menunggu di sana.
+
+  python scripts/cloud_sync.py pull   # upload -> statements/raw, cadangan -> suggestions/, tanda resit -> receipt_data/
+  python scripts/cloud_sync.py push   # hantar dashboard/ (senarai fail dibenarkan sahaja)
+
+update.py runs both once Cloudflare is set up (deploy/cloudflare/README.md). Receipt files, the ledger and the
+statements are never sent: push copies an allow-list out of dashboard/ and nothing else."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from ft_paths import ROOT  # noqa: E402
+CONFIG = ROOT / "deploy" / "cloudflare" / "wrangler.jsonc"
+DASH = ROOT / "dashboard"
+RAW = ROOT / "statements" / "raw"
+SUGG = ROOT / "suggestions"
+TICKS = ROOT / "receipt_data" / "receipts.json"
+WRANGLER = "wrangler@4.177.0"   # pinned; test before raising
+
+PAGES = ("index", "monthly", "yearly", "history", "transactions", "profile", "patterns", "map", "tax", "upload")
+FILES = tuple(f"{p}.html" for p in PAGES) + ("manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "icon-maskable-512.png")
+FOLDERS = ("fonts", "vendor")
+# Same names the Worker accepts. Checked again here because they become file names on this PC.
+UPLOAD_RE = re.compile(r"upload/([A-Za-z0-9_-][A-Za-z0-9._-]{0,149}\.(?:pdf|jpe?g|png|csv|xlsx|heic|webp))", re.I)
+SUGGEST_RE = re.compile(r"suggest/(sg-\d{8}-\d{6}-[A-Za-z0-9]{4,10}\.json)")
+IC_RE = re.compile(r"(?<!\d)\d{6}-\d{2}-\d{4}(?!\d)")
+
+
+class CloudError(Exception):
+    pass
+
+
+def config():
+    text = "\n".join(ln for ln in CONFIG.read_text(encoding="utf-8").splitlines() if not ln.lstrip().startswith("//"))
+    return json.loads(text)
+
+
+def configured():
+    if not CONFIG.exists():
+        return False
+    c = config()
+    return bool(c["vars"]["TEAM_DOMAIN"] and c["vars"]["POLICY_AUD"] and c["kv_namespaces"][0]["id"])
+
+
+def wrangler(*args):
+    """Run Cloudflare's CLI and return raw stdout (bytes: uploads are binary)."""
+    npx = shutil.which("npx")
+    if not npx:
+        raise CloudError("npx (Node.js) tak dijumpai")
+    env = {**os.environ, "WRANGLER_SEND_METRICS": "false", "WRANGLER_HIDE_BANNER": "true"}
+    r = subprocess.run([npx, "--yes", WRANGLER, *args, "--config", str(CONFIG)], cwd=tempfile.gettempdir(), env=env,
+                       stdin=subprocess.DEVNULL, capture_output=True)
+    if r.returncode:
+        raise CloudError((r.stderr or r.stdout).decode("utf-8", "replace").strip()[-600:])
+    return r.stdout
+
+
+def kv(action, *args):
+    return wrangler("kv", "key", action, *args, "--binding", "INBOX", "--remote")
+
+
+def write_new(folder, name, data):
+    """Write without ever replacing a file: a taken name gets _2, _3, ... Returns the path, verified on disk."""
+    folder.mkdir(parents=True, exist_ok=True)
+    stem, ext = os.path.splitext(name)
+    path, n = folder / name, 1
+    while path.exists():
+        n += 1
+        path = folder / f"{stem}_{n}{ext}"
+    tmp = folder / (path.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+    if path.read_bytes() != data:
+        raise CloudError(f"{path.name} tak sama selepas ditulis")
+    return path
+
+
+def pull():
+    """Collect the online inbox. A file is removed online only after its copy here is verified."""
+    got = []
+    for name in [k["name"] for k in json.loads(kv("list"))]:
+        up, sg = UPLOAD_RE.fullmatch(name), SUGGEST_RE.fullmatch(name)
+        if name == "receipts.json":
+            data = kv("get", name)
+            if not isinstance(json.loads(data), dict):
+                raise CloudError("tanda resit dalam talian bukan format yang betul")
+            TICKS.parent.mkdir(exist_ok=True)
+            tmp = TICKS.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            os.replace(tmp, TICKS)
+        elif up or sg:
+            path = write_new(RAW if up else SUGG, (up or sg).group(1), kv("get", name))
+            kv("delete", name)
+            got.append(path)
+        else:
+            print(f"   AMARAN: {name!r} dalam peti masuk dilangkau (nama tak dikenali)")
+    return got
+
+
+def build(dest):
+    """Copy the allow-listed dashboard files to dest."""
+    for name in FILES:
+        src = DASH / name
+        if not src.exists():
+            raise CloudError(f"dashboard/{name} tiada; jana dashboard dulu")
+        if name.endswith(".html") and IC_RE.search(src.read_text(encoding="utf-8")):
+            raise CloudError(f"dashboard/{name} ada corak nombor IC; tiada apa-apa dihantar")
+        shutil.copyfile(src, dest / name)
+    for name in FOLDERS:
+        if (DASH / name).is_dir():
+            shutil.copytree(DASH / name, dest / name)
+
+
+def push():
+    if not configured():
+        raise CloudError("login Cloudflare belum disediakan (deploy/cloudflare/README.md); tiada apa-apa dihantar")
+    with tempfile.TemporaryDirectory(prefix="ft-site-") as t:
+        build(Path(t))
+        wrangler("deploy", "--assets", t)
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    cmd = sys.argv[1] if len(sys.argv) == 2 else ""
+    try:
+        if cmd == "pull":
+            got = pull()
+            print(f"{len(got)} fail diambil." + "".join(f"\n - {p.relative_to(ROOT)}" for p in got))
+        elif cmd == "push":
+            push()
+            print("Dashboard dihantar: https://" + config()["routes"][0]["pattern"].removesuffix("/*"))
+        else:
+            print(__doc__)
+            return 2
+    except (CloudError, ValueError, OSError) as e:
+        print(f"RALAT: {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -5,7 +5,7 @@ Kontras teks WCAG 2.x (4.5:1; 3:1 teks besar).
   python scripts/audit_contrast.py             # 9 page x 2 tema, saiz desktop (1280px)
   python scripts/audit_contrast.py --mobile    # tambah saiz telefon (400px)
   python scripts/audit_contrast.py --variant privacy      # hanya semak Hide amounts (bocor amaun?)
-  # index/yearly/monthly juga diaudit dgn kategori DIPILIH (varian '+cat'; --no-cat utk langkau)
+  # history/yearly/monthly juga diaudit dgn kategori DIPILIH (varian '+cat'; --no-cat utk langkau)
   python scripts/audit_contrast.py --theme light --page profile --verbose
   python scripts/audit_contrast.py --css ".amt .cents{opacity:.4}"   # uji 'bagaimana kalau' (mesti GAGAL)
 
@@ -27,14 +27,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
+from ft_paths import ROOT  # noqa: E402
 DASH = ROOT / "dashboard"
 AUDIT_JS = (Path(__file__).resolve().parent / "audit_contrast.js").read_text(encoding="utf-8")
 EXTRA_CSS = ""
 HEAD_JS = ""   # JS disuntik awal <head>, sebelum skrip halaman
 EXTRA_JS = ""   # uji sendiri: JS disuntik 600ms selepas dimuat, SEBELUM audit (1200ms)
 VARIANTS = ["base", "ms", "privacy"]
-PAGES = ["index", "yearly", "monthly", "transactions", "profile", "patterns", "map", "tax", "upload"]
+PAGES = ["index", "history", "yearly", "monthly", "transactions", "profile", "patterns", "map", "tax", "upload"]
 THEMES = ["midnight", "light"]
 BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -79,7 +79,7 @@ class Handler(SimpleHTTPRequestHandler):
             page = page.replace("</head>", "<style>" + EXTRA_CSS + "</style></head>", 1)
         lang = "ms" if variant == "ms" else "en"
         priv = "1" if variant == "privacy" else "0"
-        head = (f"<script>try{{localStorage.setItem('fintrack_theme','{theme}');localStorage.setItem('fintrack_lang','{lang}');"
+        head = (f"<script>try{{localStorage.setItem('fintrack_defaults','2');localStorage.setItem('fintrack_theme','{theme}');localStorage.setItem('fintrack_lang','{lang}');"
                 f"localStorage.setItem('ftPrivacy','{priv}')}}catch(e){{}}</script>")
         if HEAD_JS:   # dipasang SEBELUM skrip halaman (cth pengutip ralat awal utk audit_errors.py)
             head += "<script>" + HEAD_JS + "</script>"
@@ -137,7 +137,7 @@ def main():
     ap.add_argument("--theme", choices=THEMES)
     ap.add_argument("--page", choices=PAGES)
     ap.add_argument("--variant", choices=VARIANTS, help="lalai: semua (base, ms, privacy)")
-    ap.add_argument("--no-cat", action="store_true", help="langkau keadaan 'kategori dipilih' (index/yearly/monthly, base+privacy)")
+    ap.add_argument("--no-cat", action="store_true", help="langkau keadaan 'kategori dipilih' (history/yearly/monthly, base+privacy)")
     ap.add_argument("--css", default="", help="CSS tambahan disuntik utk uji (tanpa ubah fail)")
     ap.add_argument("--verbose", "-v", action="store_true", help="senarai semua teks yg gagal (lalai: 5 pertama per page)")
     a = ap.parse_args()
@@ -157,7 +157,7 @@ def main():
     jobs = [(p, t, v, w, h) for p in ([a.page] if a.page else PAGES) for t in ([a.theme] if a.theme else THEMES)
             for v in ([a.variant] if a.variant else VARIANTS) for (w, h) in sizes]
     if not a.no_cat:   # graf garis kategori (paksi-Y/titik/tooltip) hanya wujud selepas klik baris kategori
-        jobs += [(p, t, v, w, h, True) for p in ["index", "yearly", "monthly"] if not a.page or a.page == p
+        jobs += [(p, t, v, w, h, True) for p in ["history", "yearly", "monthly"] if not a.page or a.page == p
                  for t in ([a.theme] if a.theme else THEMES) for v in ["base", "privacy"] if not a.variant or a.variant == v
                  for (w, h) in sizes]
     with ThreadPoolExecutor(max_workers=4) as ex:
