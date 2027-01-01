@@ -553,6 +553,8 @@
       var comp = yoyComplete(y), pcomp = hasPrev && yoyComplete(py), est = !comp || !pcomp;
       var inc = sum(y, 'inc', upto), exp = sum(y, 'exp', upto);
       var tr = document.createElement('tr');
+      // Phone layout: the last two columns become labelled lines, left out for years where they are unknown.
+      if (comp) { tr.className = 'yoy-full'; ['net', 'rate'].forEach(function (k, i) { var h = tb.parentNode.tHead.rows[0].cells[3 + i]; tr.setAttribute('data-' + k, window.FT_LANG === 'ms' ? h.dataset.ms : h.dataset.en); }); }
       var th = document.createElement('td'); th.textContent = y;
       var tag = (y === LATEST_Y ? window.ftT('yoyToDate') : '') + (!comp ? (y === LATEST_Y ? ' · ' : '') + window.ftT('yoyPartial') : '');
       if (tag) { var n = document.createElement('div'); n.className = 'note'; n.style.margin = '2px 0 0'; n.textContent = tag; th.appendChild(n); }
