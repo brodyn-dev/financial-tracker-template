@@ -1195,7 +1195,7 @@ a.chip { text-decoration: none; }
 /* Current page in the menu: a solid blue row in the sidebar; a blue tab with a thick top line in the phone bar. */
 .app-sidebar nav a.active, .app-sidebar nav a.active:hover { background: var(--series-1); color: var(--on-inverse); }
 .app-sidebar nav a.active svg { color: var(--on-inverse); }
-.more-links a[aria-current] { background: var(--series-1); color: var(--on-inverse); padding: 0 var(--sp-3); }
+.more-links a[aria-current] { background: var(--series-1); color: var(--on-inverse); padding: 0 var(--sp-3); margin: 0 calc(-1 * var(--sp-3)); }
 .more-links a[aria-current] svg { color: var(--on-inverse); }
 @media (max-width: 60rem) {
   :is(.app-sidebar nav a.active, .app-sidebar nav a.active:hover, .app-sidebar #nav-more.active) { background: color-mix(in srgb, var(--series-1) 12%, var(--surface-1)); color: var(--series-1); border-top-color: var(--series-1); box-shadow: inset 0 3px 0 var(--series-1); border-radius: 0; }
