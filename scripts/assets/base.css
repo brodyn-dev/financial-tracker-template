@@ -342,11 +342,26 @@ html.privacy .cat-row .cr-amt, html.privacy .desc, html.privacy #sg-desc { filte
 .fp-items tr.fp-off td { color: var(--text-muted); }
 .fp-chk { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
 .fp-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+/* Printed e-Filing summary (built by fpPrintDoc): one summary page, then the qualifying items. */
+#fp-doc { display: none; }
 @media print {
-  body.print-fp .app-sidebar, body.print-fp .lang-bar, body.print-fp .fp-actions { display: none !important; }
-  body.print-fp .tax-page > *:not(#filing-pack) { display: none !important; }
-  body.print-fp .app-shell { display: block; }
-  body.print-fp .tx-card { break-inside: avoid; border-color: var(--baseline); }
+  @page { size: A4; margin: 14mm; }
+  body.print-fp { background: none; }
+  body.print-fp > *:not(#fp-doc) { display: none !important; }
+  body.print-fp > #fp-doc { display: block; font-size: 12px; line-height: 1.45; color: var(--text-primary); }
+  #fp-doc h1 { font-size: 21px; margin: 0 0 var(--sp-1); }
+  #fp-doc h2 { font-size: 16px; margin: 0 0 var(--sp-2); }
+  #fp-doc .fp-doc-items { break-before: page; }
+  #fp-doc h3 { font-size: 13px; margin: var(--sp-4) 0 var(--sp-1); break-after: avoid; }
+  #fp-doc p { margin: 0 0 var(--sp-1); color: var(--text-secondary); }
+  #fp-doc table { width: 100%; border-collapse: collapse; margin: var(--sp-3) 0; }
+  #fp-doc h3 + table { margin-top: 0; }
+  #fp-doc :is(th, td) { padding: var(--sp-1) var(--sp-2); border: 0; border-bottom: 1px solid var(--gridline); text-align: left; vertical-align: top; font-size: 12px; position: static; background: none; white-space: normal; overflow-wrap: anywhere; }
+  #fp-doc th { font-weight: 600; border-bottom-color: var(--baseline); }
+  #fp-doc :is(th, td).amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #fp-doc :is(.date, .rc) { white-space: nowrap; }
+  #fp-doc tr { break-inside: avoid; }
+  #fp-doc .tot td { font-weight: 600; border-top: 1px solid var(--baseline); border-bottom-color: var(--baseline); }
 }
 .rc-group { border-top: 1px solid var(--gridline); padding: 2px 0; }
 .rc-group:first-child { border-top: 0; }

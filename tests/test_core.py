@@ -818,6 +818,25 @@ class TestMedicalRelief(unittest.TestCase):
 
 
 
+class TestAutoQualify(unittest.TestCase):
+    """Cinema tickets are not tourism entrance fees, ASNB is not PRS, and extra EPF shares the life insurance cap."""
+    def test_rules(self):
+        root = Path(__file__).resolve().parent.parent
+        cats = json.loads((root / "categories.json").read_text(encoding="utf-8"))["categories"]
+        def ok(cat, desc):   # same rule as fpAutoQualifies in dashboard.js
+            tag, d = cats[cat]["tax_relief"][0], f" {desc.lower()} "
+            return not any(k in d for k in tag.get("auto_exclude", [])) and any(k in d for k in tag["auto_qualify"])
+        for desc in ("Tiket wayang Contoh (TGV Cinemas)", "TGV-CONTOH MY", "GSCCONTOH", "ZOOM MEETING"):
+            self.assertFalse(ok("Hiburan", desc), desc)
+        for desc in ("GLFM-SPLASHMANIA CONTOH MY", "Tiket Zoo Negara", "Muzium Contoh"):
+            self.assertTrue(ok("Hiburan", desc), desc)
+        self.assertFalse(ok("Simpanan & Pelaburan", "AMANAH SAHAM CONTOH"))
+        self.assertTrue(ok("Simpanan & Pelaburan", "Caruman PRS Contoh"))
+        ve = json.loads((root / "tax_rules.json").read_text(encoding="utf-8"))["epf_voluntary"]
+        self.assertIn(ve["category"], cats)
+        self.assertIn(ve["group_category"], cats)
+
+
 class TestHomePage(unittest.TestCase):
     """Home is a short summary of the latest month; the long view lives on history.html."""
     def test_markup_and_pages(self):

@@ -2228,6 +2228,9 @@
       if (tags.every(fpIsNone)) return;
       var t = tags[0];
       if ((t.relief_en || '').indexOf('UNVERIFIED') === 0) { unverified++; return; }
+      var ve = (DATA.taxRules || {}).epf_voluntary, capCat = r.category;
+      // Extra voluntary EPF contributions share the life insurance cap; they are not PRS.
+      if (ve && r.category === ve.category && Number(f.y) >= ve.from_ya && fpHasKey(r.description, ve.keywords) && tax[ve.group_category]) { capCat = ve.group_category; t = tax[capCat][0]; }
       var key = r.date + '|' + r.description + '|' + r.money_out.toFixed(2);
       var links = (DATA.receiptLinks || {})[key] || [];
       var auto = /^resit/i.test(r.description);
@@ -2236,7 +2239,7 @@
         defInc: defInc, inc: defInc ? !store['exc|' + key] : !!store['inc|' + key] };
       var gid = t.relief_en;
 // Insurans hayat/takaful + KWSP kongsi RM7,000 (KWSP RM4,000 dikira berasingan dr payslip), jadi baris ni had RM3,000 supaya tak dikira dua kali.
-      var capV = ftCap(r.category, 0, t.ya2025_cap_rm, f.y); if (r.category === 'Insurans Hayat/Takaful') capV = 3000;
+      var capV = ftCap(capCat, 0, t.ya2025_cap_rm, f.y); if (capCat === 'Insurans Hayat/Takaful') capV = 3000;
       if (!groups[gid]) { groups[gid] = { id: gid, name: ms ? t.relief : t.relief_en, cap: capV, items: [] }; order.push(gid); }
       groups[gid].items.push(item);
     });
@@ -2316,21 +2319,78 @@
     rebates.sort(function (a, b) { return b.pool - a.pool; });
     return { capped: capped, rebates: rebates, unverified: unverified };
   }
-  function fpDownloadCsv(model, y) {
-    var NL = String.fromCharCode(10), Q = String.fromCharCode(34);
+  // One summary for the CSV and the printed page: amounts after the LHDN caps, reliefs first, then rebates.
+  function fpSummary(model) {
+    function used(g) { return g.pool > 0.005; }
+    var reliefs = model.capped.filter(used), rebates = model.rebates.filter(used);
+    return { reliefs: reliefs, rebates: rebates, total: reliefs.reduce(function (s, g) { return s + g.now; }, 0) };
+  }
+  function fpItemOrder(a, b) { return a.r.date < b.r.date ? -1 : (a.r.date > b.r.date ? 1 : 0); }
+  function fpCsvText(model, y) {
+    var NL = String.fromCharCode(13, 10), Q = String.fromCharCode(34), T = window.ftT, yes = T('fpYes'), no = T('fpNo');
     // A leading = + - @ (or tab/CR) would run as a formula in Excel: prefix an apostrophe.
     function cell(s) { s = String(s === null || s === undefined ? '' : s); if (/^[=+\-@\t\r]/.test(s) && isNaN(Number(s))) s = "'" + s; return Q + s.split(Q).join(Q + Q) + Q; }
-    var lines = [['relief', 'yearly_cap_rm', 'category', 'date', 'description', 'amount_rm', 'qualifies', 'has_receipt', 'receipt_file'].map(cell).join(',')];
+    function rm(v) { return v.toFixed(2); }
+    var sm = fpSummary(model), rows = [[T('fpDocTitle') + ' ' + y], [fpRuleText(y)], [T('fpIndiv')], []];
+    rows.push([T('fpcRelief'), T('fpcCap'), T('fpcCounted'), T('fpcWithRc'), T('fpcClaim')]);
+    sm.reliefs.forEach(function (g) { rows.push([g.name, rm(g.cap), rm(g.pool), rm(g.withRc), rm(g.now)]); });
+    rows.push([T('fpcTotal'), '', '', '', rm(sm.total)]);
+    sm.rebates.forEach(function (g) { rows.push([g.name, '', rm(g.pool), rm(g.withRc), rm(g.now)]); });
+    rows.push([], [T('fpcRelief'), T('fpcCat'), T('fpcDate'), T('fpcItem'), T('fpcAmt'), T('fpQual'), T('fpWithRc'), T('fpcFile')]);
+    var all = [];
     model.capped.concat(model.rebates).forEach(function (g) {
-      if (!g.items.length) { lines.push([g.name, g.cap, '', '', 'payslip', g.pool.toFixed(2), 'yes', 'yes', ''].map(cell).join(',')); return; }
-      g.items.slice().sort(function (a, b) { return a.r.date < b.r.date ? -1 : 1; }).forEach(function (x) {
-        lines.push([g.name, g.cap || '', x.r.category, x.r.date, x.r.description, x.r.money_out.toFixed(2), x.inc ? 'yes' : 'no', x.have ? 'yes' : 'no', x.links.join(' ; ')].map(cell).join(','));
+      if (g.fixedSrc) { rows.push([g.name, '', '', T('fpcPayslip'), rm(g.pool), yes, T('fpcNotNeeded'), '']); return; }
+      g.items.forEach(function (x) { all.push([g, x]); });
+    });
+    [true, false].forEach(function (inc) {   // qualifying items first
+      all.filter(function (p) { return p[1].inc === inc; }).forEach(function (p, i, list) {
+        if (i && list[i - 1][0] === p[0]) return;
+        list.filter(function (q) { return q[0] === p[0]; }).map(function (q) { return q[1]; }).sort(fpItemOrder).forEach(function (x) {
+          rows.push([p[0].name, window.ftCatLabel(x.r.category), x.r.date, x.r.description, rm(x.r.money_out), x.inc ? yes : no, x.have ? yes : no, x.links.join(' ; ')]);
+        });
       });
     });
-    var blob = new Blob([String.fromCharCode(0xFEFF) + lines.join(NL)], { type: 'text/csv;charset=utf-8' });
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'filing-pack-' + y + '.csv';
+    return String.fromCharCode(0xFEFF) + rows.map(function (r) { return r.map(cell).join(','); }).join(NL) + NL;
+  }
+  function fpDownloadCsv(model, y) {
+    var blob = new Blob([fpCsvText(model, y)], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = window.ftT('fpFile') + '-' + y + '.csv';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  // Printed page (also "Save as PDF"): a one-page summary, then only the items that qualify.
+  function fpPrintDoc(model, y) {
+    var T = window.ftT, sm = fpSummary(model), old = document.getElementById('fp-doc');
+    if (old) old.remove();
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+    function table(heads, body, cls) {
+      var t = el('table', cls), th = el('thead'), hr = el('tr'), tb = el('tbody');
+      heads.forEach(function (h) { var c = el('th', h[1], h[0]); c.scope = 'col'; hr.appendChild(c); });
+      th.appendChild(hr); t.appendChild(th);
+      body.forEach(function (r) { var tr = el('tr', r.cls); r.cells.forEach(function (v, i) { tr.appendChild(el('td', heads[i][1], v)); }); tb.appendChild(tr); });
+      t.appendChild(tb); return t;
+    }
+    var d = el('div'); d.id = 'fp-doc';
+    var who = (window.FT_PROFILE || {}).owner;
+    d.appendChild(el('h1', '', T('fpDocTitle') + ' ' + y));
+    d.appendChild(el('p', '', (who ? who + ' \u00B7 ' : '') + window.ftFmt('fpMade', [new Date().toLocaleDateString(window.FT_LANG === 'ms' ? 'ms-MY' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })])));
+    d.appendChild(el('p', '', fpRuleText(y)));
+    function line(g) { return { cells: [g.name, g.cap > 0 ? fmtRM(g.cap) : '\u2013', fmtRM(g.pool), fmtRM(g.withRc), fmtRM(g.now)] }; }
+    var body = sm.reliefs.map(line);
+    body.push({ cls: 'tot', cells: [T('fpcTotal'), '', '', '', fmtRM(sm.total)] });
+    sm.rebates.forEach(function (g) { body.push(line(g)); });
+    d.appendChild(table([[T('fpcRelief'), ''], [T('rrCap'), 'amt'], [T('fpPool'), 'amt'], [T('fpWithRc'), 'amt'], [T('fpcClaimH'), 'amt']], body, 'fp-doc-sum'));
+    d.appendChild(el('p', '', T('fpIndiv')));
+    var groups = sm.reliefs.concat(sm.rebates).filter(function (g) { return !g.fixedSrc && g.items.some(function (x) { return x.inc; }); });
+    if (groups.length) { var h = el('h2', 'fp-doc-items', T('fpDocItems')); d.appendChild(h); }
+    groups.forEach(function (g) {
+      d.appendChild(el('h3', '', g.name));
+      d.appendChild(table([[T('fpcDate'), 'date'], [T('fpcItem'), 'desc'], [T('fpWithRc'), 'rc'], [T('fpcAmtH'), 'amt']],
+        g.items.filter(function (x) { return x.inc; }).sort(fpItemOrder).map(function (x) {
+          return { cells: [x.r.date, x.r.description, x.have ? T('fpYes') : T('fpNotYet'), fmtRM(x.r.money_out)] };
+        }), 'fp-doc-list'));
+    });
+    document.body.appendChild(d);
   }
   function fpItemsTable(g) {
     var tbl = document.createElement('table'); tbl.className = 'fp-items'; var tb = document.createElement('tbody');
@@ -2389,7 +2449,12 @@
     btn.addEventListener('click', function () { fpOpen[g.id] = !det.hidden; });
     host.appendChild(row);
   }
+  function fpRuleText(y) {
+    var rr = ftRules(y);
+    return !rr.ya ? '' : (rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [y, rr.ya]));
+  }
   function renderFilingPack(rows, f) {
+    fpLast = null;
     var host = document.getElementById('fp-body');
     if (!host) return;
     var acts = document.getElementById('fp-actions');
@@ -2399,8 +2464,7 @@
     var m = fpBuild(rows, f); fpLast = { m: m, y: f.y };
     acts.hidden = false;
     if (!m.capped.length && !m.rebates.length) { note(window.ftT('fpNone')); return; }
-    var rr = ftRules(f.y);
-    if (rr.ya) note(rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [f.y, rr.ya]));
+    if (ftRules(f.y).ya) note(fpRuleText(f.y));
     if (m.capped.length) {
       var t1 = document.createElement('div'); t1.className = 'fp-sub'; t1.textContent = window.ftT('fpCapped'); host.appendChild(t1);
       var l1 = document.createElement('div'); l1.className = 'tx-list'; host.appendChild(l1);
@@ -2417,15 +2481,17 @@
     var csv = document.getElementById('fp-csv'), pr = document.getElementById('fp-print');
     if (csv) csv.addEventListener('click', function () { if (fpLast) fpDownloadCsv(fpLast.m, fpLast.y); });
     if (pr) pr.addEventListener('click', function () { window.print(); });
-    var opened = [];
+    var root = document.documentElement, theme = null;
     window.addEventListener('beforeprint', function () {
+      if (!document.getElementById('filing-pack') || !fpLast) return;
+      fpPrintDoc(fpLast.m, fpLast.y);
+      theme = root.getAttribute('data-theme'); root.setAttribute('data-theme', 'light');   // dark ink on white paper
       document.body.classList.add('print-fp');
-      opened = [];
-      Array.prototype.forEach.call(document.querySelectorAll('#filing-pack .tx-detail'), function (d) { if (d.hidden) { d.hidden = false; opened.push(d); } });
     });
     window.addEventListener('afterprint', function () {
+      var d = document.getElementById('fp-doc'); if (d) d.remove();
+      if (theme !== null) { root.setAttribute('data-theme', theme); theme = null; }
       document.body.classList.remove('print-fp');
-      opened.forEach(function (d) { d.hidden = true; });
     });
   })();
 

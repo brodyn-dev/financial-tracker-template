@@ -221,6 +221,8 @@
         {
           "relief": "Fi masuk pelancongan & program kebudayaan (YA 2026)",
           "relief_en": "Tourism entrance fees & cultural programmes (YA 2026)",
+          "auto_qualify": ["muzium", "museum", "taman tema", "theme park", "waterpark", "splashmania", "sunway lagoon", "taman negara", "national park", "taman marin", "marine park", "zoo ", "aquaria", "geopark", "galeri seni", "art gallery"],
+          "auto_exclude": ["wayang", "cinema", "tgv", "gsc", "popcorn"],
           "ya2025_cap_rm": 1000,
           "note": "Muzium, taman tema, taman negara/marin, zoo, geopark, program kebudayaan/seni di Malaysia sahaja (PR 5/2026 perenggan 6.14, 4 Nov 2026). Netflix/Spotify/wayang TAK layak; tiada penginapan/pakej. Had ini kini RM1,000 untuk YA 2026 sahaja (kolum cap guna nama lama ya2025)",
           "note_en": "Museums, theme/national/marine parks, zoo, geopark, cultural/arts programmes in Malaysia only (PR 5/2026 para 6.14, 4 Nov 2026). Netflix/Spotify/cinema do NOT qualify; no accommodation/packages. YA 2026 only (cap column reuses the legacy ya2025 key)"
@@ -439,6 +441,7 @@
         {
           "relief": "PRS / anuiti tertangguh",
           "relief_en": "PRS / deferred annuity",
+          "auto_qualify": [" prs ", "private retirement", "anuiti", "annuity"],
           "ya2025_cap_rm": 3000,
           "note": "ASNB BUKAN pelepasan",
           "note_en": "ASNB is NOT a relief"

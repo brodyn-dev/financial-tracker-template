@@ -26,6 +26,7 @@
   {"cap": 1000, "keywords": ["gigi", "dental"]},
   {"cap": 1000, "keywords": ["pemeriksaan penuh", "full medical", "ujian kesihatan", "glukometer", "glucometer", "tekanan darah", "kesihatan mental"]}
  ],
+ "epf_voluntary": {"_readme": "Caruman sukarela tambahan KWSP = had RM3,000 bersama insurans nyawa (baris 17, YA 2023-2025, hasil.gov.my, disemak 1 Jan 2027), bukan PRS.", "from_ya": 2023, "category": "Simpanan & Pelaburan", "group_category": "Insurans Hayat/Takaful", "keywords": ["caruman sukarela", "i-simpan", "i-saraan"]},
  "category_not_after_ya": {
   "Hiburan": 2026
  },

@@ -3,6 +3,7 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- e-Filing summary: the PDF is now a one-page summary followed by the qualifying items only, and the CSV starts with totals after the LHDN caps. Cinema tickets and ASNB are no longer ticked as qualifying, and extra voluntary EPF contributions count under the life insurance cap instead of PRS.
 - Malay and English terms checked against LHDN Form BE 2025 and the DBP dictionary, for example "chargeable income" and "nilai bersih". "Net" on the cards is now "Income minus spending". Labels use one capital letter at the start.
 - The Budget box stays a small button until a budget is set. The receipt list and the "Year by year" table fit a phone screen.
 - Plain wording on every page in both languages: for example "Filing pack" is now "e-Filing summary" and "Runway" is "How many months you can last without income". Long method notes moved behind "How this is worked out".
