@@ -165,6 +165,39 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(r.to_cents(0.1) + r.to_cents(0.2), r.to_cents(0.3))
 
 
+class TestReloadFees(unittest.TestCase):
+    def rows(self, *specs):
+        out = {}
+        for i, (day, src, raw, money_in, money_out) in enumerate(specs):
+            out[f"t{i}"] = dict(txn_id=f"t{i}", date=day, bank_source=src, source_file="a.pdf", description_raw=raw, description_clean=raw,
+                                category="Pindahan Akaun Sendiri", money_in=money_in, money_out=money_out,
+                                amount_signed=money_in - money_out, balance="", is_self_transfer=True)
+        return out
+
+    def test_fee_becomes_spending_and_total_stays(self):
+        from ft_ledger import split_reload_fees
+        m = self.rows(("2026-01-02", "BSN Credit Card (...1234)", "TNG-EWALLET ECOM", 0, 101.0),
+                      ("2026-01-02", "BSN Credit Card (...1234)", "TNG-EWALLET ECOM", 0, 101.0),
+                      ("2026-01-02", "TNG eWallet", "Auto Reload | Credit / Debit Card | x", 100.0, 0),
+                      ("2026-01-02", "TNG eWallet", "Auto Reload | Credit / Debit Card | y", 100.0, 0),
+                      ("2026-01-05", "BSN Credit Card (...1234)", "TNG-EWALLET ECOM", 0, 334.31),
+                      ("2026-01-05", "TNG eWallet", "Balance Top Up | Quick Payment Card | z", 331.0, 0))
+        done = split_reload_fees(m)
+        self.assertEqual(sorted(f["money_out"] for _, f in done), [1.0, 1.0, 3.31])
+        self.assertEqual([m[t]["money_out"] for t in ("t0", "t1", "t4")], [100.0, 100.0, 331.0])
+        self.assertTrue(all(f["is_self_transfer"] is False and f["category"] == "Lain-lain" for _, f in done))
+        self.assertEqual(len(m), 9)
+        self.assertEqual(split_reload_fees(m), [])   # running again changes nothing
+
+    def test_no_wallet_proof_no_fee(self):
+        from ft_ledger import split_reload_fees
+        m = self.rows(("2026-01-02", "BSN Credit Card (...1234)", "TNG-EWALLET ECOM", 0, 101.0),
+                      ("2026-01-09", "TNG eWallet", "Auto Reload | Credit / Debit Card | x", 100.0, 0),
+                      ("2026-01-02", "TNG eWallet", "GO+ Cash In | Via eWallet to GO+ | Credit / Debit Card", 100.0, 0),
+                      ("2026-01-02", "TNG eWallet", "Reload | Credit / Debit Card | x", 99.0, 0))
+        self.assertEqual(split_reload_fees(m), [])
+
+
 class TestCrossFileDuplicates(unittest.TestCase):
     """Same charge imported from two overlapping documents (made-up data)."""
 

@@ -6,7 +6,7 @@ import os
 
 from ft_paths import PROFILE
 from ft_core import CATEGORIES_PATH, MASTER_FIELDS, MASTER_PATH, PARSED_DIR, ROOT, make_txn_id, PAYSLIP_DEDUCTIONS_PATH, TAX_HISTORY_PATH
-from reconcile import best_receipt, best_setel_row
+from reconcile import best_receipt, best_setel_row, card_reload_fees
 
 LEDGER_STATE = {"saved": False}   # True sebaik ledger disimpan (selepas itu ingest tak diundur)
 
@@ -189,6 +189,26 @@ def add_payslip_zakat(master):
                 }
                 added += 1
     return added
+
+
+def split_reload_fees(master):
+    """A card top-up of the e-wallet is a transfer, but the 1% the wallet charges for it is spending.
+    The original row keeps its txn_id (so reading the same statement again adds nothing) and carries only the
+    reloaded amount; the fee becomes its own row. Returns [(card_row, fee_row), ...]."""
+    done = []
+    for card, reload_cents, fee_cents in card_reload_fees(list(master.values())):
+        reload_rm, fee = reload_cents / 100, fee_cents / 100
+        raw = card["description_raw"] + " #caj"
+        tid = make_txn_id(card["date"], card["bank_source"], raw, 0.0, fee)
+        if tid in master:   # two equal top-ups on one day
+            raw += " " + card["txn_id"]
+            tid = make_txn_id(card["date"], card["bank_source"], raw, 0.0, fee)
+        row = dict(card, txn_id=tid, description_raw=raw, description_clean=f"Caj 1% tambah nilai TNG eWallet RM{reload_rm:.2f} guna kad",
+                   category="Lain-lain", money_in=0.0, money_out=fee, amount_signed=-fee, balance="", is_self_transfer=False)
+        card["money_out"], card["amount_signed"] = reload_rm, -reload_rm
+        master[tid] = row
+        done.append((card, row))
+    return done
 
 
 def apply_merchant_labels(rows):

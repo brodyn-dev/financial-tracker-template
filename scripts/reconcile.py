@@ -122,6 +122,36 @@ def find_duplicate(master, date_str, amount, tol_days=4, tol_amt=1.5, field="mon
     return best
 
 
+def card_reload_fees(rows, tol_days=2):
+    """Card charges that topped up the TNG eWallet, paired with the wallet row that shows how much arrived.
+    The wallet adds 1% for credit cards, so a pair counts only when card = reload + 1% to the sen; with no wallet
+    row there is no proof and the charge is left alone. One wallet row proves one charge, nearest date first.
+    Returns [(card_row, reload_cents, fee_cents), ...]."""
+    wallet = []
+    for r in rows:
+        text = r["description_raw"].lower()
+        if r["bank_source"] == "TNG eWallet" and "go+" not in text and ("credit / debit card" in text or "quick payment card" in text):
+            cents = to_cents(r["money_in"] or 0)
+            if cents > 0:
+                wallet.append((r["date"], cents))
+    pairs = []
+    for c in rows:
+        if "credit card" not in c["bank_source"].lower() or "TNG-EWALLET" not in c["description_raw"].upper():
+            continue
+        out = to_cents(c["money_out"] or 0)
+        for i, (day, cents) in enumerate(wallet):
+            gap = abs((_date.fromisoformat(c["date"]) - _date.fromisoformat(day)).days)
+            if gap <= tol_days and out > cents and abs(out * 100 - cents * 101) <= 50:
+                pairs.append((gap, c["date"], c["txn_id"], i, c, cents, out - cents))
+    used_cards, used_wallet, out_rows = set(), set(), []
+    for _gap, _day, tid, i, c, cents, fee in sorted(pairs, key=lambda p: p[:4]):
+        if tid not in used_cards and i not in used_wallet:
+            used_cards.add(tid)
+            used_wallet.add(i)
+            out_rows.append((c, cents, fee))
+    return out_rows
+
+
 def cross_file_duplicates(rows):
     """Same account + date + amounts recorded from more than one source file (e.g. an online transaction
     history printout AND the official statement). txn_id differs because the text/source differs, so the

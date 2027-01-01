@@ -458,6 +458,11 @@ def _main_impl():
     if add_zakat_receipts(master):
         processed_count += 1  # paksa save_master() - zakat dr penyata rasmi
 
+    fees = split_reload_fees(master)
+    if fees:
+        processed_count += 1
+        print(f"Caj tambah nilai e-wallet diasingkan: {len(fees)} baris, RM{sum(f['money_out'] for _, f in fees):.2f}.")
+
     if apply_merchant_labels(master.values()):
         processed_count += 1  # paksa save_master() - label info merchant baru
 
