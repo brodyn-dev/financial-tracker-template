@@ -181,7 +181,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
         short = _SHORT[key]
         cls = " ".join(c for c in ("active" if key == active else "", "nav-2" if key in _MORE_PAGES else "") if c)
         label_en, label_ms = label
-        return (f'<a class="{cls}" href="{href}">{_NAV_ICONS[key]}'
+        current = ' aria-current="page"' if key == active else ""
+        return (f'<a class="{cls}" href="{href}"{current}>{_NAV_ICONS[key]}'
                 f'<span class="nl-long" data-i18n data-en="{esc(label_en)}" data-ms="{esc(label_ms)}">{esc(label_en)}</span>'
                 f'<span class="nl-short" aria-hidden="true" data-i18n data-en="{esc(short[0])}" data-ms="{esc(short[1])}">{esc(short[0])}</span></a>')
 
