@@ -7,6 +7,7 @@
   var host = document.getElementById('pt-grid-wrap');
   if (!dataEl || !host) return;
   var DATA = JSON.parse(dataEl.textContent);
+  window.ftMergeTotals(DATA);
   var DAYS = DATA.days || {};
   var latest = DATA.latest;
   var rangeKey = 'last12';

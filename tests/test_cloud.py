@@ -15,6 +15,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import cloud_sync as cs  # noqa: E402
+import ft_entries as fe  # noqa: E402
 import update  # noqa: E402
 
 
@@ -47,7 +48,7 @@ class TestPull(unittest.TestCase):
                 return remote[a[0]]
             del remote[a[0]]
         with patch.multiple(cs, RAW=t / "raw", SUGG=t / "sugg", TICKS=t / "rd" / "receipts.json", kv=kv), \
-                contextlib.redirect_stdout(io.StringIO()):
+                patch.multiple(fe, INBOX=t / "entries", LOG=t / "log.jsonl"), contextlib.redirect_stdout(io.StringIO()):
             return cs.pull()
 
     def test_collects_then_clears_without_overwriting(self):
@@ -69,6 +70,83 @@ class TestPull(unittest.TestCase):
             with self.assertRaises(cs.CloudError):
                 self.go(remote, Path(t), fail_get={"upload/a.pdf"})
             self.assertIn("upload/a.pdf", remote)
+
+
+class TestTypedSpending(unittest.TestCase):
+    CATS = {"Food": {}, "Lain-lain": {}}
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.t = Path(d.name)
+        p = patch.multiple(fe, INBOX=self.t / "entries", LOG=self.t / "log.jsonl")
+        p.start()
+        self.addCleanup(p.stop)
+        self.master, self.remote = {}, {}
+
+    def online(self, n, rev, **o):
+        o = o or {"date": "2027-01-01", "amount": 10.5, "desc": "Rice", "cat": "Food", "pay": "bank"}
+        self.remote[f"entry/en-2027010112000{n}-abcdef.{1798700000000 + rev}"] = o  # ok-acct
+
+    def pull(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            cs.pull_entries([{"name": k, "metadata": v} for k, v in self.remote.items()])
+
+    def ingest(self):
+        new, files, msgs = fe.apply(self.master, self.CATS)
+        fe.remember(new)
+        for f in files:
+            f.unlink()
+        return msgs
+
+    def clear(self):
+        def wrangler(*a):
+            for k in json.loads(Path(a[3]).read_text()):
+                del self.remote[k]
+        with patch.object(cs, "kv", lambda *a: json.dumps([{"name": k} for k in self.remote]).encode()), patch.object(cs, "wrangler", wrangler):
+            cs.clear_entries()
+
+    def test_add_edit_delete(self):
+        self.online(1, 1)
+        self.online(2, 1)
+        self.pull(); self.ingest(); self.pull(); self.ingest()   # a second run changes nothing
+        self.assertEqual([r["money_out"] for r in self.master.values()], [10.5, 10.5])
+        self.assertEqual(len(fe.logged()), 2)
+        self.online(1, 2, date="2027-01-02", amount=4, desc="Rice", cat="Nope", pay="cash")
+        self.online(2, 2, deleted=True)
+        self.pull()
+        self.assertIn("Nope", "".join(self.ingest()))
+        (row,) = self.master.values()
+        self.assertEqual((row["date"], row["money_out"], row["category"], row["bank_source"]), ("2027-01-02", 4, "Lain-lain", fe.CASH))
+
+    def test_online_copy_goes_only_after_it_is_published(self):
+        self.online(1, 1)
+        self.pull()
+        self.clear()
+        self.assertEqual(len(self.remote), 1)
+        fe.remember([o for _, o in fe.pending()])   # ledger saved, but the pages were not built yet
+        self.clear()
+        self.assertEqual(len(self.remote), 1)
+        self.ingest()
+        self.online(1, 9, deleted=True)   # changed on the phone meanwhile
+        self.clear()
+        self.assertEqual([k[-13:] for k in self.remote], ["1798700000009"])  # ok-acct
+
+    def test_bank_statement_replaces_the_typed_row_but_not_cash(self):
+        from ft_ledger import absorb_matching_receipt
+        for pay in ("bank", "cash"):
+            self.online(1 if pay == "bank" else 2, 1, date="2027-01-01", amount=10.5, desc="Rice", cat="Food", pay=pay)
+        self.pull()
+        self.ingest()
+        bank = {"txn_id": "b", "date": "2027-01-02", "bank_source": "Savings", "description_raw": "MYDIN", "description_clean": "MYDIN",
+                "category": "Lain-lain", "money_in": 0, "money_out": 10.5}
+        gone = absorb_matching_receipt(self.master, bank)
+        self.assertEqual((gone["bank_source"], bank["category"]), (fe.BANK, "Food"))
+        self.assertIsNone(absorb_matching_receipt(self.master, dict(bank)))
+        self.online(1, 2, date="2027-01-01", amount=10.5, desc="Rice 2", cat="Food", pay="bank")
+        self.pull()
+        self.assertIn("penyata bank", "".join(self.ingest()))   # a late edit must not bring the row back
+        self.assertEqual(len(self.master), 1)
 
 
 class TestPush(unittest.TestCase):

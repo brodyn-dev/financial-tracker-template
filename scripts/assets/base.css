@@ -100,7 +100,7 @@ h2 { font-size: 16px; margin: 32px 0 12px; color: var(--text-secondary); font-we
 .sub { color: var(--text-muted); margin-bottom: 20px; font-size: 13px; }
 /* Irama menegak SATU tempat: blok peringkat atas = 24 (--sp-5), notis berturutan = 16 (--sp-4), bahagian (h2) = 32 (--sp-6).
    Jangan tetapkan margin-top/bottom sendiri pada blok peringkat atas; tambah kelas ke senarai ini. */
-.app-main > :is(.narrative, .kpi-row, .fresh, .lain-badge, .chart-band, .mo-grid, .hm-grid, .tx-card,.acct, .table-wrap, .tax-disc, .card, .pt-wrap, .pt-hh-wrap, .ft-map) {
+.app-main > :is(.narrative, .add-row, .kpi-row, .fresh, .lain-badge, .chart-band, .mo-grid, .hm-grid, .tx-card,.acct, .table-wrap, .tax-disc, .card, .pt-wrap, .pt-hh-wrap, .ft-map) {
   margin-top: var(--sp-5); margin-bottom: 0;
 }
 .app-main > :is(.fresh, .lain-badge) + :is(.fresh, .lain-badge) { margin-top: var(--sp-4); }
@@ -618,13 +618,13 @@ html.privacy .tx-summary .amt-blur { filter: blur(7px); user-select: none; }
 .tx-ed { color: var(--text-muted); font-size: 12px; margin-left: 2px; white-space: nowrap; }
 tr.self-transfer .tx-ed { color: inherit; }   /* baris dah dipudarkan 0.62: warna muted jatuh bawah 4.5:1 */
 .tx-sg { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
-#tx-dlg { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text-primary); padding: 20px; width: calc(100% - 32px); max-width: 440px; }
-#tx-dlg::backdrop { background: var(--scrim); }
-#tx-dlg h2 { margin: 0 0 8px; }
-#tx-dlg .sg-row { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
-#tx-dlg .sg-val { color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
-#tx-dlg select, #tx-dlg input { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-family: inherit; width: 100%; max-width: none; }
-#tx-dlg .sg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+:is(#tx-dlg, #en-dlg) { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text-primary); padding: 20px; width: calc(100% - 32px); max-width: 440px; }
+:is(#tx-dlg, #en-dlg)::backdrop { background: var(--scrim); }
+:is(#tx-dlg, #en-dlg) h2 { margin: 0 0 8px; }
+:is(#tx-dlg, #en-dlg) .sg-row { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+:is(#tx-dlg, #en-dlg) .sg-val { color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
+:is(#tx-dlg, #en-dlg) select, :is(#tx-dlg, #en-dlg) input { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-family: inherit; width: 100%; max-width: none; }
+:is(#tx-dlg, #en-dlg) .sg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 #sg-status { font-size: 12px; min-height: 1.4em; color: var(--text-secondary); }
 .search-row { margin-bottom: 12px; }
 /* Nota/kapsyen di atas jadual sentiasa ada jarak ke jadual (Unidentified, dsb). */
@@ -828,7 +828,7 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
   .app-sidebar nav { background: var(--nav-bar); border-top-color: var(--border); }
   .app-sidebar nav a.active { color: var(--text-primary); border-top-color: var(--accent-light); }
 }
-#tx-dlg::backdrop { background: var(--scrim); }
+:is(#tx-dlg, #en-dlg)::backdrop { background: var(--scrim); }
 
 /* Hero KPI (Round 168, rujukan Solnex): SATU nombor besar per skrin = Net. Peringkat tipografi tambahan --fs-hero, hanya utk .kpi.hero.
    Gradien nombor = token sedia ada (text-primary -> series-1); negatif = warna isyarat pepejal. Perpuluhan dipudarkan. */
@@ -964,7 +964,7 @@ h2 { font-weight: var(--w-h2); color: var(--text-primary); }
 }
 
 /* ---- Dropdown: anak panah sendiri (token), seragam di semua pelayar. Longhand sahaja; latar warna kekal pada peraturan asal. ---- */
-body select:not([multiple]), #tx-dlg select {
+body select:not([multiple]), :is(#tx-dlg, #en-dlg) select {
   appearance: none; padding-right: 32px; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
   background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat;
@@ -1019,4 +1019,21 @@ a.chip { text-decoration: none; }
   table[data-table] td:only-child { grid-area: 1 / 1 / 2 / -1; white-space: normal; }
   #txn-slot .table-wrap thead th { padding: var(--sp-3) var(--sp-1); }   /* the one-category list has its own padding rule */
   #txn-slot .table-wrap tbody td { padding: 0; }
+}
+
+/* "Add spending" form (entries.js). Inputs are 16px on phones: iOS zooms the page when a smaller one gets focus. */
+.app-main > .add-row { margin-top: var(--sp-4); }
+.add-row + .tx-filters { margin-top: var(--sp-4); }
+.add-row .up-btn { min-height: 44px; font-family: inherit; }
+.add-row:has([hidden]) { display: none; }
+#en-dlg .sg-actions { flex-wrap: wrap; }
+#en-dlg .sg-actions button { min-height: 44px; font-family: inherit; }
+#en-dlg .en-del { color: var(--series-2); }
+#en-dlg button:disabled { opacity: 0.6; cursor: default; }
+.en-status { min-height: 20px; margin-top: var(--sp-3); font-size: 13px; color: var(--text-secondary); }
+@media (max-width: 60rem) {
+  #en-dlg :is(input, select) { font-size: 16px; min-height: 44px; }
+  .add-row .up-btn { width: 100%; }
+  #en-dlg .sg-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  #en-dlg .sg-actions .up-btn { grid-column: 1 / -1; grid-row: 1; }
 }

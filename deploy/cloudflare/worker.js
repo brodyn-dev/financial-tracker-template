@@ -1,4 +1,4 @@
-// Serves the dashboard and the three small write endpoints that nginx provides on the PC.
+// Serves the dashboard and the small write endpoints: the three nginx also provides on the PC, and typed spending.
 // Every request must carry a valid Cloudflare Access token. Anything unclear is refused.
 
 const HEADERS = {
@@ -13,6 +13,8 @@ const HEADERS = {
 };
 const UPLOAD = /^\/api\/upload\/([A-Za-z0-9._-]{1,150}\.(?:pdf|jpe?g|png|csv|xlsx|heic|webp))$/i;
 const SUGGEST = /^\/api\/suggest\/(sg-[0-9]{8}-[0-9]{6}-[A-Za-z0-9]{4,10}\.json)$/;
+// Typed spending: every save, edit or delete is its own record (id.rev), so two phones never overwrite each other.
+const ENTRY = /^\/api\/entries\/(en-[0-9]{14}-[a-z0-9]{6}\.[0-9]{13})\.json$/;
 const KEYS_TTL = 3600 * 1000;
 let keyCache = { url: '', at: 0, keys: [] };
 
@@ -95,6 +97,53 @@ async function receiptTicks(request, env) {
   return reply('', 201);
 }
 
+// Returns the record with only the known fields, or null when anything is off.
+function cleanEntry(body) {
+  try {
+    const o = JSON.parse(new TextDecoder().decode(body));
+    if (o.deleted === true) return { deleted: true };
+    const desc = String(o.desc).trim(), day = new Date(o.date + 'T00:00:00Z');
+    const ok = /^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(o.date) && day.toISOString().slice(0, 10) === o.date &&
+      typeof o.amount === 'number' && o.amount >= 0.01 && o.amount <= 1000000 &&
+      typeof o.desc === 'string' && desc.length > 0 && desc.length <= 80 && !/[\u0000-\u001f]/.test(desc) &&
+      !/(?<![0-9])[0-9]{6}-[0-9]{2}-[0-9]{4}(?![0-9])/.test(desc) &&   // an IC number would also block publishing
+      typeof o.cat === 'string' && o.cat.length > 0 && o.cat.length <= 60 && (o.pay === 'cash' || o.pay === 'bank');
+    return ok ? { date: o.date, amount: Math.round(o.amount * 100) / 100, desc, cat: o.cat, pay: o.pay } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function putEntry(request, env, name) {
+  if (request.method !== 'PUT') return reply('Method not allowed', 405);
+  const body = await readBody(request, 2048);
+  if (body instanceof Response) return body;
+  const entry = cleanEntry(body);
+  if (!entry) return reply('Bad entry', 400);
+  // The metadata copy lets one list call return every record.
+  await env.INBOX.put('entry/' + name, JSON.stringify(entry), { metadata: entry });
+  return reply('', 201);
+}
+
+// Loaded by every page as a script, so the figures are right on the first paint. Refused to other sites.
+async function entriesScript(request, env) {
+  if (request.method !== 'GET') return reply('Method not allowed', 405);
+  if (request.headers.get('Sec-Fetch-Site') !== 'same-origin') return reply('Forbidden', 403);
+  const latest = new Map();
+  let cursor;
+  do {
+    const page = await env.INBOX.list({ prefix: 'entry/', cursor });
+    for (const k of page.keys) {
+      const [id, rev] = k.name.slice(6).split('.');
+      if (k.metadata && !(latest.get(id)?.rev > Number(rev))) latest.set(id, { ...k.metadata, id, rev: Number(rev) });
+    }
+    cursor = page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+  const r = reply('window.FT_ENTRIES=' + JSON.stringify([...latest.values()]).replace(/</g, '\\u003c') + ';', 200, 'text/javascript; charset=utf-8');
+  r.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return r;
+}
+
 const RECEIPT_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Receipt is on the PC</title><body style="font:16px/1.5 system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">
 <h1 style="font-size:1.25rem">This receipt is kept on the PC</h1>
@@ -110,6 +159,9 @@ export default {
     if (m) return putOnce(request, env, 'upload/' + m[1], 25 * 1024 * 1024);
     m = SUGGEST.exec(path);
     if (m) return putOnce(request, env, 'suggest/' + m[1], 4096);
+    if (path === '/api/entries.js') return entriesScript(request, env);
+    m = ENTRY.exec(path);
+    if (m) return putEntry(request, env, m[1]);
     if (path.startsWith('/receipts/')) return reply(RECEIPT_PAGE, 404, 'text/html; charset=utf-8');
     if (request.method !== 'GET' && request.method !== 'HEAD') return reply('Method not allowed', 405);
     if (path === '/') url.pathname = '/index.html';

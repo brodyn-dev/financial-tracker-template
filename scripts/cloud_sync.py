@@ -1,6 +1,6 @@
 """Hantar dashboard ke Cloudflare (boleh dibuka tanpa PC) dan ambil fail yang menunggu di sana.
 
-  python scripts/cloud_sync.py pull   # upload -> statements/raw, cadangan -> suggestions/, tanda resit -> receipt_data/
+  python scripts/cloud_sync.py pull   # upload -> statements/raw, belanja ditaip -> entries/, cadangan -> suggestions/, tanda resit -> receipt_data/
   python scripts/cloud_sync.py push   # hantar dashboard/ (senarai fail dibenarkan sahaja)
 
 update.py runs both once Cloudflare is set up (deploy/cloudflare/README.md). Receipt files, the ledger and the
@@ -14,6 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import ft_entries
 from ft_paths import ROOT  # noqa: E402
 CONFIG = ROOT / "deploy" / "cloudflare" / "wrangler.jsonc"
 DASH = ROOT / "dashboard"
@@ -28,6 +29,7 @@ FOLDERS = ("fonts", "vendor")
 # Same names the Worker accepts. Checked again here because they become file names on this PC.
 UPLOAD_RE = re.compile(r"upload/([A-Za-z0-9_-][A-Za-z0-9._-]{0,149}\.(?:pdf|jpe?g|png|csv|xlsx|heic|webp))", re.I)
 SUGGEST_RE = re.compile(r"suggest/(sg-\d{8}-\d{6}-[A-Za-z0-9]{4,10}\.json)")
+ENTRY_RE = re.compile(r"entry/(en-\d{14}-[a-z0-9]{6})\.(\d{13})")
 IC_RE = re.compile(r"(?<!\d)\d{6}-\d{2}-\d{4}(?!\d)")
 
 
@@ -80,10 +82,37 @@ def write_new(folder, name, data):
     return path
 
 
+def pull_entries(keys):
+    """Copy typed spending that is not in the ledger yet to entries/. It stays online until push() has published it."""
+    done, n = {ft_entries.key(o) for o in ft_entries.logged()}, 0
+    for k in keys:
+        m = ENTRY_RE.fullmatch(k["name"])
+        path = m and ft_entries.INBOX / f"{m[1]}.{m[2]}.json"
+        if not m or f"{m[1]}.{m[2]}" in done or path.exists():
+            continue
+        op = {**(k.get("metadata") or json.loads(kv("get", k["name"]))), "id": m[1], "rev": int(m[2])}
+        write_new(ft_entries.INBOX, path.name, json.dumps(op, ensure_ascii=False).encode("utf-8"))
+        n += 1
+    if n:
+        print(f"   {n} belanja ditaip diambil.")
+
+
+def clear_entries():
+    """Remove typed spending online once the published pages contain it (logged, and no longer waiting in entries/)."""
+    done = {ft_entries.key(o) for o in ft_entries.logged()} - {ft_entries.key(o) for _, o in ft_entries.pending()}
+    names = [k["name"] for k in json.loads(kv("list", "--prefix", "entry/")) if k["name"][6:] in done] if done else []
+    if names:
+        with tempfile.TemporaryDirectory(prefix="ft-keys-") as t:
+            f = Path(t) / "keys.json"
+            f.write_text(json.dumps(names), encoding="utf-8")
+            wrangler("kv", "bulk", "delete", str(f), "--binding", "INBOX", "--remote", "--force")
+
+
 def pull():
     """Collect the online inbox. A file is removed online only after its copy here is verified."""
-    got = []
-    for name in [k["name"] for k in json.loads(kv("list"))]:
+    got, keys = [], json.loads(kv("list"))
+    pull_entries(keys)
+    for name in [k["name"] for k in keys]:
         up, sg = UPLOAD_RE.fullmatch(name), SUGGEST_RE.fullmatch(name)
         if name == "receipts.json":
             data = kv("get", name)
@@ -97,7 +126,7 @@ def pull():
             path = write_new(RAW if up else SUGG, (up or sg).group(1), kv("get", name))
             kv("delete", name)
             got.append(path)
-        else:
+        elif not ENTRY_RE.fullmatch(name):
             print(f"   AMARAN: {name!r} dalam peti masuk dilangkau (nama tak dikenali)")
     return got
 
@@ -122,6 +151,10 @@ def push():
     with tempfile.TemporaryDirectory(prefix="ft-site-") as t:
         build(Path(t))
         wrangler("deploy", "--assets", t)
+    try:   # the site is already right: pages skip records they contain
+        clear_entries()
+    except (CloudError, ValueError, OSError) as e:
+        print(f"   AMARAN: belanja ditaip belum dikosongkan dalam talian, dicuba lagi nanti. {e}")
 
 
 def main():

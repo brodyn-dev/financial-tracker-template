@@ -176,6 +176,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 {LANG_JS_HEAD}
 <script>{_who_js()}</script>
 <script>{CAT_ICONS_JS}</script>
+<script src="api/entries.js"></script>
+<script>{ENTRIES_JS}</script>
 <script>try{{if(localStorage.getItem('ftPrivacy')==='1')document.documentElement.classList.add('privacy')}}catch(e){{}}</script>
 {extra_head}
 </head>
@@ -225,6 +227,8 @@ def app_shell(active, title, subtitle, body_html, extra_head=""):
 
 
 CAT_ICONS_JS = _asset("cat_icons.js")
+
+ENTRIES_JS = _asset("entries.js")
 
 ALIGN_JS = _asset("align.html")
 

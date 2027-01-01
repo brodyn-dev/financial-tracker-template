@@ -154,6 +154,7 @@ def main():
         if p.exists():
             txt += p.read_text(encoding="utf-8", errors="ignore")
     refs |= set(re.findall(r"[\w\-\. \[\]\(\)]+\.(?:pdf|jpe?g|png)", txt))
+    parsed.discard("manual-entries.jsonl")   # log of spending typed in the app, not a document
     unref = sorted(n for n in parsed if n not in refs and not n.startswith("INFO_") and n != ".gitkeep")
     warn(f"{len(unref)} fail parsed/ tanpa rujukan & bukan INFO_ (cth {unref[:3]})") if unref else ok("semua fail parsed/ dirujuk")
     pat = re.compile(r"^(INFO_|REDUNDANT_)*[a-z0-9]+_\d{8}_.+\.(pdf|jpe?g|png)$", re.I)

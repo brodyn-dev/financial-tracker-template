@@ -209,10 +209,16 @@ def _main_impl():
     self_names, categories = load_categories()
     master = load_master()
 
+    # Typed spending first, so a bank statement read below can absorb the matching row.
+    import ft_entries
+    typed, typed_files, typed_msgs = ft_entries.apply(master, categories)
+    for m in typed_msgs:
+        print(m)
+
     all_files = sorted(RAW_DIR.glob("*.csv")) + sorted(RAW_DIR.glob("*.pdf"))
     if not all_files:
         print("Tiada fail baru dalam statements/raw/.")
-    processed_count = 0
+    processed_count = len(typed)   # paksa save_master() bila ada belanja ditaip
     new_rows_count = 0
     for path in all_files:
         _CURRENT_FILE[:] = [path.name]
@@ -457,6 +463,7 @@ def _main_impl():
 
     if processed_count:
         save_master(master)
+        ft_entries.remember(typed)
         print(f"Master ledger dikemaskini: {MASTER_PATH} ({len(master)} transaksi total, {new_rows_count} baru).")
 
     if master:
@@ -482,6 +489,8 @@ def _main_impl():
         from pwa_assets import write_pwa_assets
         write_pwa_assets(UPLOAD_PATH.parent)
         print("Aset PWA dijana (manifest, sw.js, ikon)")
+    for p in typed_files:   # only now: the pages above already contain them
+        p.unlink()
 
 
 if __name__ == "__main__":

@@ -55,6 +55,11 @@ def find_browser():
     return None
 
 
+# What the online server would answer: one typed expense, so the audits also cover the merge and the "Add spending" form.
+ENTRIES_REPLY = ('window.FT_ENTRIES=[{"id":"en-20261230120000-audit0","rev":1,"date":"2026-12-30","amount":1,"desc":"Audit","cat":"Lain-lain","pay":"cash"}];'
+                 "window.addEventListener('load',function(){setTimeout(function(){var b=document.getElementById('en-add');if(b)b.click()},700)});")
+
+
 class Handler(SimpleHTTPRequestHandler):
     """Sajikan dashboard/ + suntik tema (awal <head>) dan skrip audit (hujung <body>) pada .html."""
 
@@ -66,6 +71,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == "/api/entries.js":
+            data = ENTRIES_REPLY.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return None
         if not u.path.endswith(".html"):
             return super().do_GET()
         f = DASH / u.path.lstrip("/")

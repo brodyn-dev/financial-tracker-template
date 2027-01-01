@@ -9,6 +9,7 @@ import pdfplumber
 
 from ft_paths import CODE, PROFILE
 from ft_core import DASHBOARD_PATH, HISTORY_PATH, MAP_PATH, PATTERNS_PATH, INCOME_CATEGORIES, LIABILITY_SOURCE_HINTS, MONTHLY_PATH, NET_WORTH_HISTORY_PATH, NET_WORTH_PATH, PARSED_DIR, PROFILE_PATH, ROOT, TAX_PATH, TRANSACTIONS_PATH, UPLOAD_PATH, YEARLY_PATH, load_categories, load_category_groups, PAYSLIP_DEDUCTIONS_PATH, PAYSLIP_MANUAL_PATH, TAX_HISTORY_PATH
+import ft_entries
 import ft_geo
 from viz_common import DASHBOARD_JS, app_shell, esc, mask_acct, ranked_bars, smart_title, to_json
 
@@ -147,6 +148,16 @@ def _ym_text(ym, malay):
     return f"{names.split()[int(ym[5:7]) - 1]} {ym[:4]}"
 
 
+def _statement_count(rows):
+    """Documents behind the rows; spending typed in the app is not one."""
+    return len({r["source_file"] for r in rows} - {ft_entries.LOG.name})
+
+
+def _spend_categories():
+    """Categories offered by the "Add spending" form."""
+    return [c for c in load_categories()[1] if c not in INCOME_CATEGORIES and c != "Pindahan Akaun Sendiri"]
+
+
 def _txn_data_js(rows, extra=None):
     # Positional arrays, bukan objek {key: value} - elak ulang nama field
     # ribuan kali dalam JSON (~2000+ baris), supaya fail HTML kekal bawah had
@@ -163,9 +174,11 @@ def _txn_data_js(rows, extra=None):
             "incomeCategories": sorted(INCOME_CATEGORIES),
             "categoryGroups": load_category_groups(),
             "receiptLinks": _receipt_links(rows),
+            "posted": ft_entries.posted(rows),
+            "spendCategories": _spend_categories(),
             **(extra or {}),
         })
-        + ";\n"
+        + ";\nwindow.ftMergeEntries(window.APP_DATA);\n"
     )
 
 
@@ -333,7 +346,7 @@ def _statement_freshness(rows):
     return [{"name": mask_acct(k), "last": v} for k, v in sorted(last.items()) if v >= cutoff]
 
 
-_HOME_HTML = '<div class="narrative" id="hm-say"></div>\n' + _asset("home.html").replace("__EXTRA__", """<details class="fresh" id="freshness" hidden>
+_HOME_HTML = '<div class="narrative" id="hm-say"></div>\n' + _asset("add_button.html") + _asset("home.html").replace("__EXTRA__", """<details class="fresh" id="freshness" hidden>
     <summary id="fresh-sum"></summary>
     <div class="fresh-list" id="fresh-list"></div>
     <a class="fresh-up" href="upload.html" data-i18n data-en="Upload a statement" data-ms="Muat naik penyata">Upload a statement</a>
@@ -397,9 +410,9 @@ def generate_history(records_by_id):
     html_out = app_shell(
         "yearly", ("12 Months and History", "12 Bulan dan Sejarah"),
         (
-            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            f"{len(rows)} transactions from {_statement_count(rows)} statements. "
             "Self-transfers are not counted as expenses.",
-            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            f"{len(rows)} transaksi dari {_statement_count(rows)} statement. "
             "Pindahan akaun sendiri tak dikira dalam belanja.",
         ),
         body_html,
@@ -456,9 +469,9 @@ def generate_yearly(records_by_id):
     html_out = app_shell(
         "yearly", ("Yearly Expenses", "Perbelanjaan Tahunan"),
         (
-            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            f"{len(rows)} transactions from {_statement_count(rows)} statements. "
             "Defaults to the latest year in the data - navigate with the dropdown or ‹/›.",
-            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            f"{len(rows)} transaksi dari {_statement_count(rows)} statement. "
             "Default tahun terkini dalam data - navigasi guna dropdown atau ‹/›.",
         ),
         body_html,
@@ -712,9 +725,9 @@ def generate_monthly(records_by_id):
     html_out = app_shell(
         "monthly", ("Monthly Expenses", "Perbelanjaan Bulanan"),
         (
-            f"{len(rows)} transactions from {len(set(r['source_file'] for r in rows))} statements. "
+            f"{len(rows)} transactions from {_statement_count(rows)} statements. "
             "Defaults to the latest month in the data - navigate with the dropdowns or ‹/›.",
-            f"{len(rows)} transaksi dari {len(set(r['source_file'] for r in rows))} statement. "
+            f"{len(rows)} transaksi dari {_statement_count(rows)} statement. "
             "Default bulan terkini dalam data - navigasi guna dropdown atau ‹/›.",
         ),
         body_html,
@@ -857,7 +870,7 @@ def _patterns_html(rows):
     cats = {c: {m: round(v, 2) for m, v in cm.items() if v > 0.005} for c, cm in cats.items()}
     cats = {c: cm for c, cm in cats.items() if cm}
     latest = max((r["date"] for r in rows), default="")
-    payload = json.dumps({"days": days, "cats": cats, "latest": latest, "tolls": ft_geo.toll_passages(rows)}, ensure_ascii=False).replace("</", "<\\/")
+    payload = json.dumps({"days": days, "cats": cats, "latest": latest, "posted": ft_entries.posted(rows), "income": sorted(INCOME_CATEGORIES), "tolls": ft_geo.toll_passages(rows)}, ensure_ascii=False).replace("</", "<\\/")
     note_en = ("Each square is one day, coloured by how much you spent (net of refunds, excluding transfers between your own accounts). "
                "Shades are quartiles of the days in the chosen period, so one huge payment does not wash everything else out. "
                "Days after the newest processed statement look empty because nothing has been recorded yet, not because you spent nothing.")
@@ -1532,7 +1545,7 @@ TXN_PAGE_BODY = _asset("txn_page_body.html")
 
 def generate_transactions(records_by_id):
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
-    body = f"<script>{_txn_data_js(rows, {'ids': [r['txn_id'] for r in rows]})}</script>" + TXN_PAGE_BODY
+    body = f"<script>{_txn_data_js(rows, {'ids': [r['txn_id'] for r in rows]})}</script>" + _asset("add_button.html") + TXN_PAGE_BODY
     html_out = app_shell(
         "transactions", ("Transactions", "Transaksi"),
         ("Search and filter every transaction in the ledger.", "Cari dan tapis setiap transaksi dalam ledger."),

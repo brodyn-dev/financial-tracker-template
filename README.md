@@ -77,6 +77,7 @@ A one-page overview (EN/BM, with a runway calculator you can try) is in [`landin
 
 - Ledger in one CSV (`transactions_master.csv`), categories in one JSON (`categories.json`), no database.
 - Tax page extras: income taxable/exempt table, receipt checklist, per-item Qualifies ticks, CSV export and print. Lifestyle items are auto-ticked only for phones, computers, tablets, books and own-name internet (keywords in `categories.json`).
+- **Add spending** form: type an expense on your phone and every page updates at once, even with the PC off. Needs the optional Cloudflare setup; the button stays hidden without it. Receipt photos are not read automatically.
 - Optional Docker nginx (`127.0.0.1` only) + Cloudflare Tunnel for phone access, and an Upload page that drops files into `statements/raw/`.
 
 ## Requirements

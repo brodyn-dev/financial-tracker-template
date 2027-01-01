@@ -22,13 +22,17 @@ async function token(claims = {}, key = good, head = {}) {
   return body + '.' + b64(new Uint8Array(await crypto.subtle.sign(ALG.name, key.privateKey, new TextEncoder().encode(body))));
 }
 function makeEnv(vars = {}) {
-  const store = new Map();
+  const store = new Map(), meta = new Map();
   return { TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, store, ...vars,
     ASSETS: { fetch: async (r) => new Response('asset ' + new URL(r.url).pathname) },
     INBOX: {
       get: async (k) => (store.has(k) ? new TextDecoder().decode(store.get(k)) : null),
-      put: async (k, v) => void store.set(k, v),
-      list: async ({ prefix, limit }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).sort().slice(0, limit).map((name) => ({ name })) }),
+      put: async (k, v, o) => { store.set(k, v); meta.set(k, o?.metadata); },
+      // Two keys a page when no limit is given, so paging is exercised.
+      list: async ({ prefix, limit, cursor = 0 }) => {
+        const names = [...store.keys()].filter((k) => k.startsWith(prefix)).sort(), end = cursor + (limit || 2);
+        return { keys: names.slice(cursor, end).map((name) => ({ name, metadata: meta.get(name) })), list_complete: end >= names.length, cursor: end };
+      },
     } };
 }
 const valid = await token();
@@ -87,4 +91,34 @@ test('receipt files are explained, not served', async () => {
   const r = await call(makeEnv(), '/receipts/2026/a.pdf');
   assert.equal(r.status, 404);
   assert.match(await r.text(), /kept on the PC/);
+});
+const ID = (n) => 'en-2027010112000' + n + '-abcdef', own = { headers: { 'Sec-Fetch-Site': 'same-origin' } };
+const good1 = { date: '2027-01-01', amount: 12.5, desc: 'Rice </script>', cat: 'Groceries', pay: 'cash' };
+const entries = async (env) => JSON.parse((await (await call(env, '/api/entries.js', own)).text()).replace(/^window.FT_ENTRIES=|;$/g, ''));
+test('typed spending: the newest record of each id wins, across pages of the list', async () => {
+  const env = makeEnv(), put1 = (n, rev, o) => call(env, `/api/entries/${ID(n)}.${rev}.json`, put(JSON.stringify(o)));
+  for (const n of [1, 2, 3]) assert.equal((await put1(n, 1798700000000, good1)).status, 201);   // ok-acct
+  assert.equal((await put1(1, 1798700000009, { ...good1, amount: 3, extra: 'x' })).status, 201);   // ok-acct
+  assert.equal((await put1(2, 1798700000005, { deleted: true })).status, 201);   // ok-acct
+  const got = Object.fromEntries((await entries(env)).map((e) => [e.id, e]));
+  assert.deepEqual(got[ID(1)], { ...good1, amount: 3, id: ID(1), rev: 1798700000009 });   // ok-acct
+  assert.equal(got[ID(2)].deleted, true);
+  assert.equal(got[ID(3)].amount, 12.5);
+});
+test('typed spending is only readable by our own pages and cannot break out of the script', async () => {
+  const env = makeEnv();
+  await call(env, `/api/entries/${ID(1)}.1798700000000.json`, put(JSON.stringify(good1)));   // ok-acct
+  for (const h of [{}, { headers: { 'Sec-Fetch-Site': 'cross-site' } }]) assert.equal((await call(env, '/api/entries.js', h)).status, 403);
+  assert.equal((await call(env, '/api/entries.js', own, '')).status, 403);
+  assert.ok(!(await (await call(env, '/api/entries.js', own)).text()).includes('<'));
+});
+test('typed spending refuses bad input', async () => {
+  const env = makeEnv(), p = `/api/entries/${ID(1)}.1798700000000.json`;   // ok-acct
+  const bad = [{ date: '2027-02-30' }, { date: 'x' }, { amount: 0 }, { amount: -5 }, { amount: '5' }, { amount: 2e6 }, { desc: ' ' }, { desc: 'x'.repeat(81) },
+    { desc: 'a\nb' }, { desc: ['000000', '00', '0000'].join('-') }, { desc: 5 }, { cat: '' }, { pay: 'x' }];
+  for (const b of bad) assert.equal((await call(env, p, put(JSON.stringify({ ...good1, ...b })))).status, 400, JSON.stringify(b));
+  assert.equal((await call(env, p, put('null'))).status, 400);
+  assert.equal((await call(env, p, { method: 'PUT', body: JSON.stringify(good1) })).status, 403);
+  assert.equal((await call(env, '/api/entries/en-1.2.json', put('{}'))).status, 405);
+  assert.equal(env.store.size, 0);
 });

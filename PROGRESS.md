@@ -3,6 +3,7 @@
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
 ## Update (1 Jan 2027): one app, many people
+- "Add spending" form: type an expense on your phone and every page updates at once, without the PC. It can be edited or deleted on the Transactions page. Needs the Cloudflare setup; the button is hidden without it.
 - `profile.json` can hold the owner's name: the app greets them and speaks to them by name. The app name, colours and icon stay the same for everyone.
 - Transaction lists on a phone show the amount without sideways scrolling.
 - Personal settings moved out of the code into `profile.json` (copy `profile.example.json`). `FT_HOME` runs the same app on another person's data folder.
