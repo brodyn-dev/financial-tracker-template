@@ -115,10 +115,19 @@ test('monthly limits refuse bad input, other sites and visitors without a login'
   assert.equal((await call(env, p, {}, '')).status, 403);
   assert.equal(env.store.size, 0);
 });
-test('receipt files are explained, not served', async () => {
+test('published receipts open without the page policy; the rest are explained', async () => {
   const r = await call(makeEnv(), '/receipts/2026/a.pdf');
-  assert.equal(r.status, 404);
-  assert.match(await r.text(), /kept on the PC/);
+  assert.equal(await r.text(), 'asset /receipts/2026/a.pdf');
+  assert.equal(r.headers.get('Cache-Control'), 'no-store, private');
+  assert.equal(r.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(r.headers.get('Content-Security-Policy'), null);
+  const held = { ...makeEnv(), ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
+  for (const [env, p] of [[held, '/receipts/2026/a.pdf'], [makeEnv(), '/receipts/index.json'], [makeEnv(), '/receipts/2026/a.html'], [makeEnv(), '/receipts/2026/x/a.pdf']]) {
+    const no = await call(env, p);
+    assert.equal(no.status, 404, p);
+    assert.match(await no.text(), /kept on the PC/);
+  }
+  assert.equal((await call(makeEnv(), '/receipts/2026/a.pdf', { method: 'POST', body: 'x' })).status, 405);
 });
 const ID = (n) => 'en-2027010112000' + n + '-abcdef', own = { headers: { 'Sec-Fetch-Site': 'same-origin' } };
 const good1 = { date: '2027-01-01', amount: 12.5, desc: 'Rice </script>', cat: 'Groceries', pay: 'cash' };

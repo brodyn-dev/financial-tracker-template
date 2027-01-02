@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import cloud_sync as cs  # noqa: E402
 import ft_entries as fe  # noqa: E402
+import receipts_online as ro  # noqa: E402
 import update  # noqa: E402
 
 
@@ -190,6 +191,72 @@ class TestPush(unittest.TestCase):
         with patch.object(cs, "configured", return_value=False), patch.object(cs, "wrangler") as w, self.assertRaises(cs.CloudError):
             cs.push()
         w.assert_not_called()
+
+
+class TestReceiptsOnline(unittest.TestCase):
+    IC = ("850315", "14", "0000")   # made up, built from parts
+
+    def test_finds_ic_and_account_numbers(self):
+        a, b, c = self.IC
+        for text in (f"{a}-{b}-{c}", f"{a} \u2013 {b} - {c}", f"x{a}{b}{c}x", f"8503I5-{b}-OO00", f"No. IC: 210315{b}{c}"):
+            self.assertEqual(ro.find_problem(text), "ic", text)
+        accounts = re.compile(r"(?<!\d)\d{6,15}(1234)(?!\d)")
+        for text in ("5600001234", "5600 0000 1234"):
+            self.assertEqual(ro.find_problem(text, accounts), "account", text)
+        for text in (f"Ref 260315{b}{c}", "03-1234 5678", "Order 2603151234567", "RM 12.50 2026-03-15 10:20", "****1234"):   # ok-acct
+            self.assertIsNone(ro.find_problem(text, accounts), text)
+
+    def go(self, t, verdicts):
+        """verdicts: {receipt: what the reader says}. Returns select() and the files that were read."""
+        read = []
+
+        def batch(paths, accounts):
+            read.extend(p.name for p in paths)
+            return {p: verdicts[p.name] for p in paths}
+        with patch.multiple(ro, ROOT=t, RECEIPTS=t / "receipts", CACHE=t / "c" / "x.json", read_batch=batch, own_account_re=lambda: None):
+            return (*ro.select(), read)
+
+    def test_only_checked_receipts_are_selected(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            for d in ("receipts/2026", "statements/tax", "statements/parsed"):
+                (t / d).mkdir(parents=True)
+            v = {"a.pdf": "ok", "b.png": "ic", "c.jpg": "unread", "pay.pdf": "ok", "tax.pdf": "ok"}
+            for n in (*v, "d.html", "loose.pdf"):
+                (t / "receipts/2026" / n).write_text(n)
+            (t / "statements/parsed/payslip_20260101.pdf").write_text("pay.pdf")
+            (t / "statements/parsed/shop_20260101_receipt.pdf").write_text("a.pdf")
+            (t / "statements/tax/2026_BE.pdf").write_text("tax.pdf")
+            (t / "receipts/index.json").write_text(json.dumps({"1": [f"2026/{n}" for n in (*v, "d.html")], "2": ["../secret.pdf"]}))
+            ok, held, read = self.go(t, v)
+            self.assertEqual(ok, ["2026/a.pdf"])
+            self.assertEqual(held, {"2026/b.png": "ic", "2026/c.jpg": "unread", "2026/pay.pdf": "document", "2026/tax.pdf": "document",
+                                    "2026/d.html": "name", "../secret.pdf": "name"})
+            self.assertEqual(sorted(read), ["a.pdf", "b.png", "c.jpg"])
+            self.assertEqual(self.go(t, v)[::2], (ok, ["c.jpg"]))   # only the unread one is tried again
+            (t / "receipts/2026/a.pdf").write_text("changed")
+            self.assertIn("2026/a.pdf", self.go(t, {**v, "a.pdf": "ic"})[1])
+
+    def test_an_image_ocr_did_not_read_is_held(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "a.png"
+            Image.new("RGB", (50, 50), "white").save(p)
+            for seen, want in (({}, "unread"), ({"0-0-0.png": " "}, "unread"), ({"0-0-0.png": "Total 5.00"}, "ok")):
+                with patch.object(ro, "ocr", return_value=seen):
+                    self.assertEqual(ro.read_batch([p], None), {p: want})
+
+    def test_sent_only_when_turned_on(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "r/2026").mkdir(parents=True)
+            (t / "r/2026/a.pdf").write_text("x")
+            with patch.object(ro, "RECEIPTS", t / "r"), patch.object(ro, "select", return_value=(["2026/a.pdf"], {})), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                for on in (False, True):
+                    with patch.dict(cs.PROFILE, online_receipts=on):
+                        cs.add_receipts(t / "out")
+                    self.assertEqual((t / "out/receipts/2026/a.pdf").exists(), on)
 
 
 class TestUpdateOnline(unittest.TestCase):

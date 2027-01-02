@@ -19,6 +19,7 @@ DEFAULTS = {
     "language": "en",               # messages of update.py: "en" or "ms" (pages switch language by themselves)
     "offsite_dir": "FinancialTracker-backups",   # second backup, inside the user's home folder. One per person.
     "encrypted_backup_dir": "",     # folder on ANOTHER disk for scripts/secure_backup.py (needs 7-Zip). "" = off
+    "online_receipts": False,       # publish receipt files behind the login too (scripts/receipts_online.py decides which)
     "account_types": {},            # last 4 digits -> account label
     "fuel_alias": [],               # [text in the bank line, standard station name]
     "renovation_payees": [],        # transfer recipients that are renovation work

@@ -196,6 +196,9 @@ def own_account_re(rows=()):
     return re.compile(r"(?<!\d)\d{6,15}(" + "|".join(ends) + r")(?!\d)") if ends else None
 
 
+# Files in statements/parsed/ that are receipts, by name (organize_receipts.py, receipts_online.py).
+RECEIPT_NAME_RE = re.compile(r"receipt|invoice|invois|resit|shopee-order|shopee_\d{8}_order|(^|_)(googleplay|larian)_", re.I)
+
 # An identity number written without dashes: birth date (1940-1999), state code, four digits.
 IC_PLAIN_RE = re.compile(r"(?<!\d)[4-9]\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-6]|[2-5]\d)\d{4}(?!\d)")
 

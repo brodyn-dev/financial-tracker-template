@@ -17,6 +17,8 @@ const SUGGEST = /^\/api\/suggest\/(sg-[0-9]{8}-[0-9]{6}-[A-Za-z0-9]{4,10}\.json)
 const ENTRY = /^\/api\/entries\/(en-[0-9]{14}-[a-z0-9]{6}\.[0-9]{13})\.json$/;
 // Code, fonts and the map library hold no personal data, so the browser may keep them. Names in /assets/ change with the content.
 const KEEP = /^\/(?:(assets)|fonts|vendor)\//;
+// Published only when the owner turned it on, and never the ones showing an IC number (scripts/receipts_online.py).
+const RECEIPT = /^\/receipts\/[0-9]{4}\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:pdf|jpe?g|png|webp)$/i;
 const KEYS_TTL = 3600 * 1000;
 let keyCache = { url: '', at: 0, keys: [] };
 
@@ -177,10 +179,19 @@ async function entriesScript(request, env) {
 }
 
 const RECEIPT_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Receipt is on the PC</title><body style="font:16px/1.5 system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">
+<title>This receipt is kept on the PC</title><body style="font:16px/1.5 system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">
 <h1 style="font-size:1.25rem">This receipt is kept on the PC</h1>
-<p>Receipt files are not stored online. Open the dashboard on the PC to view this one.</p>
-<p lang="ms">Fail resit tak disimpan dalam talian. Buka dashboard di PC untuk lihat resit ini.</p>`;
+<p>Receipts that show an IC or account number, and payslips or statements, are not put online. Open the dashboard on the PC to view this one.</p>
+<p lang="ms">Resit yang ada nombor IC atau nombor akaun, slip gaji dan penyata tak dihantar ke dalam talian. Buka dashboard di PC untuk lihat resit ini.</p>`;
+
+async function receipt(request, env, path) {
+  const file = RECEIPT.test(path) && await env.ASSETS.fetch(request);
+  if (!file || file.status === 404) return reply(RECEIPT_PAGE, 404, 'text/html; charset=utf-8');
+  const out = new Response(file.body, file);
+  // No content policy here, as in nginx.conf: it can break the browser's own PDF viewer.
+  for (const [k, v] of Object.entries(HEADERS)) if (k !== 'Content-Security-Policy') out.headers.set(k, v);
+  return out;
+}
 
 export default {
   async fetch(request, env) {
@@ -195,8 +206,8 @@ export default {
     if (path === '/api/entries.js') return entriesScript(request, env);
     m = ENTRY.exec(path);
     if (m) return putEntry(request, env, m[1]);
-    if (path.startsWith('/receipts/')) return reply(RECEIPT_PAGE, 404, 'text/html; charset=utf-8');
     if (request.method !== 'GET' && request.method !== 'HEAD') return reply('Method not allowed', 405);
+    if (path.startsWith('/receipts/')) return receipt(request, env, path);
     if (path === '/') url.pathname = '/index.html';
     const asset = await env.ASSETS.fetch(new Request(url, request));
     const out = new Response(asset.body, asset);

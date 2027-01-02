@@ -4,7 +4,8 @@
   python scripts/cloud_sync.py push   # hantar dashboard/ (senarai fail dibenarkan sahaja)
 
 update.py runs both once Cloudflare is set up (deploy/cloudflare/README.md). Receipt files, the ledger and the
-statements are never sent: push copies an allow-list out of dashboard/ and nothing else."""
+statements are never sent: push copies an allow-list out of dashboard/ and nothing else. The one exception is opt-in:
+with "online_receipts": true in profile.json, receipts that pass receipts_online.py are sent too."""
 import json
 import os
 import re
@@ -15,8 +16,9 @@ import tempfile
 from pathlib import Path
 
 import ft_entries
+import receipts_online
 from ft_core import own_account_re
-from ft_paths import ROOT  # noqa: E402
+from ft_paths import PROFILE, ROOT  # noqa: E402
 CONFIG = ROOT / "deploy" / "cloudflare" / "wrangler.jsonc"
 DASH = ROOT / "dashboard"
 RAW = ROOT / "statements" / "raw"
@@ -155,11 +157,23 @@ def build(dest):
             shutil.copytree(DASH / name, dest / name)
 
 
+def add_receipts(dest):
+    """Copy the receipts that may go online. Each deploy replaces the whole set, so turning this off removes them."""
+    if not PROFILE["online_receipts"]:
+        return
+    ok, held = receipts_online.select(lambda s: print(s, flush=True))
+    for f in ok:
+        (dest / "receipts" / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(receipts_online.RECEIPTS / f, dest / "receipts" / f)
+    print(f"   Resit: {len(ok)} dalam talian, {len(held)} kekal di PC (senarai: receipts_online.py).")
+
+
 def push():
     if not configured():
         raise CloudError("login Cloudflare belum disediakan (deploy/cloudflare/README.md); tiada apa-apa dihantar")
     with tempfile.TemporaryDirectory(prefix="ft-site-") as t:
         build(Path(t))
+        add_receipts(Path(t))
         wrangler("deploy", "--assets", t)
     try:   # the site is already right: pages skip records they contain
         clear_entries()

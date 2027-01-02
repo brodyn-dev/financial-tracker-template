@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import process_statements as P  # noqa: E402
+from ft_core import RECEIPT_NAME_RE  # noqa: E402
 
 ROOT = P.ROOT
 OUT = ROOT / "receipts"
@@ -65,7 +66,7 @@ def main():
     for r in master.values():
         by_source.setdefault(r["source_file"], []).append(r)
     files = sorted(p for p in P.PARSED_DIR.iterdir()
-                   if re.search(r"receipt|invoice|invois|resit|shopee-order|shopee_\d{8}_order|(^|_)(googleplay|larian)_", p.name, re.I) and not p.name.startswith("INFO_"))
+                   if RECEIPT_NAME_RE.search(p.name) and not p.name.startswith("INFO_"))
     INDEX.clear()
     index, matched, unmatched, notes = INDEX, [], [], []
     mlp = OUT / "manual_links.json"
