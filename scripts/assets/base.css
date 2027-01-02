@@ -1042,6 +1042,10 @@ html.i18n-wait body { visibility: hidden; }
 .hm-head a { font-size: 13px; color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; padding: var(--sp-2) 0; white-space: nowrap; }
 #hm-cats .cat-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n a" "t t"; row-gap: 4px; padding: 8px 0; color: inherit; text-decoration: none; }
 #hm-cats .cr-name { grid-area: n; } #hm-cats .cr-amt { grid-area: a; } #hm-cats .cr-track { grid-area: t; height: 5px; }
+.app-main > .hm-bills { padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
+.hm-bills h2 { margin: 0; }
+.hm-bills .pf-row .pf-sub { margin-left: 0; }
+.hm-bills .note a { color: var(--text-primary); text-underline-offset: 3px; white-space: nowrap; }
 .hm-tx { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: 8px 0; font-size: 13px; }
 .hm-tx + .hm-tx { border-top: 1px solid var(--gridline); }
 .hm-tx .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
@@ -1180,7 +1184,7 @@ a.chip { text-decoration: none; }
   .tx-mid > span { display: block; }
   .tx-mid > .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
   .tx-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
-  tr.self-transfer .tx-meta { color: inherit; }   /* the row is already faded */
+  tr.self-transfer :is(.tx-meta, .tx-det p) { color: inherit; }   /* the row is already faded */
   .tx-open .amt { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tx-det { padding: 0 var(--sp-4) var(--sp-4) calc(var(--sp-4) + 16px + var(--sp-3)); }
   .tx-det p { margin: 0 0 var(--sp-3); color: var(--text-secondary); overflow-wrap: anywhere; }

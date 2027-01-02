@@ -347,14 +347,16 @@ def generate_overview(records_by_id):
     Only the months it needs are embedded (12 months plus the one before), so the page opens fast on a phone."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
     freshness = _statement_freshness(rows)
+    bills = _home_bills_html(_detect_recurring(rows))   # before the older months are left out
     if rows:
         last = rows[-1]["date"]
         rows = [r for r in rows if r["date"] >= f"{int(last[:4]) - 1}{last[4:7]}-01"]
     data_js_content = _txn_data_js(rows, {"freshness": freshness, "receipts": {}})   # no table on this page
     body_html = f"""
-  {_HOME_HTML}
+  {_HOME_HTML.replace("__BILLS__", bills)}
   <script>{data_js_content}</script>
   <script src="{DASHBOARD_JS}" onerror="ftLost()"></script>
+  {_BILL_WEEKS_JS if bills else ""}
 """
     html_out = app_shell("overview", ("Overview", "Ringkasan"), ("Transfers between your own accounts are not counted as spending.", "Pindahan akaun sendiri tak dikira dalam belanja."), body_html)
     DASHBOARD_PATH.parent.mkdir(exist_ok=True)
@@ -679,7 +681,7 @@ def generate_monthly(records_by_id):
         <button type="button" class="fp-btn" id="bg-set" data-i18n data-en="Set budget" data-ms="Tetapkan bajet">Set budget</button>
       </div>
       <div id="bg-list"></div>
-      <div class="note" data-i18n data-en="Limits are saved on this device only." data-ms="Had ini disimpan pada peranti ini sahaja.">Limits are saved on this device only.</div>
+      <div class="note" id="bg-note" role="status"></div>
     </div>
   </details>
 
@@ -1176,44 +1178,86 @@ def _payee_label(name):
     return smart_title(short) if short.isupper() else short
 
 
-def _bill_weeks_html(items):
-    """Bills grouped by the part of the month they usually go out; the page opens the current one. Days are estimates from past payments."""
+def _bill_weeks(items):
+    """[(first day, last day, [(day, earliest, latest, bill)])]: bills by the part of the month they usually go out, estimated from past payments."""
     weeks = [[] for _ in _BILL_WEEKS]
     for i in items:
         day, lo, hi = bill_day(i["days"])
         weeks[next(k for k, (a, b) in enumerate(_BILL_WEEKS) if a <= day <= b)].append((day, lo, hi, i))
+    return [(a, b, sorted(bills, key=lambda t: (t[0], -t[3]["amount"]))) for (a, b), bills in zip(_BILL_WEEKS, weeks)]
+
+
+def _bill_week_text(a, b, bills):
+    """(days EN, days MS, count EN, count MS)"""
+    return (*((f"Day {a} to {b}", f"{a} hingga {b} hb") if b < 31 else (f"Day {a} to month end", f"{a} hb hingga hujung bulan")),
+            f"{len(bills)} bill{'s' if len(bills) != 1 else ''}", f"{len(bills)} bil")
+
+
+def _bill_weeks_html(items):
+    """Every part of the month with bills; the page opens the current one."""
     out = []
-    for (a, b), bills in zip(_BILL_WEEKS, weeks):
+    for a, b, bills in _bill_weeks(items):
         if not bills:
             continue
-        rows = []
-        for day, lo, hi, i in sorted(bills, key=lambda t: (t[0], -t[3]["amount"])):
-            when = ("day varies", "hari berubah") if hi - lo > 10 else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
-            d = int(i["last"][8:10])
-            paid = (f"paid {d} {_ym_text(i['last'][:7], False)[:3]}", f"dibayar {d} {_ym_text(i['last'][:7], True)[:3]}")
-            # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
-            many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
-            name = f'<span data-user>{esc(_payee_label(i["name"]))}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
-            rows.append(f'<div class="bw-bill"><span class="bw-when" data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</span>'
-                        f'<span>{name} <small data-i18n data-en="{paid[0]}" data-ms="{paid[1]}">{paid[0]}</small></span>'
-                        f'<span class="priv">{"~" if i["variable"] else ""}{i["amount"]:,.2f}</span></div>')
-        en, ms = (f"Day {a} to {b}", f"{a} hingga {b} hb") if b < 31 else (f"Day {a} to month end", f"{a} hb hingga hujung bulan")
-        n_en, n_ms = f"{len(bills)} bill{'s' if len(bills) > 1 else ''}", f"{len(bills)} bil"
+        en, ms, n_en, n_ms = _bill_week_text(a, b, bills)
         out.append(f'<details class="pf-part" data-from="{a}" data-to="{b}"><summary class="pf-row"><span><span class="pf-name" data-i18n data-en="{en}" data-ms="{ms}">{en}</span> '
                    f'<span class="bw-now" data-i18n data-en="now" data-ms="sekarang" hidden>now</span> '
                    f'<span class="pf-sub" data-i18n data-en="{n_en}" data-ms="{n_ms}">{n_en}</span></span>'
-                   f'<span class="pf-amt priv">RM&nbsp;{sum(t[3]["amount"] for t in bills):,.0f}</span></summary><div class="pf-body">{"".join(rows)}</div></details>')
+                   f'<span class="pf-amt priv">RM&nbsp;{sum(t[3]["amount"] for t in bills):,.0f}</span></summary><div class="pf-body">{_bill_rows(bills)}</div></details>')
     return "".join(out)
+
+
+def _home_bills_html(items):
+    """Summary page: only the bills of the current part of the month (chosen by _BILL_WEEKS_JS on the day it is opened).
+    One line on a phone, to keep that page short; open on a wide screen."""
+    if not items:
+        return ""
+    head = '<h2 data-i18n data-en="Bills this week" data-ms="Bil minggu ini">Bills this week</h2>'
+    parts = []
+    for a, b, bills in _bill_weeks(items):
+        en, ms, n_en, n_ms = _bill_week_text(a, b, bills)
+        en, ms = (f"{en}, {n_en}", f"{ms}, {n_ms}") if bills else (f"{en}, no usual bills", f"{ms}, tiada bil biasa")
+        sub = f'<span>{head}<span class="pf-sub" data-i18n data-en="{en}" data-ms="{ms}">{en}</span></span>'
+        if not bills:
+            parts.append(f'<div data-from="{a}" data-to="{b}" hidden>{sub}</div>')
+            continue
+        parts.append(f'<details data-from="{a}" data-to="{b}" hidden><summary class="pf-row">{sub}'
+                     f'<span class="pf-amt priv">RM&nbsp;{sum(t[3]["amount"] for t in bills):,.0f}</span></summary><div class="pf-body">{_bill_rows(bills)}'
+                     '<div class="note"><span data-i18n data-en="Dates are estimated from past payments, not official due dates." '
+                     'data-ms="Tarikh ialah anggaran daripada bayaran lepas, bukan tarikh akhir rasmi.">Dates are estimated from past payments, not official due dates.</span> '
+                     '<a href="profile.html#bill-weeks" data-i18n data-en="See all bills" data-ms="Lihat semua bil">See all bills</a></div></div></details>')
+    return f'<section class="tx-card pf-card bw-card hm-bills" id="bill-weeks">{"".join(parts)}</section>'
+
+
+def _bill_rows(bills):
+    rows = []
+    for day, lo, hi, i in bills:
+        when = ("day varies", "hari berubah") if hi - lo > 10 else (f"around day {day}", f"sekitar {day} hb") if hi > lo else (f"day {day}", f"{day} hb")
+        d = int(i["last"][8:10])
+        paid = (f"paid {d} {_ym_text(i['last'][:7], False)[:3]}", f"dibayar {d} {_ym_text(i['last'][:7], True)[:3]}")
+        # Kategori yang boleh ada beberapa bil ditunjuk dgn nama penerima; selebihnya nama kategori lebih mudah dibaca.
+        many = i["category"] in ("Pinjaman & Ansuran", "Perniagaan", "Langganan & Perisian")
+        name = f'<span data-user>{esc(_payee_label(i["name"]))}</span>' if many else f'<span data-cat-label="{esc(i["category"])}">{esc(i["category"])}</span>'
+        rows.append(f'<div class="bw-bill"><span class="bw-when" data-i18n data-en="{when[0]}" data-ms="{when[1]}">{when[0]}</span>'
+                    f'<span>{name} <small data-i18n data-en="{paid[0]}" data-ms="{paid[1]}">{paid[0]}</small></span>'
+                    f'<span class="priv">{"~" if i["variable"] else ""}{i["amount"]:,.2f}</span></div>')
+    return "".join(rows)
 
 
 _BILL_WEEKS_JS = """<script>
   (function () {
     var box = document.getElementById('bill-weeks'), today = new Date().getDate();
     box.querySelectorAll('[data-from]').forEach(function (w) {
-      if (today >= +w.dataset.from && today <= +w.dataset.to) { w.open = true; w.querySelector('.bw-now').hidden = false; }
+      if (today >= +w.dataset.from && today <= +w.dataset.to) {
+        var now = w.querySelector('.bw-now');
+        w.hidden = false; if (now) now.hidden = false;
+        if (w.tagName === 'DETAILS') w.open = !box.classList.contains('hm-bills') || window.matchMedia('(min-width: 60.01rem)').matches;
+      }
     });
     function labels() { box.querySelectorAll('[data-cat-label]').forEach(function (el) { el.textContent = window.ftCatLabel(el.getAttribute('data-cat-label')); }); }
-    window.ftOnLangChange = labels; labels();
+    var before = window.ftOnLangChange;
+    window.ftOnLangChange = function () { if (before) before(); labels(); };
+    labels();
   })();
   </script>"""
 

@@ -1,4 +1,4 @@
-// Serves the dashboard and the small write endpoints: the three nginx also provides on the PC, and typed spending.
+// Serves the dashboard and the small write endpoints: the three nginx also provides on the PC, typed spending and monthly limits.
 // Every request must carry a valid Cloudflare Access token. Anything unclear is refused.
 
 const HEADERS = {
@@ -99,6 +99,36 @@ async function receiptTicks(request, env) {
   return reply('', 201);
 }
 
+// Monthly limits: { category: [limit, rev] }. The higher rev wins for each category, and limit 0 means removed.
+function cleanBudgets(text) {
+  try {
+    const o = JSON.parse(text);
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const list = Object.entries(o);
+    const ok = list.length <= 200 && list.every(([c, v]) => c.length > 0 && c.length <= 60 && !/[\u0000-\u001f]/.test(c) &&
+      Array.isArray(v) && v.length === 2 && v.every(Number.isSafeInteger) && v[0] >= 0 && v[0] <= 1000000 && v[1] > 0);
+    return ok ? new Map(list) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function budgets(request, env) {
+  const stored = (await env.INBOX.get('budgets.json')) || '{}';
+  if (request.method === 'GET') return reply(stored, 200, 'application/json');
+  if (request.method !== 'PUT') return reply('Method not allowed', 405);
+  const body = await readBody(request, 32 * 1024);
+  if (body instanceof Response) return body;
+  const sent = cleanBudgets(new TextDecoder().decode(body));
+  if (!sent) return reply('Bad budgets', 400);
+  // Merge, so a device that has not seen the latest limits cannot undo them.
+  const all = cleanBudgets(stored) || new Map();
+  for (const [c, v] of sent) if (!(all.get(c)?.[1] >= v[1])) all.set(c, v);
+  const merged = JSON.stringify(Object.fromEntries(all));
+  if (merged !== stored) await env.INBOX.put('budgets.json', merged);
+  return reply(merged, 200, 'application/json');
+}
+
 // Returns the record with only the known fields, or null when anything is off.
 function cleanEntry(body) {
   try {
@@ -157,6 +187,7 @@ export default {
     if (!(await signedIn(request, env))) return reply('Forbidden', 403);
     const url = new URL(request.url), path = url.pathname;
     if (path === '/api/receipts.json') return receiptTicks(request, env);
+    if (path === '/api/budgets.json') return budgets(request, env);
     let m = UPLOAD.exec(path);
     if (m) return putOnce(request, env, 'upload/' + m[1], 25 * 1024 * 1024);
     m = SUGGEST.exec(path);

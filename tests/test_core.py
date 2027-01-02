@@ -728,6 +728,11 @@ class TestNetWorthLabels(unittest.TestCase):
         self.assertIn('data-ms="2 bil"', html)
         self.assertIn("~20.50", html)
         self.assertIn("22 hb hingga hujung bulan", html)
+        home = ft_render._home_bills_html([bill("Demo A", 10.0, [3, 3, 3]), bill("Demo C", 5.0, [31, 30, 31])])
+        self.assertEqual(home.count("data-from="), 4)   # the page shows the one that holds today, also when it has no bills
+        self.assertEqual(home.count('class="bw-bill"'), 2)
+        self.assertIn("8 hingga 14 hb, tiada bil biasa", home)
+        self.assertEqual(ft_render._home_bills_html([]), "")   # no bills found yet: no card
 
 
 class TestCategoryIcons(unittest.TestCase):

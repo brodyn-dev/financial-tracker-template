@@ -2532,15 +2532,58 @@
     });
   }
 
-  // Bajet bulanan (page Monthly sahaja): had ditetapkan user, simpan dlm localStorage (bukan ledger). Bandingkan dgn belanja bulan dipilih.
-  function loadBudgets() { try { return JSON.parse(localStorage.getItem('ftBudgets') || '{}') || {}; } catch (e) { return {}; } }
+  // Monthly limits (Monthly page only), compared with the spending of the chosen month. Never part of the ledger.
+  // { category: [limit, rev] }: the higher rev wins for each category, limit 0 = removed. Kept in this browser and, when the
+  // online server answers, in api/budgets.json so every device shows the same limits. bgSync: 'wait'|'online'|'local'|'fail'.
+  var rowsCache = [], bgSync = 'wait';
+  function loadBudgets() {
+    var b = {};
+    try {
+      var o = JSON.parse(localStorage.getItem('ftBudgets') || '{}') || {};
+      Object.keys(o).forEach(function (c) { b[c] = Array.isArray(o[c]) ? o[c] : [o[c], 1]; });   // plain numbers: saved before limits were shared
+    } catch (e) { /* no limits kept here */ }
+    return b;
+  }
   function saveBudgets(b) { try { localStorage.setItem('ftBudgets', JSON.stringify(b)); } catch (e) {} }
-  var rowsCache = [];
+  function mergeBudgets(a, b) {
+    var out = Object.assign({}, a);
+    Object.keys(b).forEach(function (c) { if (!out[c] || b[c][1] > out[c][1]) out[c] = b[c]; });
+    return out;
+  }
+  function bgCall(options) {
+    return fetch('api/budgets.json', Object.assign({ cache: 'no-store' }, options)).then(function (r) { if (!r.ok) throw new Error('budgets'); return r.json(); });
+  }
+  function bgShow(remote) {
+    var had = Object.keys(loadBudgets()).length;
+    saveBudgets(mergeBudgets(remote, loadBudgets()));
+    if (!had) delete document.getElementById('budget').dataset.ready;   // first limits on this device: open the card as on a normal load
+    renderBudget(rowsCache);
+  }
+  function bgSend() {
+    return bgCall({ method: 'PUT', headers: { 'X-FT': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(loadBudgets()) })
+      .then(function (remote) { bgSync = 'online'; bgShow(remote); })
+      .catch(function () { bgSync = 'fail'; renderBudget(rowsCache); });
+  }
+  function bgFetch() {
+    return bgCall().then(function (remote) {
+      var mine = loadBudgets();
+      if (Object.keys(mine).some(function (c) { return !remote[c] || mine[c][1] > remote[c][1]; })) { bgShow(remote); return bgSend(); }
+      bgSync = 'online'; bgShow(remote);
+    }).catch(function () { if (bgSync !== 'fail') bgSync = 'local'; renderBudget(rowsCache); });
+  }
+  function setBudget(cat, limit) {
+    var b = loadBudgets();
+    b[cat] = [limit, Math.max(Date.now(), b[cat] ? b[cat][1] + 1 : 0)];
+    saveBudgets(b); renderBudget(rowsCache);
+    if (bgSync !== 'local') bgSend();
+  }
   function renderBudget(rows) {
     var box = document.getElementById('budget');
     if (!box) return;
     rowsCache = rows;
-    var budgets = loadBudgets(), spent = categoryTotals(rows);
+    var saved = loadBudgets(), budgets = {}, spent = categoryTotals(rows);
+    Object.keys(saved).forEach(function (c) { if (saved[c][0] > 0) budgets[c] = saved[c][0]; });
+    document.getElementById('bg-note').textContent = bgSync === 'wait' ? '' : window.ftT({ online: 'bgOnline', local: 'bgLocal', fail: 'bgFail' }[bgSync]);
     var sel = document.getElementById('bg-cat');
     if (sel.dataset.built !== window.FT_LANG) {
       var cur = sel.value; sel.innerHTML = '';
@@ -2555,10 +2598,9 @@
     if (!setBtn.dataset.bound) {
       setBtn.dataset.bound = '1';
       setBtn.addEventListener('click', function () {
-        var v = parseFloat(document.getElementById('bg-amt').value);
-        if (!(v > 0) || !sel.value) return;
-        var b = loadBudgets(); b[sel.value] = Math.round(v); saveBudgets(b);
-        document.getElementById('bg-amt').value = ''; renderBudget(rowsCache);
+        var v = Math.round(parseFloat(document.getElementById('bg-amt').value));
+        if (!(v > 0 && v <= 1000000) || !sel.value) return;
+        document.getElementById('bg-amt').value = ''; setBudget(sel.value, v);
       });
     }
     var host = document.getElementById('bg-list'); host.innerHTML = '';
@@ -2574,7 +2616,7 @@
       st.textContent = over ? window.ftFmt('bgOver', [fmtRM(used - limit), fmtRM(limit)]) : window.ftFmt('bgLeft', [fmtRM(limit - used), fmtRM(limit)]);
       var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'bg-rm'; rm.textContent = '×';
       rm.setAttribute('aria-label', window.ftT('bgRemove') + ' ' + window.ftCatLabel(c));
-      rm.addEventListener('click', function () { var b = loadBudgets(); delete b[c]; saveBudgets(b); renderBudget(rowsCache); });
+      rm.addEventListener('click', function () { setBudget(c, 0); });
       top.appendChild(nm); top.appendChild(st); top.appendChild(rm);
       var track = document.createElement('div'); track.className = 'bg-track';
       var fill = document.createElement('div'); fill.className = 'bg-fill'; fill.style.width = Math.min(used / limit * 100, 100) + '%';
@@ -2772,6 +2814,10 @@
   }
   openWanted();
   renderAll();
+  if (document.getElementById('budget')) {
+    bgFetch();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) bgFetch(); });   // an app left open on a phone
+  }
 
   // Typed spending arrived after the first drawing (entries.js). Stay on the chosen period; someone on the latest one stays on the latest.
   window.ftRedraw = function () {

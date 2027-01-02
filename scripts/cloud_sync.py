@@ -1,6 +1,6 @@
 """Hantar dashboard ke Cloudflare (boleh dibuka tanpa PC) dan ambil fail yang menunggu di sana.
 
-  python scripts/cloud_sync.py pull   # upload -> statements/raw, belanja ditaip -> entries/, cadangan -> suggestions/, tanda resit -> receipt_data/
+  python scripts/cloud_sync.py pull   # upload -> statements/raw, belanja ditaip -> entries/, cadangan -> suggestions/, tanda resit + bajet -> receipt_data/
   python scripts/cloud_sync.py push   # hantar dashboard/ (senarai fail dibenarkan sahaja)
 
 update.py runs both once Cloudflare is set up (deploy/cloudflare/README.md). Receipt files, the ledger and the
@@ -115,14 +115,15 @@ def pull():
     pull_entries(keys)
     for name in [k["name"] for k in keys]:
         up, sg = UPLOAD_RE.fullmatch(name), SUGGEST_RE.fullmatch(name)
-        if name == "receipts.json":
+        if name in ("receipts.json", "budgets.json"):   # stay online; the copy here is for backups
             data = kv("get", name)
             if not isinstance(json.loads(data), dict):
-                raise CloudError("tanda resit dalam talian bukan format yang betul")
-            TICKS.parent.mkdir(exist_ok=True)
-            tmp = TICKS.with_suffix(".tmp")
+                raise CloudError(f"{name} dalam talian bukan format yang betul")
+            path = TICKS.with_name(name)
+            path.parent.mkdir(exist_ok=True)
+            tmp = path.with_suffix(".tmp")
             tmp.write_bytes(data)
-            os.replace(tmp, TICKS)
+            os.replace(tmp, path)
         elif up or sg:
             path = write_new(RAW if up else SUGG, (up or sg).group(1), kv("get", name))
             kv("delete", name)

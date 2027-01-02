@@ -2,6 +2,11 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (2 Jan 2027): shared budgets and this week's bills
+- Monthly budget limits are the same on every device you sign in on. Limits already set in a browser are sent the first time the Monthly page is opened there. Needs the optional Cloudflare setup and a new `cloud_sync.py push`; without it, limits stay on the device as before.
+- Home shows the regular bills of the current part of the month: open on a wide screen, one line to tap on a phone. Days are estimates from past payments, not due dates. The card appears once regular bills are found.
+- On a phone, the details of a transfer between your own accounts are easier to read in the Light theme.
+
 ## Update (1 Jan 2027): one app, many people
 - Patterns page: three cards that give the answer first. A daily calendar with the biggest days, the top five categories with a bar per month, and toll trips by hour and plaza. The rest is folded. This replaces the plaza, category and toll heatmaps.
 - Regular bills are grouped by part of the month, and the current part opens by itself. Days are estimates from past payments.

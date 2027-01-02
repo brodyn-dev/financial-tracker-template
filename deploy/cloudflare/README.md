@@ -6,6 +6,7 @@ A copy of the finished pages is kept on Cloudflare Workers behind an email login
 |---|---|
 | Dashboard pages (they contain all your transactions) | Cloudflare, behind the login |
 | Files from the Upload page, category suggestions | A private inbox (KV) until your PC collects them, then deleted there |
+| Receipt ticks, monthly budget limits | The same private storage (KV), with a copy on your PC each time it collects |
 | Receipt files, statements, tax papers, the ledger | Your PC only, never sent |
 
 Skip this folder if you want everything to stay on your PC.
@@ -26,5 +27,5 @@ After that, `Update Dashboard.bat` collects uploads and publishes by itself. If 
 ## Limits
 
 - Receipt images open only on the PC.
-- Receipt ticks can take about a minute to show on another device.
+- Receipt ticks and budget limits can take about a minute to show on another device.
 - `push` needs all three values and refuses to run without them. The Worker checks the login token itself as well.

@@ -12,7 +12,7 @@ from ft_paths import PROFILE, ROOT  # noqa: E402
 FILES = [
     "transactions_master.csv", "net_worth_snapshot.json", "net_worth_history.json", "tax_history.json",
     "payslip_deductions.csv", "payslip_deductions_manual.csv",
-    "receipt_data/receipts.json", "receipts/index.json", "receipts/manual_links.json", "receipts/verified_manual.json",
+    "receipt_data/receipts.json", "receipt_data/budgets.json", "receipts/index.json", "receipts/manual_links.json", "receipts/verified_manual.json",
     "categories.json", "ledger_changes.csv", "statements/parsed/manual-entries.jsonl",
 ]
 KEEP = 10

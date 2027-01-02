@@ -57,12 +57,13 @@ class TestPull(unittest.TestCase):
             (t / "raw").mkdir()
             (t / "raw" / "a.pdf").write_bytes(b"old")
             sg = "suggest/sg-20270101-120000-abcd.json"
-            remote = {"upload/a.pdf": b"\x00\xffnew\r\n", sg: b"{}", "receipts.json": b'{"k":1}', "upload/../../evil.pdf": b"x"}
+            remote = {"upload/a.pdf": b"\x00\xffnew\r\n", sg: b"{}", "receipts.json": b'{"k":1}', "budgets.json": b'{"Food":[300,1]}', "upload/../../evil.pdf": b"x"}
             self.assertEqual(len(self.go(remote, t)), 2)
             self.assertEqual((t / "raw" / "a.pdf").read_bytes(), b"old")
             self.assertEqual((t / "raw" / "a_2.pdf").read_bytes(), b"\x00\xffnew\r\n")
             self.assertEqual(json.loads((t / "rd" / "receipts.json").read_text()), {"k": 1})
-            self.assertEqual(set(remote), {"receipts.json", "upload/../../evil.pdf"})   # ticks stay online; bad name untouched
+            self.assertEqual(json.loads((t / "rd" / "budgets.json").read_text()), {"Food": [300, 1]})
+            self.assertEqual(set(remote), {"receipts.json", "budgets.json", "upload/../../evil.pdf"})   # ticks stay online; bad name untouched
 
     def test_failed_download_keeps_the_online_copy(self):
         with tempfile.TemporaryDirectory() as t:

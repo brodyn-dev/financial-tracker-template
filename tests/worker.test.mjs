@@ -26,7 +26,7 @@ function makeEnv(vars = {}) {
   return { TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, store, ...vars,
     ASSETS: { fetch: async (r) => new Response('asset ' + new URL(r.url).pathname) },
     INBOX: {
-      get: async (k) => (store.has(k) ? new TextDecoder().decode(store.get(k)) : null),
+      get: async (k) => (store.has(k) ? Buffer.from(store.get(k)).toString() : null),
       put: async (k, v, o) => { store.set(k, v); meta.set(k, o?.metadata); },
       // Two keys a page when no limit is given, so paging is exercised.
       list: async ({ prefix, limit, cursor = 0 }) => {
@@ -94,6 +94,26 @@ test('receipt ticks round-trip and reject anything but an object', async () => {
   for (const b of ['[]', 'null', '{']) assert.equal((await call(env, p, put(b))).status, 400);
   assert.equal((await call(env, p, put('{"a":1}'))).status, 201);
   assert.deepEqual(await (await call(env, p)).json(), { a: 1 });
+});
+test('monthly limits: the newest limit of each category wins, and a stale device cannot undo it', async () => {
+  const env = makeEnv(), p = '/api/budgets.json', send = async (o) => (await call(env, p, put(JSON.stringify(o)))).json();
+  assert.deepEqual(await (await call(env, p)).json(), {});
+  assert.deepEqual(await send({ Food: [300, 10], Toll: [100, 10] }), { Food: [300, 10], Toll: [100, 10] });
+  assert.deepEqual(await send({ Food: [999, 9], Toll: [0, 11], Fuel: [200, 5] }), { Food: [300, 10], Toll: [0, 11], Fuel: [200, 5] });
+  assert.deepEqual((await send({ Food: [1, 10] })).Food, [300, 10]);
+  assert.deepEqual(await (await call(env, p)).json(), { Food: [300, 10], Toll: [0, 11], Fuel: [200, 5] });
+});
+test('monthly limits refuse bad input, other sites and visitors without a login', async () => {
+  const env = makeEnv(), p = '/api/budgets.json';
+  const bad = [[], null, 5, { Food: 300 }, { Food: [300] }, { Food: [-1, 1] }, { Food: [1.5, 1] }, { Food: ['1', 1] }, { Food: [1000001, 1] },
+    { Food: [1, 0] }, { '': [1, 1] }, { ['x'.repeat(61)]: [1, 1] }, { 'a\nb': [1, 1] }];
+  for (const b of bad) assert.equal((await call(env, p, put(JSON.stringify(b)))).status, 400, JSON.stringify(b));
+  assert.equal((await call(env, p, put('{'))).status, 400);
+  assert.equal((await call(env, p, put(' '.repeat(32 * 1024 + 1)))).status, 413);
+  assert.equal((await call(env, p, { method: 'PUT', body: '{}' })).status, 403);
+  assert.equal((await call(env, p, { method: 'DELETE' })).status, 405);
+  assert.equal((await call(env, p, {}, '')).status, 403);
+  assert.equal(env.store.size, 0);
 });
 test('receipt files are explained, not served', async () => {
   const r = await call(makeEnv(), '/receipts/2026/a.pdf');
