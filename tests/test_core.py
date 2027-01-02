@@ -823,6 +823,46 @@ class TestPagesStandAlone(unittest.TestCase):
             self.assertNotIn(word, shown)
 
 
+class TestClaimItems(unittest.TestCase):
+    """claim_items.json: every answer on the Tax page must be complete in both languages and for every year."""
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parent.parent
+        cls.c = json.loads((root / "scripts/assets/claim_items.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def at(v, y):
+        return v.get(y) if isinstance(v, dict) else v
+
+    def test_items_complete(self):
+        names = [i["n"][0] for i in self.c["items"]]
+        self.assertEqual(len(names), len(set(names)))
+        for i in self.c["items"]:
+            self.assertEqual(len([x for x in i["n"] if x]), 2, i["n"])
+            self.assertTrue(i["k"].strip())
+            for y in self.c["years"]:
+                s = self.at(i["s"], y)
+                self.assertIn(s, ("yes", "ask", "unlisted", "no"), i["n"])
+                note = self.at(i.get("note"), y)
+                if note is not None:
+                    self.assertEqual(len([x for x in note if x]), 2, i["n"])
+                if s == "yes":
+                    g = self.c["groups"][self.at(i["g"], y)]
+                    sub, cap = self.at(i.get("sub"), y), g["cap"].get(y)
+                    if sub and cap:
+                        self.assertLessEqual(sub, cap, i["n"])
+                if s == "ask":
+                    self.assertTrue(note, i["n"])   # an unconfirmed answer must say why
+
+    def test_sources_and_2025_caps(self):
+        for y in self.c["years"]:
+            self.assertTrue(self.c["sources"][y]["url"].startswith("https://www.hasil.gov.my/"))
+        root = Path(__file__).resolve().parent.parent
+        rules = json.loads((root / "tax_rules.json").read_text(encoding="utf-8"))["years"]["2025"]["lifestyle"]
+        self.assertEqual(self.c["groups"]["life"]["cap"]["2025"], rules["main_cap"])
+        self.assertEqual(self.c["groups"]["sport"]["cap"]["2025"], rules["sports_extra_cap"])
+
+
 class TestDashboardCss(unittest.TestCase):
     def test_base_css_braces_balanced(self):
         css = (Path(__file__).resolve().parent.parent / "scripts" / "assets" / "base.css").read_text(encoding="utf-8")

@@ -1,0 +1,299 @@
+{
+ "_readme": "What the 'Can I claim it?' search on the Tax page answers. One line per item; s = yes | ask | unlisted | no, per year when it changed. Checked against the sources below on 2 Jan 2027. Guide only. Never add an answer that is not in an official source: use 'ask'. 'cat' = app category whose recorded spending counts towards that limit.",
+ "checked": "2027-01-02",
+ "years": [
+  "2025",
+  "2026",
+  "2027"
+ ],
+ "sources": {
+  "2025": {
+   "n": [
+    "LHDN relief table for 2025",
+    "Jadual pelepasan LHDN 2025"
+   ],
+   "url": "https://www.hasil.gov.my/en/individu/pelepasan-cukai/"
+  },
+  "2026": {
+   "n": [
+    "LHDN Public Ruling 5/2026",
+    "Ketetapan Umum LHDN 5/2026"
+   ],
+   "url": "https://www.hasil.gov.my/wp-content/uploads/20261104-PR-5_Taxation-Of-A-Resident-Individualpart-I-Gifts-Or-Contributions-And-Allowable-Deductions.pdf"
+  },
+  "2027": {
+   "n": [
+    "LHDN Form TP3 1/2027",
+    "Borang TP3 LHDN 1/2027"
+   ],
+   "url": "https://www.hasil.gov.my/wp-content/uploads/TP3_2027_2.pdf"
+  }
+ },
+ "groups": {
+  "life": {
+   "n": [
+    "Lifestyle",
+    "Gaya hidup"
+   ],
+   "cap": {
+    "2025": 2500,
+    "2026": 2500,
+    "2027": 2500
+   },
+   "cat": "Beli-belah"
+  },
+  "sport": {
+   "n": [
+    "Sports",
+    "Sukan"
+   ],
+   "cap": {
+    "2025": 1000,
+    "2026": 1000,
+    "2027": 1000
+   },
+   "cat": "Sukan & Larian"
+  },
+  "edu": {
+   "n": [
+    "Education fees",
+    "Yuran pendidikan"
+   ],
+   "cap": {
+    "2025": 7000,
+    "2026": 7000,
+    "2027": 7000
+   },
+   "cat": "Pendidikan"
+  },
+  "med": {
+   "n": [
+    "Medical",
+    "Perubatan"
+   ],
+   "cap": {
+    "2025": 10000,
+    "2026": 10000,
+    "2027": 10000
+   },
+   "cat": "Kesihatan"
+  },
+  "par": {
+   "n": [
+    "Parents and grandparents",
+    "Ibu bapa dan datuk nenek"
+   ],
+   "cap": {
+    "2025": 8000,
+    "2026": 8000,
+    "2027": 8000
+   }
+  },
+  "oku": {
+   "n": [
+    "Equipment for the disabled",
+    "Peralatan orang kurang upaya"
+   ],
+   "cap": {
+    "2025": 6000,
+    "2026": 6000,
+    "2027": 6000
+   }
+  },
+  "bf": {
+   "n": [
+    "Breastfeeding equipment",
+    "Kelengkapan susu ibu"
+   ],
+   "cap": {
+    "2025": 1000,
+    "2026": 1000,
+    "2027": 1000
+   },
+   "cat": "Kelengkapan Susu Ibu"
+  },
+  "care": {
+   "n": [
+    "Childcare",
+    "Taska dan tadika"
+   ],
+   "cap": {
+    "2025": 3000,
+    "2026": 3000,
+    "2027": 3000
+   },
+   "cat": "Taska & Tadika"
+  },
+  "home": {
+   "n": [
+    "Electric car charging, composting, CCTV",
+    "Pengecasan kereta elektrik, kompos, CCTV"
+   ],
+   "cap": {
+    "2025": 2500,
+    "2026": 2500,
+    "2027": 2500
+   },
+   "cat": "CCTV & Rumah Pintar"
+  },
+  "tour": {
+   "n": [
+    "Tourist places and culture",
+    "Tempat pelancongan dan budaya"
+   ],
+   "cap": {
+    "2026": 1000
+   },
+   "cat": "Hiburan"
+  },
+  "sspn": {
+   "n": [
+    "SSPN",
+    "SSPN"
+   ],
+   "cap": {
+    "2025": 8000,
+    "2026": 8000,
+    "2027": 8000
+   }
+  },
+  "lifeins": {
+   "n": [
+    "Life insurance and EPF",
+    "Insurans nyawa dan KWSP"
+   ],
+   "cap": {
+    "2025": 7000,
+    "2026": 7000,
+    "2027": 7000
+   }
+  },
+  "prs": {
+   "n": [
+    "PRS and annuity",
+    "PRS dan anuiti"
+   ],
+   "cap": {
+    "2025": 3000,
+    "2026": 3000,
+    "2027": 3000
+   },
+   "cat": "Simpanan & Pelaburan"
+  },
+  "insmed": {
+   "n": [
+    "Medical and education insurance",
+    "Insurans perubatan dan pendidikan"
+   ],
+   "cap": {
+    "2025": 4000,
+    "2026": 4000,
+    "2027": 4000
+   },
+   "cat": "Insurans Perubatan/Pendidikan"
+  },
+  "socso": {
+   "n": [
+    "SOCSO",
+    "PERKESO"
+   ],
+   "cap": {
+    "2025": 350,
+    "2026": 350,
+    "2027": 500
+   }
+  },
+  "loan": {
+   "n": [
+    "First home loan interest",
+    "Faedah pinjaman rumah pertama"
+   ],
+   "cap": {
+    "2025": 7000,
+    "2026": 7000,
+    "2027": 7000
+   }
+  },
+  "rebate": {
+   "n": [
+    "Tax rebate",
+    "Rebat cukai"
+   ],
+   "cap": {
+    "2025": 0,
+    "2026": 0,
+    "2027": 0
+   }
+  }
+ },
+ "items": [
+  {"n": ["Books, comics, magazines, newspapers, e-books", "Buku, komik, majalah, surat khabar, e-buku"], "k": "book novel comic manga magazine newspaper ebook e-book journal textbook buku komik majalah suratkhabar akhbar ebuku jurnal kindle", "s": "yes", "g": "life", "note": ["School textbooks count too. Banned publications do not.", "Buku teks sekolah pun dikira. Bahan bacaan terlarang tidak."]},
+  {"n": ["Notebooks and stationery", "Buku nota dan alat tulis"], "k": "stationery notebook pen pencil paper buku nota alat tulis pensel kertas", "s": "unlisted"},
+  {"n": ["Computer, laptop, phone or tablet", "Komputer, laptop, telefon atau tablet"], "k": "computer pc desktop laptop notebook macbook phone smartphone iphone samsung android tablet ipad komputer riba telefon pintar henfon handphone hp", "s": "yes", "g": "life", "note": ["Not for business use. An extra charge for warranty does not count.", "Bukan untuk kegunaan bisnes. Caj tambahan untuk waranti tak dikira."]},
+  {"n": ["Phone and computer accessories", "Aksesori telefon dan komputer"], "k": "accessory accessories charger cable case casing earphone earbuds headphone mouse keyboard monitor printer powerbank power bank ssd webcam speaker aksesori pengecas kabel sarung tetikus papan kekunci pencetak fon telinga bateri laptop phone telefon beg bag stand", "s": "unlisted"},
+  {"n": ["Smartwatch or sports watch", "Jam pintar atau jam sukan"], "k": "smartwatch watch garmin fitbit apple watch jam tangan pintar sukan", "s": "ask", "note": ["LHDN's lists do not mention watches, as a device or as sports equipment.", "Senarai LHDN tak sebut jam, sama ada sebagai gajet atau peralatan sukan."]},
+  {"n": ["Internet subscription", "Langganan internet"], "k": "internet broadband wifi fibre fiber unifi time maxis jalur lebar bil", "s": "yes", "g": "life", "note": ["The bill must be in your name, or your spouse's or child's name.", "Bil mesti atas nama awak, pasangan atau anak."]},
+  {"n": ["Mobile phone plan or prepaid top-up", "Pelan telefon bimbit atau tambah nilai prabayar"], "k": "prepaid postpaid topup top-up mobile plan sim celcom digi umobile hotlink prabayar pascabayar pelan telefon bimbit tambah nilai", "s": "ask", "note": ["LHDN lists internet subscriptions. It does not say whether a phone plan with data counts.", "LHDN senaraikan langganan internet. Ia tak sebut sama ada pelan telefon dengan data dikira."]},
+  {"n": ["Software and AI subscriptions", "Langganan perisian dan AI"], "k": "software app application subscription ai chatgpt claude gemini copilot canva adobe microsoft office 365 openai perisian aplikasi langganan", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "yes"}, "g": "life", "note": {"2027": ["New in 2027, for you, your spouse or child. Detailed conditions are not in the form.", "Baharu pada 2027, untuk awak, pasangan atau anak. Syarat terperinci tiada dalam borang."]}},
+  {"n": ["Streaming and games", "Streaming dan permainan video"], "k": "netflix spotify youtube disney astro streaming music game games steam playstation xbox nintendo muzik permainan video", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "ask"}, "note": {"2027": ["The 2027 form lists software and AI apps, but does not mention streaming or games.", "Borang 2027 senaraikan perisian dan AI, tapi tak sebut streaming atau permainan."]}},
+  {"n": ["Adopting a pet", "Ambil haiwan peliharaan angkat"], "k": "pet adopt adoption cat dog kitten puppy shelter pound haiwan peliharaan kucing anjing angkat", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "yes"}, "g": "life", "note": {"2027": ["New in 2027. Only adoption from an animal pound or shelter, not from a shop or breeder.", "Baharu pada 2027. Hanya dari pusat kurungan atau pusat perlindungan haiwan, bukan dari kedai atau penternak."]}},
+  {"n": ["Pet food and vet", "Makanan haiwan dan veterinar"], "k": "pet food vet veterinary vaccine vaccination medicine vaksin ubat cat dog litter makanan kucing anjing haiwan klinik veterinar pasir", "s": "unlisted"},
+  {"n": ["Hobby, language or religious course", "Kursus hobi, bahasa atau agama"], "k": "course class hobby language religion baking cooking art kursus kelas hobi bahasa agama masakan bakeri seni mengaji", "s": "yes", "g": {"2025": "life", "2026": "life", "2027": "edu"}, "sub": {"2027": 2000}, "note": {"2025": ["For you only. It should not be related to your job. The provider does not need to be registered.", "Untuk awak sahaja dan tak berkaitan kerja. Penganjur tak perlu berdaftar."], "2026": ["For you only. It should not be related to your job. The provider does not need to be registered.", "Untuk awak sahaja dan tak berkaitan kerja. Penganjur tak perlu berdaftar."], "2027": ["For you or your spouse, not related to your job. Moved from lifestyle to education in 2027.", "Untuk awak atau pasangan, tak berkaitan kerja. Dipindahkan dari gaya hidup ke pendidikan pada 2027."]}},
+  {"n": ["Technical or skills course", "Kursus kemahiran atau teknikal"], "k": "course skill skills technical vocational certificate training upskilling kursus kemahiran teknikal vokasional sijil latihan", "s": "yes", "g": "edu", "sub": {"2025": 2000, "2026": 2000, "2027": 3000}, "note": {"2025": ["For you only. The provider must be recognised by the Department of Skills Development.", "Untuk awak sahaja. Penganjur mesti diiktiraf Jabatan Pembangunan Kemahiran."], "2026": ["For you only. The provider must be recognised by the Department of Skills Development.", "Untuk awak sahaja. Penganjur mesti diiktiraf Jabatan Pembangunan Kemahiran."], "2027": ["For you or your spouse, in technical or vocational fields.", "Untuk awak atau pasangan, dalam bidang teknikal atau vokasional."]}},
+  {"n": ["Your own diploma, degree, Master's or PhD fees", "Yuran diploma, ijazah, Sarjana atau PhD sendiri"], "k": "university college degree diploma master masters phd tuition fees study universiti kolej ijazah sarjana doktor falsafah yuran pengajian belajar", "s": "yes", "g": "edu", "note": {"2025": ["Master's and PhD: any field. Below that, only fields such as law, accounting, Islamic finance, technical and science. The institution must be recognised.", "Sarjana dan PhD: semua bidang. Bawah itu, hanya bidang seperti undang-undang, perakaunan, kewangan Islam, teknikal dan sains. Institusi mesti diiktiraf."], "2026": ["Master's and PhD: any field. Below that, only fields such as law, accounting, Islamic finance, technical and science. The institution must be recognised.", "Sarjana dan PhD: semua bidang. Bawah itu, hanya bidang seperti undang-undang, perakaunan, kewangan Islam, teknikal dan sains. Institusi mesti diiktiraf."], "2027": ["Any field for certificate, diploma, degree and PhD. The form does not name Master's, so check that one first.", "Semua bidang untuk sijil, diploma, ijazah dan PhD. Borang tak sebut Sarjana, jadi semak dahulu."]}},
+  {"n": ["Your child's tuition classes", "Kelas tuisyen anak"], "k": "tuition tuisyen class child kids kelas tambahan anak coding mathematics matematik mengaji", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "yes"}, "g": "edu", "sub": {"2027": 2000}, "note": {"2027": ["New in 2027. Science, technology, engineering, mathematics, arts, languages or religion.", "Baharu pada 2027. Sains, teknologi, kejuruteraan, matematik, seni, bahasa atau agama."]}},
+  {"n": ["School fees, uniforms and bags", "Yuran sekolah, pakaian dan beg sekolah"], "k": "school fees uniform bag yuran sekolah baju seragam beg kasut pibg", "s": "unlisted", "note": ["School textbooks are different: they count as books.", "Buku teks sekolah lain cerita: ia dikira sebagai buku."]},
+  {"n": ["Study loan repayment (PTPTN)", "Bayaran balik pinjaman belajar (PTPTN)"], "k": "ptptn study loan repayment pinjaman belajar bayaran balik", "s": "unlisted"},
+  {"n": ["Sports equipment, including bicycles", "Peralatan sukan, termasuk basikal"], "k": "sports equipment racket racquet ball bicycle bike dumbbell treadmill yoga mat badminton football tennis golf peralatan sukan raket bola basikal bulu tangkis tenis", "s": "yes", "g": "sport", "note": ["For sports under the Sports Development Act. Motorised bicycles do not count.", "Untuk sukan di bawah Akta Pembangunan Sukan. Basikal bermotor tak dikira."]},
+  {"n": ["Electric or motorised bicycle", "Basikal elektrik atau bermotor"], "k": "ebike e-bike electric bicycle bike scooter motorised basikal elektrik skuter bermotor", "s": "no"},
+  {"n": ["Sports shoes", "Kasut sukan"], "k": "sports shoes running shoe sneakers trainers footwear football boots kasut sukan lari larian bola futsal", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "yes"}, "g": "sport", "sub": {"2027": 300}, "note": {"2027": ["New in 2027.", "Baharu pada 2027."]}},
+  {"n": ["Sports clothes", "Pakaian sukan"], "k": "sports clothes jersey shorts socks cap attire tights pakaian baju seluar jersi stokin topi sukan", "s": "unlisted"},
+  {"n": ["Gym membership", "Keahlian gim"], "k": "gym membership fitness gim keahlian kecergasan", "s": "yes", "g": "sport", "note": ["The gym must be registered with the Commissioner of Sports or as a company.", "Gim mesti berdaftar dengan Pesuruhjaya Sukan atau sebagai syarikat."]},
+  {"n": ["Race or sports competition entry", "Pendaftaran larian atau pertandingan sukan"], "k": "race run marathon running event competition registration tournament larian lari maraton pertandingan pendaftaran acara", "s": "yes", "g": "sport", "note": ["The organiser must be licensed by the Commissioner of Sports. Keep proof of the licence. Race photos do not count.", "Penganjur mesti berlesen dengan Pesuruhjaya Sukan. Simpan bukti lesen. Gambar larian tak dikira."]},
+  {"n": ["Court, pitch or pool fees", "Sewa gelanggang, padang atau kolam renang"], "k": "court pitch field pool swimming rental futsal badminton gelanggang padang kolam renang sewa bulu tangkis", "s": "yes", "g": "sport"},
+  {"n": ["Sports coaching", "Latihan sukan"], "k": "coach coaching training personal trainer swimming lesson taekwondo jurulatih latihan kelas renang silat sukan", "s": "yes", "g": "sport", "note": ["The provider must be registered with the Commissioner of Sports or as a company.", "Penganjur mesti berdaftar dengan Pesuruhjaya Sukan atau sebagai syarikat."]},
+  {"n": ["Vaccination", "Vaksin"], "k": "vaccine vaccination injection flu influenza hpv dengue vaksin suntikan pelalian denggi", "s": "yes", "g": "med", "sub": 1000, "note": ["For you, your spouse or child. The vaccine must be approved in Malaysia.", "Untuk awak, pasangan atau anak. Vaksin mesti diluluskan di Malaysia."]},
+  {"n": ["Dental check-up or treatment", "Pemeriksaan atau rawatan gigi"], "k": "dental dentist tooth teeth scaling filling extraction gigi doktor cuci tampal cabut", "s": "yes", "g": "med", "sub": 1000, "note": ["For you, your spouse or child, by a registered dentist.", "Untuk awak, pasangan atau anak, oleh doktor gigi berdaftar."]},
+  {"n": ["Braces, whitening or cosmetic dental work", "Pendakap, pemutihan atau rawatan gigi kosmetik"], "k": "braces aligner whitening veneer cosmetic dental teeth pendakap putih pemutihan kosmetik gigi", "s": "ask", "note": ["LHDN lists dental treatment but does not say whether cosmetic work counts.", "LHDN senaraikan rawatan gigi, tapi tak sebut sama ada rawatan kosmetik dikira."]},
+  {"n": ["Full medical check-up", "Pemeriksaan kesihatan penuh"], "k": "medical checkup check-up full examination screening pemeriksaan kesihatan penuh saringan perubatan", "s": "yes", "g": "med", "sub": 1000, "note": ["This limit is shared with health tests, home test devices and mental health.", "Had ini dikongsi dengan ujian penyakit, alat ujian kendiri dan kesihatan mental."]},
+  {"n": ["Blood test, mammogram, pap smear or other screening", "Ujian darah, mamogram, pap smear atau saringan lain"], "k": "blood test mammogram pap smear ultrasound covid influenza screening ujian darah mamogram saringan penyakit", "s": "yes", "g": "med", "sub": 1000, "note": ["Done at a clinic or hospital. The limit is shared with check-ups, test devices and mental health.", "Dibuat di klinik atau hospital. Had dikongsi dengan pemeriksaan penuh, alat ujian dan kesihatan mental."]},
+  {"n": ["Blood pressure monitor, thermometer, test kit", "Alat tekanan darah, termometer, kit ujian"], "k": "blood pressure monitor thermometer oximeter glucometer test kit covid alat tekanan darah termometer oksimeter glukometer kit ujian kendiri gula", "s": "yes", "g": "med", "sub": 1000, "note": ["The device must be registered under the Medical Device Act. The limit is shared with check-ups and tests.", "Alat mesti berdaftar di bawah Akta Peranti Perubatan. Had dikongsi dengan pemeriksaan dan ujian."]},
+  {"n": ["Mental health consultation", "Rundingan kesihatan mental"], "k": "mental health therapy therapist counselling counsellor psychologist psychiatrist depression kesihatan mental terapi kaunseling kaunselor psikologi psikiatri kemurungan", "s": "yes", "g": "med", "sub": 1000, "note": ["With a psychiatrist, clinical psychologist or registered counsellor.", "Dengan pakar psikiatri, ahli psikologi klinikal atau kaunselor berdaftar."]},
+  {"n": ["Treatment for a serious illness", "Rawatan penyakit serius"], "k": "cancer kidney dialysis leukaemia parkinson serious illness disease kanser buah pinggang dialisis penyakit serius kritikal", "s": "yes", "g": "med", "note": ["For you, your spouse or child. Needs a doctor's certification.", "Untuk awak, pasangan atau anak. Perlu pengesahan doktor."]},
+  {"n": ["Fertility treatment", "Rawatan kesuburan"], "k": "fertility ivf iui kesuburan rawatan", "s": "yes", "g": "med", "note": ["Married people only. Consultation and medicine count.", "Untuk yang berkahwin sahaja. Rundingan dan ubat dikira."]},
+  {"n": ["Ordinary clinic visit, medicine or vitamins", "Klinik biasa, ubat atau vitamin"], "k": "clinic doctor medicine fever pharmacy vitamin supplement panadol klinik doktor ubat demam farmasi suplemen", "s": "unlisted", "note": ["Treatment for your parents is different: see parents' medical costs.", "Rawatan ibu bapa lain cerita: rujuk kos perubatan ibu bapa."]},
+  {"n": ["Parents' or grandparents' medical and care costs", "Kos perubatan dan jagaan ibu bapa atau datuk nenek"], "k": "parents parent mother father grandparents carer nursing ibu bapa mak ayah datuk nenek penjaga jagaan perubatan", "s": "yes", "g": "par", "note": ["They must live in Malaysia and be treated here. A family carer does not count. Full check-ups and vaccines: up to RM1,000.", "Mereka mesti bermastautin dan dirawat di Malaysia. Penjaga ahli keluarga tak dikira. Pemeriksaan penuh dan vaksin: hingga RM1,000."]},
+  {"n": ["Child's learning disability assessment or therapy", "Penilaian atau terapi anak kurang upaya pembelajaran"], "k": "autism adhd down syndrome learning disability therapy child autisme terapi pembelajaran anak kurang upaya", "s": "yes", "g": "med", "sub": {"2025": 6000, "2026": 10000, "2027": 10000}, "note": ["Child aged 18 or below, with a registered doctor or therapist.", "Anak 18 tahun ke bawah, dengan doktor atau ahli terapi berdaftar."]},
+  {"n": ["Postnatal care", "Penjagaan selepas bersalin"], "k": "postnatal confinement maternity massage pantang bersalin berpantang urut penjagaan", "s": {"2025": "unlisted", "2026": "unlisted", "2027": "yes"}, "g": "med", "sub": {"2027": 3000}, "note": {"2027": ["New in 2027. Conditions, such as who may provide the care, are not in the form.", "Baharu pada 2027. Syarat seperti siapa boleh beri perkhidmatan tiada dalam borang."]}},
+  {"n": ["Equipment for a disabled person", "Peralatan untuk orang kurang upaya"], "k": "wheelchair hearing aid artificial leg disabled oku kerusi roda alat bantu dengar kaki palsu kurang upaya", "s": "yes", "g": "oku", "note": ["The person must be registered with the Department of Social Welfare.", "Orang itu mesti berdaftar dengan Jabatan Kebajikan Masyarakat."]},
+  {"n": ["Glasses or contact lenses", "Cermin mata atau kanta lekap"], "k": "glasses spectacles contact lens optical cermin mata kanta lekap spek", "s": "no"},
+  {"n": ["Breastfeeding equipment", "Kelengkapan susu ibu"], "k": "breast pump breastfeeding milk storage cooler bag pam susu ibu penyusuan beg sejuk", "s": "yes", "g": {"2025": "bf", "2026": "bf", "2027": "med"}, "sub": {"2027": 1000}, "note": {"2025": ["Working mothers, child aged 2 or below. Once every 2 years.", "Ibu bekerja, anak 2 tahun ke bawah. Sekali setiap 2 tahun."], "2026": ["Working mothers, child aged 2 or below. Once every 2 years.", "Ibu bekerja, anak 2 tahun ke bawah. Sekali setiap 2 tahun."], "2027": ["Child aged 2 or below. Part of the medical limit from 2027.", "Anak 2 tahun ke bawah. Masuk dalam had perubatan mulai 2027."]}},
+  {"n": ["Childcare or kindergarten", "Taska atau tadika"], "k": "childcare nursery kindergarten daycare transit babysitter taska tadika nurseri pengasuh transit jagaan anak", "s": "yes", "g": "care", "note": {"2025": ["Registered centres only, child aged 6 or below.", "Pusat berdaftar sahaja, anak 6 tahun ke bawah."], "2026": ["Registered centres only. Childcare and kindergarten up to age 6, day care and transit up to age 12.", "Pusat berdaftar sahaja. Taska dan tadika hingga 6 tahun, pusat jagaan harian dan transit hingga 12 tahun."], "2027": ["Registered centres only. Childcare and kindergarten up to age 6, day care and transit up to age 12.", "Pusat berdaftar sahaja. Taska dan tadika hingga 6 tahun, pusat jagaan harian dan transit hingga 12 tahun."]}},
+  {"n": ["Nappies, formula milk and baby items", "Lampin, susu formula dan barang bayi"], "k": "diaper nappy formula milk baby bottle stroller lampin pampers susu botol bayi stroller", "s": "unlisted"},
+  {"n": ["Electric car charging at home", "Pengecasan kereta elektrik"], "k": "ev charger charging electric car wallbox kereta elektrik pengecas pengecasan", "s": "yes", "g": "home", "note": ["Installation, purchase, rental or subscription. Not for business use.", "Pemasangan, pembelian, sewa atau langganan. Bukan untuk bisnes."]},
+  {"n": ["Food waste composting machine", "Mesin kompos sisa makanan"], "k": "composter composting compost kompos mesin sisa makanan", "s": "yes", "g": "home", "note": ["For household use, once every 3 years.", "Untuk kegunaan rumah, sekali setiap 3 tahun."]},
+  {"n": ["Home CCTV or food waste grinder", "CCTV rumah atau mesin pengisar sisa makanan"], "k": "cctv security camera grinder kamera keselamatan litar tertutup pengisar sisa makanan", "s": {"2025": "unlisted", "2026": "yes", "2027": "yes"}, "g": "home", "note": ["For household use, once every 2 years. The receipt must be in your name.", "Untuk kegunaan rumah, sekali setiap 2 tahun. Resit mesti atas nama awak."]},
+  {"n": ["Furniture, appliances, TV or camera", "Perabot, peralatan rumah, TV atau kamera"], "k": "furniture appliance fridge washing machine aircond tv television camera vacuum sofa perabot peti sejuk mesin basuh televisyen kamera penghawa dingin", "s": "unlisted"},
+  {"n": ["Museum, theme park, zoo or national park tickets", "Tiket muzium, taman tema, zoo atau taman negara"], "k": "museum theme park zoo national marine geopark ticket aquaria sunway lagoon muzium taman tema negara laut tiket pelancongan", "s": {"2025": "unlisted", "2026": "yes", "2027": "yes"}, "g": "tour", "note": ["Entrance fees for places in Malaysia only.", "Fi masuk tempat di Malaysia sahaja."]},
+  {"n": ["Cultural or arts show", "Persembahan budaya atau seni"], "k": "theatre cultural arts show performance gallery teater budaya seni persembahan galeri", "s": {"2025": "unlisted", "2026": "yes", "2027": "yes"}, "g": "tour", "note": ["Programmes in Malaysia.", "Program di Malaysia."]},
+  {"n": ["Concert", "Konsert"], "k": "concert music festival konsert muzik", "s": {"2025": "unlisted", "2026": "ask", "2027": "ask"}, "note": ["LHDN lists cultural and arts programmes but does not mention concerts.", "LHDN senaraikan program budaya dan seni, tapi tak sebut konsert."]},
+  {"n": ["Cinema", "Wayang"], "k": "cinema movie film gsc tgv wayang pawagam filem", "s": "unlisted"},
+  {"n": ["Hotels, flights and tours", "Hotel, tiket penerbangan dan pakej pelancongan"], "k": "hotel flight airbnb travel tour holiday airasia agoda penerbangan kapal terbang percutian pakej melancong homestay", "s": "unlisted"},
+  {"n": ["SSPN savings", "Simpanan SSPN"], "k": "sspn education savings simpanan pendidikan", "s": "yes", "g": "sspn", "note": ["Counts what you put in minus what you took out in the year.", "Dikira ikut simpanan tolak pengeluaran dalam tahun itu."]},
+  {"n": ["Life insurance or family takaful", "Insurans nyawa atau takaful keluarga"], "k": "life insurance takaful family insurans nyawa hayat keluarga", "s": "yes", "g": "lifeins", "sub": 3000, "note": ["Shared with extra voluntary EPF.", "Dikongsi dengan caruman sukarela tambahan KWSP."]},
+  {"n": ["EPF contributions", "Caruman KWSP"], "k": "epf kwsp i-saraan i-simpan voluntary retirement caruman sukarela", "s": "yes", "g": "lifeins", "note": ["Up to RM4,000 including what is taken from your pay, and up to RM3,000 shared with life insurance.", "Hingga RM4,000 termasuk potongan gaji, dan hingga RM3,000 dikongsi dengan insurans nyawa."]},
+  {"n": ["Private retirement scheme (PRS) or deferred annuity", "Skim persaraan swasta (PRS) atau anuiti tertangguh"], "k": "prs private retirement annuity persaraan swasta anuiti", "s": "yes", "g": "prs"},
+  {"n": ["Medical or education insurance", "Insurans perubatan atau pendidikan"], "k": "medical card health insurance education insurans perubatan kad kesihatan pendidikan hospital", "s": "yes", "g": "insmed", "note": ["Cover must be for 12 months or more. For a rider, only the rider's share counts.", "Perlindungan mesti 12 bulan atau lebih. Kalau polisi tambahan, hanya bahagian itu dikira."]},
+  {"n": ["Travel insurance", "Insurans perjalanan"], "k": "travel insurance insurans perjalanan", "s": "no"},
+  {"n": ["Car insurance and road tax", "Insurans kereta dan cukai jalan"], "k": "car motor insurance road tax roadtax insurans kereta motosikal cukai jalan takaful", "s": "unlisted"},
+  {"n": ["SOCSO and employment insurance", "PERKESO dan insurans pekerjaan"], "k": "socso perkeso eis sip caruman lindung", "s": "yes", "g": "socso", "note": ["Usually taken from your pay. Check your payslip or Form EA.", "Biasanya dipotong daripada gaji. Semak slip gaji atau Borang EA."]},
+  {"n": ["Shares, ASB, unit trusts or gold", "Saham, ASB, unit amanah atau emas"], "k": "asb asnb shares stocks unit trust gold investment crypto saham emas pelaburan amanah kripto", "s": "unlisted"},
+  {"n": ["Interest on your first home loan", "Faedah pinjaman rumah pertama"], "k": "home loan interest mortgage house first pinjaman rumah pertama faedah perumahan", "s": "yes", "g": "loan", "note": ["Sale agreement signed from 2025 to 2027, for 3 years in a row. Price up to RM500,000: RM7,000. Above that, up to RM750,000: RM5,000.", "Perjanjian jual beli dari 2025 hingga 2027, untuk 3 tahun berturut-turut. Harga hingga RM500,000: RM7,000. Lebih daripada itu, hingga RM750,000: RM5,000."]},
+  {"n": ["House rent", "Sewa rumah"], "k": "rent rental house room sewa rumah bilik", "s": "unlisted"},
+  {"n": ["Petrol, tolls, parking and car repairs", "Petrol, tol, parkir dan baiki kereta"], "k": "petrol fuel toll parking car service repair tyre minyak tol parkir kereta servis tayar", "s": "unlisted"},
+  {"n": ["Groceries, meals and clothes", "Barang dapur, makanan dan pakaian"], "k": "groceries food meal restaurant clothes shoes shirt barang dapur makanan restoran pakaian baju kasut runcit", "s": "unlisted"},
+  {"n": ["Electricity and water bills", "Bil elektrik dan air"], "k": "electricity water utility tnb bill elektrik air bil utiliti", "s": "unlisted"},
+  {"n": ["Zakat", "Zakat"], "k": "zakat fitrah", "s": "yes", "g": "rebate", "note": ["It comes straight off your tax, after you have tax to pay. Keep the official receipt.", "Ia ditolak terus daripada cukai, kalau ada cukai kena bayar. Simpan resit rasmi."]},
+  {"n": ["Donations", "Derma"], "k": "donation charity waqf derma sumbangan wakaf sedekah infaq", "s": "ask", "note": ["Only gifts to approved bodies count, and they are deducted separately. Check that the receipt shows the LHDN approval.", "Hanya derma kepada badan yang diluluskan dikira, dan ia ditolak berasingan. Semak resit ada kelulusan LHDN."]}
+ ]
+}

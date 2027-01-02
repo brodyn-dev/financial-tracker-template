@@ -39,6 +39,8 @@
 
   var privacy = document.documentElement.classList.contains('privacy');
   Array.prototype.forEach.call(document.querySelectorAll('details:not([open])'), function (d) { if (!d.closest('[hidden]')) d.open = true; });
+  var claim = document.querySelectorAll('#cl-try button')[3];   // Tax page: fill in the "Can I claim it?" answer so it is checked too
+  if (claim) claim.click();
   // Phone: also check the "More" sheet, the filter panel and an opened transaction row.
   var moreBtn = document.getElementById('nav-more');
   if (moreBtn && moreBtn.offsetWidth) {
@@ -64,7 +66,7 @@
       if (blurred(el)) continue;
       if (MONEY.test(n.textContent)) {
         var lw = whereOf(el), lk = lw + '|' + n.textContent.trim().slice(0, 20);
-        if (!seenLeak[lk]) { seenLeak[lk] = 1; leaks.push({ where: lw, text: n.textContent.trim().slice(0, 40) }); }
+        if (!seenLeak[lk] && !el.closest('.cl-limit')) { seenLeak[lk] = 1; leaks.push({ where: lw, text: n.textContent.trim().slice(0, 40) }); }
       }
     }
     var size = parseFloat(cs.fontSize);

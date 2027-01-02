@@ -2,6 +2,11 @@
 
 > Newest entries at the TOP of "Log Round". New session: read sections 1-3 first, then the latest log entries.
 
+## Update (2 Jan 2027): "Can I claim it?" search
+- The Tax page has a search for 68 kinds of items and payments, in English and Malay. Type an item and choose the year it was bought (2025 to 2027) to see the matching LHDN relief, its limit, what is left of it in your own records, the conditions and the source.
+- Answers come from LHDN's 2025 relief table, Public Ruling 5/2026 and the 2027 TP3 form. Anything those do not settle says "Not confirmed". The 2027 form is a short list, so full 2027 conditions are not included yet, and the tax estimate and e-Filing summary do not use the new 2027 limits.
+- Nothing typed in the search is saved or sent. Hide amounts blurs your own balance and leaves LHDN's public limits readable.
+
 ## Update (2 Jan 2027): shared budgets and this week's bills
 - Monthly budget limits are the same on every device you sign in on. Limits already set in a browser are sent the first time the Monthly page is opened there. Needs the optional Cloudflare setup and a new `cloud_sync.py push`; without it, limits stay on the device as before.
 - Home shows the regular bills of the current part of the month: open on a wide screen, one line to tap on a phone. Days are estimates from past payments, not due dates. The card appears once regular bills are found.

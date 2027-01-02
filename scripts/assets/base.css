@@ -259,6 +259,17 @@ html.privacy .cat-row .cr-amt, html.privacy .desc, html.privacy #sg-desc { filte
 #filing-pack .tx-row.nobar { grid-template-columns: minmax(0, 1fr) auto; }
 /* Anggaran cukai (#tax-est): jadual grid kecil, nombor ringgit bulat; 2-3 lajur skenario */
 .te-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); }
+.cl-in input { flex: 1 1 16rem; }
+#claim-find .chip-row { margin-top: var(--sp-3); }
+#cl-try[hidden] { display: none; }
+.cl-item { padding: var(--sp-3) 0; border-top: 1px solid var(--gridline); font-size: 13px; }
+#cl-out { margin-top: var(--sp-3); }
+.cl-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-1); font-size: 14px; }
+.cl-tag { padding: 1px var(--sp-2); border: 1px solid var(--text-muted); border-radius: var(--radius-xs); font-size: 12px; }
+.cl-tag.cl-yes { border-color: var(--series-1); font-weight: 600; }
+.cl-tag.cl-ask { border-color: var(--warn); }
+.cl-line { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cl-none { margin: 0 0 var(--sp-2); font-size: 13px; }
 .te-in label { font-size: 13px; color: var(--text-secondary); }
 .te-in input { width: min(100%, 12rem); min-height: 40px; font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; }
 #te-src { margin-top: var(--sp-2); }

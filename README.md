@@ -79,6 +79,7 @@ A one-page overview (EN/BM, with a runway calculator you can try) is in [`landin
 - Tax page extras: income taxable/exempt table, receipt checklist, per-item Qualifies ticks, CSV export and print. Lifestyle items are auto-ticked only for phones, computers, tablets, books and own-name internet (keywords in `categories.json`).
 - **Add spending** form: type an expense on your phone and every page updates at once, even with the PC off. Needs the optional Cloudflare setup; the button stays hidden without it. Receipt photos are not read automatically.
 - **Monthly budgets** per category. With the optional Cloudflare setup, every device you sign in on shows the same limits; without it, they stay in that browser.
+- **"Can I claim it?" search** on the Tax page: type an item and the year it was bought to see the LHDN relief, its limit, the conditions and the source. Covers 2025 to 2027; anything the sources do not settle says "Not confirmed".
 - **Bills this week** on the Home page: regular payments found in your own records. Days are estimates from past payments, not due dates.
 - Optional Docker nginx (`127.0.0.1` only) + Cloudflare Tunnel for phone access, and an Upload page that drops files into `statements/raw/`.
 

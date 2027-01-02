@@ -2452,6 +2452,76 @@
     btn.addEventListener('click', function () { fpOpen[g.id] = !det.hidden; });
     host.appendChild(row);
   }
+  // "Can I claim it?" (Tax page): looks the words up in claim_items.json. Nothing typed here is saved or sent.
+  var CL_SKIP = /^(a|an|the|for|my|of|and|new|buy|pay|untuk|beli|bayar|dan|yang|saya|baru|nak)$/;
+  function clWords(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean); }
+  function clSearch(q) {
+    var want = clWords(q).filter(function (w) { return w.length > 1 && !CL_SKIP.test(w); });
+    if (!want.length) return [];
+    var hits = DATA.claim.items.map(function (it, i) {
+      var name = clWords(it.n.join(' ')), all = name.concat(clWords(it.k)), score = 0;
+      want.forEach(function (w) {
+        if (all.indexOf(w) >= 0) score += 10 + (name.indexOf(w) >= 0 ? 1 : 0);
+        else if (w.length > 2 && all.some(function (k) { return k.indexOf(w) === 0; })) score += 6;
+      });
+      return { it: it, i: i, score: score };
+    }).filter(function (h) { return h.score; }).sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+    return hits.filter(function (h) { return h.score >= hits[0].score - 3; }).slice(0, 4).map(function (h) { return h.it; });
+  }
+  function clFor(v, y) { return v && typeof v === 'object' && !Array.isArray(v) ? v[y] : v; }   // one value for all years, or one per year
+  function clInit() {
+    var q = document.getElementById('cl-q'), ySel = document.getElementById('cl-y'), ys = DATA.claim.years;
+    ys.slice().reverse().forEach(function (y) { var o = document.createElement('option'); o.value = y; o.textContent = y; ySel.appendChild(o); });
+    var now = String(new Date().getFullYear()); ySel.value = ys.indexOf(now) >= 0 ? now : ys[ys.length - 1];
+    q.addEventListener('input', renderClaim); ySel.addEventListener('change', renderClaim);
+  }
+  function renderClaim() {
+    var out = document.getElementById('cl-out');
+    if (!out) return;
+    var q = document.getElementById('cl-q'), tryBox = document.getElementById('cl-try'), ySel = document.getElementById('cl-y');
+    if (!ySel.options.length) clInit();
+    var C = DATA.claim, y = ySel.value, L = window.FT_LANG === 'ms' ? 1 : 0;
+    function add(host, tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; host.appendChild(e); return e; }
+    tryBox.textContent = '';
+    window.ftT('clTry').split('|').forEach(function (w) {
+      var b = add(tryBox, 'button', 'chip', w); b.type = 'button';
+      b.addEventListener('click', function () { q.value = w; renderClaim(); });
+    });
+    tryBox.hidden = !!q.value.trim();
+    out.textContent = '';
+    if (q.value.trim().length < 2) return;
+    var found = clSearch(q.value);
+    if (!found.length) { add(out, 'p', 'cl-none', window.ftT('clNone')); }
+    var model = null;
+    found.forEach(function (it) {
+      var s = clFor(it.s, y), g = C.groups[clFor(it.g, y)], sub = clFor(it.sub, y), note = clFor(it.note, y);
+      var box = document.createElement('div'); box.className = 'cl-item'; out.appendChild(box);
+      var head = document.createElement('div'); head.className = 'cl-head'; box.appendChild(head);
+      add(head, 'strong', '', it.n[L]);
+      add(head, 'span', 'cl-tag cl-' + s, window.ftT({ yes: 'clYes', ask: 'clAsk', unlisted: 'clUnlisted', no: 'clNo' }[s]));
+      if (s === 'yes' && g) {
+        var cap = g.cap[y], line = g.n[L];
+        if (cap) line = window.ftFmt('clCap', [line, fmtRM(cap).replace(/\.00$/, '')]);
+        else if (cap === undefined) line = window.ftFmt('clCapUnknown', [line]);
+        add(box, 'div', 'cl-line cl-limit', line);   // cl-limit: LHDN's public limit, not hidden by Hide amounts
+        if (sub) add(box, 'div', 'cl-line cl-limit', window.ftFmt('clSub', [fmtRM(sub).replace(/\.00$/, '')]));
+        var tag = cap && g.cat && (DATA.taxRelief || {})[g.cat] && ftCatActive(g.cat, y) ? DATA.taxRelief[g.cat][0].relief_en : '';
+        if (tag) {
+          if (!model) model = fpBuild(DATA.transactions.filter(function (t) { return !t.is_self_transfer && t.date.slice(0, 4) === y; }), { y: y });
+          var used = model.capped.filter(function (x) { return x.id === tag; }).reduce(function (n, x) { return n + x.pool; }, 0);
+          add(box, 'div', 'cl-line priv', window.ftFmt('clLeft', [fmtRM(used), fmtRM(Math.max(0, cap - used)), g.n[L]]));
+        }
+      }
+      var later = s === 'unlisted' && C.years.filter(function (n) { return n > y && clFor(it.s, n) === 'yes'; })[0];
+      if (later) add(box, 'div', 'cl-line', window.ftFmt('clFrom', [later]));
+      if (note) add(box, 'div', 'note', note[L]);
+      if (s === 'yes') add(box, 'div', 'note', window.ftT('clKeep'));
+    });
+    var src = add(out, 'div', 'note cl-src', window.ftT('clSource') + ' ');
+    var a = add(src, 'a', '', C.sources[y].n[L]); a.href = C.sources[y].url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    src.appendChild(document.createTextNode('. ' + window.ftFmt('clChecked', [parseInt(C.checked.slice(8), 10) + ' ' + monthNames()[C.checked.slice(5, 7)] + ' ' + C.checked.slice(0, 4)])));
+    if (y === '2027') add(out, 'div', 'note', window.ftT('clNew'));
+  }
   function fpRuleText(y) {
     var rr = ftRules(y);
     return !rr.ya ? '' : (rr.exact ? window.ftFmt('fpRules', [rr.ya, (rr.meta || {}).checked || '']) : window.ftFmt('fpRulesNone', [y, rr.ya]));
@@ -2717,7 +2787,7 @@
     var f = currentFilter();
     var filteredReal = DATA.transactions.filter(function (t) { return !t.is_self_transfer && matchesFilter(t, f); });
     if (document.getElementById('tax-page-marker')) {   // page Cukai: tax block je
-      renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f); renderTaxEstimate(f);
+      renderClaim(); renderFilingPack(filteredReal, f); renderTaxFiled(f); renderZakat(); renderIncomeTax(filteredReal); renderClaimCap(f); renderTaxRelief(filteredReal, f); renderReceipts(filteredReal); renderTaxSummary(f); renderTaxEstimate(f);
       updateChips(f); updateNote(f);
       return;
     }

@@ -468,7 +468,8 @@ def generate_tax(records_by_id):
     Semua render logic dlm DASHBOARD_JS (renderTaxFiled/renderClaimCap/
     renderTaxRelief) - page ni cuma sediakan elemen + filter tahun."""
     rows = sorted(records_by_id.values(), key=lambda r: r["date"])
-    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "incomeTax": _income_tax_map()})
+    data_js_content = _txn_data_js(rows, {"taxRelief": _tax_relief_map(), "taxRules": _tax_rules(), "payslipDeductions": _payslip_deductions(), "taxHistory": _tax_history_payload(), "incomeTax": _income_tax_map(),
+                                          "claim": json.loads(_asset("claim_items.json"))})
 
     body_html = f"""
   <div id="tax-page-marker" hidden></div>
@@ -516,6 +517,17 @@ def generate_tax(records_by_id):
       <ul class="th-checks" id="th-checks"></ul>
     </div>
   </div>
+  <section class="tx-card" id="claim-find">
+    <h2 data-i18n data-en="Can I claim it?" data-ms="Boleh tuntut?">Can I claim it?</h2>
+    <div class="note" data-i18n data-en="Type what you want to buy or pay for. Guide only, from LHDN's published lists. Not tax advice." data-ms="Taip barang atau bayaran. Panduan sahaja, ikut senarai yang diterbitkan LHDN. Bukan nasihat cukai.">Type what you want to buy or pay for. Guide only, from LHDN's published lists. Not tax advice.</div>
+    <div class="te-in cl-in">
+      <input id="cl-q" type="search" maxlength="60" autocomplete="off" enterkeyhint="search" data-i18n data-i18n-target="ariaLabel" data-en="Item or payment" data-ms="Barang atau bayaran" aria-label="Item or payment">
+      <label for="cl-y" data-i18n data-en="Bought in" data-ms="Dibeli pada">Bought in</label>
+      <select id="cl-y" class="inline-select"></select>
+    </div>
+    <div class="chip-row" id="cl-try"></div>
+    <div id="cl-out" role="status"></div>
+  </section>
   <section class="tx-card" id="tax-est">
     <h2 id="tax-est-title" data-i18n data-en="Tax estimate" data-ms="Anggaran cukai">Tax estimate</h2>
     <div class="note" data-i18n
